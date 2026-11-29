@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Adsterra Popunder -->
 <script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -707,16 +708,6 @@ header{
   .relation-grid,.rec-grid{grid-template-columns:repeat(3,1fr);gap:6px}
   .admin-reply{margin-left:6px}
 }
-
-/* Adsterra ad spacing */
-.adsterra-native-slot,.adsterra-banner-slot{
-  width:100%;max-width:100%;margin:16px auto;
-  display:flex;justify-content:center;align-items:center;
-  overflow:hidden;clear:both;text-align:center;
-}
-.adsterra-banner-slot{min-height:50px;max-width:320px}
-.adsterra-native-slot{min-height:90px}
-
 </style>
 </head>
 
@@ -1324,42 +1315,19 @@ async function loadEpisodes(targetAnimeId) {
   episodeContainer.innerHTML =
     '<div class="loading">Loading episodes...</div>';
 
-  const languageResult = await supabaseClient
-    .from("anime_language_episodes")
-    .select("language,season_number,episode_number,episode_title")
-    .eq("anime_id",String(targetAnimeId))
-    .order("language",{ascending:true})
-    .order("season_number",{ascending:true})
-    .order("episode_number",{ascending:true});
+  const {data:languageData,error:languageError}=await supabaseClient
+    .from("language_episodes").select("language,season_number,episode_number,episode_title")
+    .eq("anime_id",targetAnimeId).order("language").order("season_number").order("episode_number");
 
-  if (!languageResult.error && languageResult.data && languageResult.data.length) {
-    episodeContainer.innerHTML = "";
-    const combinedLanguageEpisodes=[...languageResult.data];
-    const legacyResult=await supabaseClient.from("episodes").select("episode_number,episode_title")
-      .eq("anime_id",String(targetAnimeId)).order("episode_number",{ascending:true});
-    const hindiExisting=new Set(combinedLanguageEpisodes.filter(ep=>ep.language==="Hindi" && Number(ep.season_number)===1).map(ep=>Number(ep.episode_number)));
-    (legacyResult.data||[]).forEach(ep=>{
-      if(!hindiExisting.has(Number(ep.episode_number)))combinedLanguageEpisodes.push({...ep,language:"Hindi",season_number:1});
-    });
-    const groups = {};
-    combinedLanguageEpisodes.forEach(ep=>{
-      const key=ep.language+"|"+ep.season_number;
-      (groups[key] ||= []).push(ep);
-    });
-    Object.entries(groups).forEach(([key,episodes])=>{
-      const [language,season]=key.split("|");
-      const heading=document.createElement("h3");
-      heading.className="episode-language-heading";
-      heading.textContent=language+" • Season "+season+" ("+episodes.length+" Episodes)";
-      heading.style.cssText="margin:18px 0 10px;color:#ff315f;font-size:15px";
-      episodeContainer.appendChild(heading);
-      episodes.forEach(episode=>{
-        const a=document.createElement("a");
-        a.className="episode-btn";
-        a.href="/watch.html?id="+encodeURIComponent(targetAnimeId)+"&language="+encodeURIComponent(language)+"&season="+encodeURIComponent(season)+"&episode="+encodeURIComponent(episode.episode_number);
-        a.innerHTML='<span class="ep-num">EPISODE '+escapeHtml(String(episode.episode_number))+'</span><span class="ep-tag">▶ '+escapeHtml(episode.episode_title||"Play Now")+'</span>';
-        episodeContainer.appendChild(a);
-      });
+  if(!languageError && languageData?.length){
+    episodeContainer.innerHTML="";
+    const groups={};
+    languageData.forEach(ep=>{const key=ep.language+" • Season "+ep.season_number;(groups[key]=groups[key]||[]).push(ep);});
+    Object.entries(groups).forEach(([label,episodes])=>{
+      const heading=document.createElement("h3");heading.textContent=label;heading.style.cssText="margin:14px 0 8px;color:#ff527d;font-size:14px";episodeContainer.appendChild(heading);
+      const list=document.createElement("div");list.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+      episodes.forEach(ep=>{const a=document.createElement("a");a.className="episode-btn";a.href=`/watch.html?id=${encodeURIComponent(targetAnimeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`;a.innerHTML=`<span class="ep-num">EPISODE ${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">▶ ${escapeHtml(ep.language)}</span>`;list.appendChild(a);});
+      episodeContainer.appendChild(list);
     });
     return;
   }
@@ -2365,25 +2333,6 @@ initCommentAuth();
 loadAnime();
 
 </script><script data-cfasync="false" src="https://bauval.org/14/23dd832d3b47dd985dd73c4e9c1aab37"></script>
-
-<!-- Adsterra Native Banner -->
-<div class="adsterra-native-slot" aria-label="Advertisement">
-  <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/bcec0b7f5f15213b14b2ee8f760ead2f"></script>
-  <div id="container-bcec0b7f5f15213b14b2ee8f760ead2f"></div>
-</div>
-<!-- Adsterra 320x50 Banner -->
-<div class="adsterra-banner-slot" aria-label="Advertisement">
-  <script>
-    atOptions = {
-      'key' : '7a84d0255f44123874ac8067380a0eb3',
-      'format' : 'iframe',
-      'height' : 50,
-      'width' : 320,
-      'params' : {}
-    };
-  </script>
-  <script data-cfasync="false" src="https://bauval.org/22/7a84d0255f44123874ac8067380a0eb3"></script>
-</div>
 
 </body>
 </html>
