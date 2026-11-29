@@ -150,13 +150,6 @@ header h1{font-size:15px}
 .anime-item{align-items:flex-start}
 .library-actions{flex-direction:column;align-items:stretch}
 }
-
-.sch-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sch-preview{display:block;width:90px;height:130px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin:6px 0}
-.sch-thumb{width:46px;height:64px;object-fit:cover;border-radius:5px;background:#07080f;flex-shrink:0}
-.sch-result{display:flex;align-items:center;gap:10px;padding:8px;background:var(--surface-card);border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:13px;font-weight:700}
-.sch-result:hover{border-color:var(--accent)}
-.sch-result img{width:38px;height:54px;object-fit:cover;border-radius:4px;background:#07080f}
 </style>  </head>  <body>  <div id="adminPanel">
 <header>
   <div style="display:flex;align-items:center;gap:12px">
@@ -165,7 +158,6 @@ header h1{font-size:15px}
   </div>
 </header>  <div class="container">    <div class="main-nav-tabs">
     <button type="button" class="main-tab-btn active" id="tabBtnAnime" onclick="switchSlot('anime')">➕ Anime</button>
-    <button type="button" class="main-tab-btn" id="tabBtnSchedule" onclick="switchSlot('schedule')">📅 Schedule</button>
     <button type="button" class="main-tab-btn" id="tabBtnAnalytics" onclick="switchSlot('analytics')">📊 Analytics</button>
     <button type="button" class="main-tab-btn" id="tabBtnComments" onclick="switchSlot('comments')">💬 Comments</button>
     <button type="button" class="main-tab-btn" id="tabBtnPopup" onclick="switchSlot('popup')">📢 Popup</button>
@@ -209,7 +201,9 @@ header h1{font-size:15px}
     <label class="language-option"><input type="checkbox" value="Hindi" checked> Hindi</label>
     <label class="language-option"><input type="checkbox" value="English"> English</label>
     <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-          </div>
+    <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
+    <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
+  </div>
   <p class="language-help">Selected languages database ke anime.language column mein comma-separated save hongi.</p>
 
   <label class="small">Status</label>
@@ -240,25 +234,6 @@ header h1{font-size:15px}
   </div>
   <div id="selectedAnimeInfo"></div>
 
-  <div id="languageEpisodeForm" class="box" style="margin-top:18px;border-color:rgba(0,230,118,.28)">
-    <h2>🌐 Language-wise Episodes & Subtitles</h2>
-    <p class="small">Ek anime ke liye Hindi, English aur Japanese audio ke episodes alag-alag save honge. Har row ek episode hai. Subtitle links alag se add kar sakte ho.</p>
-    <label class="small">Audio Language</label>
-    <select id="langEpisodeLanguage">
-      <option value="Hindi">🇮🇳 Hindi</option>
-      <option value="English">🇬🇧 English</option>
-      <option value="Japanese">🇯🇵 Japanese</option>
-    </select>
-    <label class="small">Season Number</label>
-    <input id="langEpisodeSeason" type="number" min="1" value="1" placeholder="Season number">
-    <label class="small">Bulk Episodes — har line mein ek episode</label>
-    <textarea id="langEpisodeBulk" rows="7" placeholder="EpisodeNo|Episode Title|Stream URL|Download URL|Subtitles&#10;1|Episode 1|https://stream-link|https://download-link|English=https://subtitles.vtt;Hindi=https://hindi-subtitles.vtt&#10;2|Episode 2|https://stream-link|&#10;3|Episode 3|https://stream-link"></textarea>
-    <p class="small">Format: EpisodeNo | Title | Stream URL | Download URL | SubtitleLanguage=VTT_URL;SubtitleLanguage=VTT_URL. Subtitle field optional. Subtitle links ke liye .vtt file best hai.</p>
-    <button type="button" class="primary" style="width:100%;margin-top:10px;padding:12px" onclick="saveLanguageEpisodes()">💾 Save Language Episodes</button>
-    <div id="langEpisodeMessage"></div>
-    <div id="langEpisodeSummary" class="small" style="margin-top:8px"></div>
-  </div>
-
   <div id="editAnimeForm" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
     <h3 style="color:#00e676;margin-bottom:12px;font-size:14px">✏️ Edit Anime Details</h3>
     <label class="small">Anime Title</label>
@@ -281,7 +256,9 @@ header h1{font-size:15px}
       <label class="language-option"><input type="checkbox" value="Hindi"> Hindi</label>
       <label class="language-option"><input type="checkbox" value="English"> English</label>
       <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-                </div>
+      <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
+      <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
+    </div>
     <p class="language-help">Purani single language entry, jaise Hindi, automatically select ho jayegi.</p>
 
     <label class="small">Genre</label>
@@ -403,6 +380,26 @@ header h1{font-size:15px}
   </details>
 </div>
 
+<div id="languageEpisodeForm" class="box" style="display:none">
+  <h2>🌐 Language-wise Episodes (Hindi / English / Japanese)</h2>
+  <p class="small">Har language aur season ke episodes alag save honge. Ek line = ek episode.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+    <div><label class="small">Supabase Auth Email</label><input id="langAdminEmail" type="email" autocomplete="username" placeholder="Admin email"></div>
+    <div><label class="small">Supabase Auth Password</label><input id="langAdminPassword" type="password" autocomplete="current-password" placeholder="Password"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary" onclick="languageAdminLogin()">🔐 Login</button><button type="button" class="secondary" onclick="languageAdminLogout()">Logout</button><span id="languageAuthStatus" class="small" style="align-self:center">Login required to save language episodes.</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">
+    <div><label class="small">Audio Language</label><select id="languageEpisodeLanguage"><option>Hindi</option><option>English</option><option>Japanese</option></select></div>
+    <div><label class="small">Season Number</label><input id="languageEpisodeSeason" type="number" min="1" value="1"></div>
+    <div><label class="small">Subtitle Language (optional)</label><select id="languageSubtitleLanguage"><option value="">No subtitle</option><option>Hindi</option><option>English</option><option>Japanese</option></select></div>
+  </div>
+  <label class="small">Episodes — episode number | title | stream URL | subtitle VTT URL (optional)</label>
+  <textarea id="languageEpisodeRows" rows="7" placeholder="1 | Episode 1 | https://example.com/ep1.mp4 | https://example.com/ep1-en.vtt&#10;2 | Episode 2 | https://example.com/ep2.mp4 | https://example.com/ep2-en.vtt"></textarea>
+  <button type="button" class="primary" onclick="saveLanguageEpisodes()">➕ Save Language Episodes</button>
+  <div id="languageEpisodeMessage"></div>
+  <div id="languageEpisodeCounts" class="small" style="margin-top:10px"></div>
+</div>
+
 <div id="episodeList" class="box" style="display:none">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px">
     <h2 style="margin-bottom:0">📺 Episodes / Movie Links</h2>
@@ -426,69 +423,7 @@ header h1{font-size:15px}
   <div id="scheduleContainer"></div>
 </div>
 
-  </div>
-
-  <!-- INDEPENDENT SCHEDULE MANAGER -->
-  <div id="slotSchedule" style="display:none">
-    <div class="box">
-      <h2 id="schFormTitle">📅 Add Schedule</h2>
-
-      <label class="small">🔎 Existing Anime Search (naam likho, select karo - details auto-fill ho jayengi)</label>
-      <input id="schSearch" placeholder="Anime ka naam search karo..." autocomplete="off" oninput="schSearchAnime()">
-      <div id="schSearchResults"></div>
-
-      <label class="small">Anime Poster URL</label>
-      <input id="schPoster" placeholder="https://... poster image link" oninput="schPreviewPoster()">
-      <label class="small">ya Poster Upload karo (Supabase storage bucket: posters)</label>
-      <input id="schPosterFile" type="file" accept="image/*" onchange="schUploadPoster(this)">
-      <img id="schPosterPreview" class="sch-preview" hidden alt="Poster preview">
-
-      <label class="small">Anime Name</label>
-      <input id="schName" placeholder="Anime ka naam">
-
-      <div class="sch-row">
-        <div><label class="small">Season Number</label><input id="schSeason" type="number" min="1" placeholder="1"></div>
-        <div><label class="small">Episode Number</label><input id="schEpNum" type="number" min="1" placeholder="12"></div>
-      </div>
-
-      <label class="small">Episode Title</label>
-      <input id="schEpTitle" placeholder="e.g. The Awakening">
-
-      <label class="small">Description</label>
-      <textarea id="schDesc" placeholder="Anime / episode ki short description"></textarea>
-
-      <label class="small">Language (ek ya zyada)</label>
-      <div class="language-options" id="schLanguageOptions">
-        <label class="language-option"><input type="checkbox" value="Hindi" checked> Hindi</label>
-        <label class="language-option"><input type="checkbox" value="English"> English</label>
-        <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-                      </div>
-
-      <label class="small">Genre (comma se alag karo)</label>
-      <input id="schGenre" placeholder="e.g. Action, Fantasy">
-
-      <div class="sch-row">
-        <div><label class="small">Release Date <span id="schDayLabel" style="color:#ff759f"></span></label><input id="schDate" type="date" oninput="schShowDay()"></div>
-        <div><label class="small">Release Time (IST - India Time)</label><input id="schTime" type="time"></div>
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button type="button" class="primary" id="schSaveBtn" style="flex:1;padding:12px" onclick="saveSchedule()">➕ Save Schedule</button>
-        <button type="button" class="secondary" id="schCancelBtn" style="display:none" onclick="schResetForm()">✖ Cancel Edit</button>
-      </div>
-      <div id="globalScheduleMessage"></div>
-    </div>
-
-    <div class="box">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h2 style="margin-bottom:0">🗓️ All Scheduled Episodes</h2>
-        <button type="button" class="secondary" onclick="loadGlobalSchedules()">🔄 Refresh</button>
-      </div>
-      <div id="globalScheduleList"><div class="empty">Schedules load ho rahe hain...</div></div>
-    </div>
-  </div>
-
-  <div id="slotAnalytics" style="display:none">
+  </div>    <!-- ANALYTICS -->    <div id="slotAnalytics" style="display:none">
     <div class="box">
       <h2>📊 Website & Anime Analytics</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px">
@@ -590,14 +525,13 @@ header h1{font-size:15px}
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const AVAILABLE_LANGUAGES=["Hindi","English","Japanese"];
+const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
 
 function switchSlot(slotName){
   const slots={
     anime:document.getElementById("slotAnime"),
-    schedule:document.getElementById("slotSchedule"),
     analytics:document.getElementById("slotAnalytics"),
     comments:document.getElementById("slotComments"),
     popup:document.getElementById("slotPopup")
@@ -608,12 +542,10 @@ function switchSlot(slotName){
   });
 
   document.getElementById("tabBtnAnime").classList.toggle("active",slotName==="anime");
-  document.getElementById("tabBtnSchedule").classList.toggle("active",slotName==="schedule");
   document.getElementById("tabBtnAnalytics").classList.toggle("active",slotName==="analytics");
   document.getElementById("tabBtnComments").classList.toggle("active",slotName==="comments");
   document.getElementById("tabBtnPopup").classList.toggle("active",slotName==="popup");
 
-  if(slotName==="schedule"){loadGlobalScheduleAnime();loadGlobalSchedules();}
   if(slotName==="analytics")loadAnalytics();
   if(slotName==="comments")loadAdminComments();
   if(slotName==="popup")loadPopupSettings();
@@ -651,6 +583,59 @@ async function getCurrentUserId(){
   }catch(e){
     return null;
   }
+}
+
+async function languageAdminLogin(){
+  const email=document.getElementById("langAdminEmail").value.trim();
+  const password=document.getElementById("langAdminPassword").value;
+  const status=document.getElementById("languageAuthStatus");
+  if(!email||!password){status.textContent="Email aur password enter karo.";return;}
+  status.textContent="Signing in...";
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error){status.textContent="Login failed: "+error.message;return;}
+  document.getElementById("langAdminPassword").value="";
+  status.textContent="Logged in: "+(data.user?.email||email);
+}
+async function languageAdminLogout(){
+  const {error}=await supabaseClient.auth.signOut();
+  document.getElementById("languageAuthStatus").textContent=error?error.message:"Logged out.";
+}
+async function refreshLanguageEpisodeCounts(){
+  if(!selectedAnime)return;
+  const box=document.getElementById("languageEpisodeCounts");
+  const {data,error}=await supabaseClient.from("language_episodes").select("language,season_number,episode_number").eq("anime_id",selectedAnime.id).order("season_number").order("episode_number");
+  if(error){box.textContent="Counts unavailable: "+error.message;return;}
+  const groups={};
+  (data||[]).forEach(row=>{const k=row.language+" • Season "+row.season_number;groups[k]=(groups[k]||0)+1;});
+  box.textContent=Object.keys(groups).length?Object.entries(groups).map(([k,v])=>k+": "+v+" episodes").join(" | "):"Abhi language-wise episodes add nahi hue.";
+}
+async function saveLanguageEpisodes(){
+  const msg=document.getElementById("languageEpisodeMessage");
+  if(!selectedAnime){setMessage(msg,"error","Pehle anime select karo.");return;}
+  const userId=await getCurrentUserId();
+  if(!userId){setMessage(msg,"error","Pehle upar Supabase Auth se login karo.");return;}
+  const language=document.getElementById("languageEpisodeLanguage").value;
+  const season=Number(document.getElementById("languageEpisodeSeason").value);
+  const subtitleLanguage=document.getElementById("languageSubtitleLanguage").value;
+  if(!Number.isInteger(season)||season<1){setMessage(msg,"error","Valid season number enter karo.");return;}
+  const lines=document.getElementById("languageEpisodeRows").value.replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(Boolean);
+  if(!lines.length){setMessage(msg,"error","Episode rows paste karo.");return;}
+  const rows=[];
+  for(let i=0;i<lines.length;i++){
+    const parts=lines[i].split("|").map(x=>x.trim());
+    const number=Number(parts[0]),title=parts[1]||("Episode "+parts[0]),url=parts[2]||"",subtitle=parts[3]||"";
+    if(!Number.isInteger(number)||number<1||!url||!isWebUrl(url)){setMessage(msg,"error","Line "+(i+1)+" galat hai. Episode number aur valid stream URL zaroori hai.");return;}
+    if(subtitle&&!isWebUrl(subtitle)){setMessage(msg,"error","Line "+(i+1)+" ka subtitle URL valid nahi hai.");return;}
+    if(subtitle&&!subtitleLanguage){setMessage(msg,"error","Subtitle URL ke liye subtitle language select karo.");return;}
+    const subtitle_urls=subtitle&&subtitleLanguage?{[subtitleLanguage]:subtitle}:{};
+    rows.push({anime_id:selectedAnime.id,anime_title:selectedAnime.title,language,season_number:season,episode_number:number,episode_title:title,stream_url:url,subtitle_urls,created_by:userId});
+  }
+  setMessage(msg,"info","Saving "+rows.length+" episodes...");
+  const {error}=await supabaseClient.from("language_episodes").upsert(rows,{onConflict:"anime_id,language,season_number,episode_number"});
+  if(error){setMessage(msg,"error","Save failed: "+error.message);return;}
+  setMessage(msg,"success","Saved "+rows.length+" episodes successfully.");
+  document.getElementById("languageEpisodeRows").value="";
+  await refreshLanguageEpisodeCounts();
 }
 
 function setMessage(el,type,text){
@@ -1197,7 +1182,7 @@ async function deleteAnime(animeId,title){
 }
 
 function hideSelectedSections(){
-  ["animeDetails","languageEpisodeForm","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","episodeForm","bulkEpisodeForm","languageEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="none";
   });
   document.getElementById("editAnimeForm").style.display="none";
@@ -1222,7 +1207,7 @@ function selectAnimeFromDatabase(anime){
 }
 
 function showSelectedAnime(){
-  ["animeDetails","languageEpisodeForm","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","episodeForm","bulkEpisodeForm","languageEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="block";
   });
 
@@ -1233,7 +1218,7 @@ function showSelectedAnime(){
 
   displayEpisodes();
   displaySchedules();
-  displayLanguageEpisodeSummary();
+  refreshLanguageEpisodeCounts();
 
   if(document.getElementById("editAnimeForm").style.display==="block")populateEditInputs();
 }
@@ -1354,72 +1339,6 @@ async function saveAnimeDetails(){
   await loadAnimeLibrary();
 
   setTimeout(()=>toggleEditMode(),1200);
-}
-
-/* LANGUAGE-WISE EPISODES */
-function parseSubtitleList(value){
-  if(!value)return [];
-  return value.split(";").map(part=>{
-    const at=part.indexOf("=");
-    if(at<1)return null;
-    const language=part.slice(0,at).trim();
-    const url=part.slice(at+1).trim();
-    if(!language||!isWebUrl(url)||!url)return null;
-    return {language,url};
-  }).filter(Boolean);
-}
-async function saveLanguageEpisodes(){
-  if(!selectedAnime){alert("Pehle anime select karo.");return;}
-  const language=document.getElementById("langEpisodeLanguage").value;
-  const season=Number(document.getElementById("langEpisodeSeason").value);
-  const message=document.getElementById("langEpisodeMessage");
-  const raw=document.getElementById("langEpisodeBulk").value.replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(Boolean);
-  if(!Number.isInteger(season)||season<1){setMessage(message,"error","Season number 1 ya usse bada hona chahiye.");return;}
-  if(!raw.length){setMessage(message,"error","Kam se kam ek episode row add karo.");return;}
-  const rows=[],seen=new Set();
-  for(let i=0;i<raw.length;i++){
-    const parts=raw[i].split("|").map(x=>x.trim());
-    const number=Number(parts[0]),title=parts[1]||("Episode "+parts[0]),stream_url=parts[2]||"",download_url=parts[3]||"",subtitles=parseSubtitleList(parts.slice(4).join("|"));
-    if(!Number.isInteger(number)||number<1){setMessage(message,"error","Line "+(i+1)+": episode number invalid hai.");return;}
-    if(seen.has(number)){setMessage(message,"error","Episode "+number+" duplicate hai.");return;}
-    if(!stream_url||!isWebUrl(stream_url)||!isWebUrl(download_url)){setMessage(message,"error","Line "+(i+1)+": valid http/https stream URL zaroori hai.");return;}
-    const subtitleText=parts.slice(4).join("|");
-    if(subtitleText && subtitles.length===0){setMessage(message,"error","Line "+(i+1)+": subtitle format Language=URL;Language=URL hona chahiye.");return;}
-    if(subtitles.some(item=>!isWebUrl(item.url))){setMessage(message,"error","Line "+(i+1)+": subtitle URL invalid hai.");return;}
-    seen.add(number);
-    rows.push({anime_id:String(selectedAnime.id),anime_title:selectedAnime.title,language,season_number:season,episode_number:number,episode_title:title,stream_url,download_url:download_url||null,subtitles});
-  }
-  if(!confirm(rows.length+" episodes save/update karein? Same anime + language + season + episode number wali row update hogi."))return;
-  setMessage(message,"info","Episodes database mein save ho rahe hain...");
-  try{
-    const {error}=await supabaseClient.from("anime_language_episodes").upsert(rows,{onConflict:"anime_id,language,season_number,episode_number"});
-    if(error)throw error;
-    const existing=parseLanguages(selectedAnime.language||"");
-    if(!existing.includes(language)){
-      const next=[...existing,language].join(", ");
-      const query=supabaseClient.from("anime").update({language:next});
-      const result=selectedAnime.databaseId?await query.eq("id",selectedAnime.databaseId):await query.eq("anime_id",selectedAnime.id);
-      if(result.error)console.warn("Anime language metadata update:",result.error.message);
-      selectedAnime.language=next;
-    }
-    document.getElementById("langEpisodeBulk").value="";
-    setMessage(message,"success","✅ "+rows.length+" episodes "+language+" Season "+season+" mein save ho gaye.");
-    await displayLanguageEpisodeSummary();
-  }catch(error){
-    setMessage(message,"error","❌ Save failed: "+error.message+" — SQL migration run hua hai aur Supabase session authenticated hai, ye check karein.");
-  }
-}
-async function displayLanguageEpisodeSummary(){
-  if(!selectedAnime)return;
-  const target=document.getElementById("langEpisodeSummary");
-  const {data,error}=await supabaseClient.from("anime_language_episodes").select("language,season_number,episode_number").eq("anime_id",String(selectedAnime.id));
-  if(error){target.textContent="Language episode summary load nahi hui: "+error.message;return;}
-  const groups={};
-  (data||[]).forEach(row=>{
-    const key=row.language+" • Season "+row.season_number;
-    groups[key]=(groups[key]||0)+1;
-  });
-  target.textContent=Object.entries(groups).map(([key,count])=>key+": "+count+" episodes").join(" | ")||"Abhi language-wise episodes add nahi hue.";
 }
 
 /* EPISODES */
@@ -2022,205 +1941,6 @@ async function deleteAllEpisodes(){
   }
 }
 
-/* INDEPENDENT TOP-LEVEL SCHEDULE MANAGER (poster, search, edit, delete, IST) */
-let schEditId=null,schAnimeId=null,schSearchTimer=null;
-const SCH_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-const SCH_IST=5.5*3600*1000;
-
-function loadGlobalScheduleAnime(){/* ab search se anime select hota hai */}
-
-function schIstParts(iso){
-  const d=new Date(new Date(iso).getTime()+SCH_IST);
-  const p=n=>String(n).padStart(2,"0");
-  return {date:d.getUTCFullYear()+"-"+p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate()),time:p(d.getUTCHours())+":"+p(d.getUTCMinutes()),day:SCH_DAYS[d.getUTCDay()]};
-}
-
-function schShowDay(){
-  const v=document.getElementById("schDate").value;
-  document.getElementById("schDayLabel").textContent=v?"("+SCH_DAYS[new Date(v+"T00:00:00Z").getUTCDay()]+")":"";
-}
-
-function schPreviewPoster(){
-  const url=document.getElementById("schPoster").value.trim();
-  const img=document.getElementById("schPosterPreview");
-  if(url){img.src=url;img.hidden=false;}else{img.removeAttribute("src");img.hidden=true;}
-}
-
-async function schUploadPoster(input){
-  const file=input.files&&input.files[0];
-  const message=document.getElementById("globalScheduleMessage");
-  if(!file)return;
-  setMessage(message,"info","Poster upload ho raha hai...");
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
-  const path="schedule/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
-  const {error}=await supabaseClient.storage.from("posters").upload(path,file,{upsert:false,contentType:file.type});
-  if(error){setMessage(message,"error","❌ Upload fail: "+error.message+" (posters bucket bana hai?)");return;}
-  const {data}=supabaseClient.storage.from("posters").getPublicUrl(path);
-  document.getElementById("schPoster").value=data.publicUrl;
-  schPreviewPoster();
-  setMessage(message,"success","✅ Poster upload ho gaya.");
-}
-
-function schSearchAnime(){
-  clearTimeout(schSearchTimer);
-  schSearchTimer=setTimeout(async()=>{
-    const q=document.getElementById("schSearch").value.trim();
-    const box=document.getElementById("schSearchResults");
-    if(q.length<2){box.innerHTML="";return;}
-    const {data,error}=await supabaseClient.from("anime").select("*").ilike("title","%"+q+"%").limit(8);
-    if(error){box.innerHTML='<div class="message error">❌ '+escapeHtml(error.message)+'</div>';return;}
-    if(!data||!data.length){box.innerHTML='<div class="empty">Koi anime nahi mila. Neeche manually bhar sakte ho.</div>';return;}
-    box.innerHTML="";
-    data.forEach(a=>{
-      const row=document.createElement("div");
-      row.className="sch-result";
-      const img=document.createElement("img");
-      img.src=a.thumbnail_url||"";img.alt="";
-      img.onerror=()=>{img.style.visibility="hidden";};
-      const name=document.createElement("span");
-      name.textContent=a.title||"Untitled";
-      row.append(img,name);
-      row.addEventListener("click",()=>schPickAnime(a));
-      box.appendChild(row);
-    });
-  },300);
-}
-
-function schPickAnime(a){
-  schAnimeId=a.id;
-  document.getElementById("schName").value=a.title||"";
-  document.getElementById("schPoster").value=a.thumbnail_url||"";
-  document.getElementById("schDesc").value=a.description||"";
-  document.getElementById("schGenre").value=a.genre||"";
-  const m=String(a.season||"").match(/(\d+)/);
-  document.getElementById("schSeason").value=m?m[1]:1;
-  setSelectedLanguages("schLanguageOptions",a.language||"Hindi");
-  schPreviewPoster();
-  document.getElementById("schSearchResults").innerHTML="";
-  document.getElementById("schSearch").value="";
-  setMessage(document.getElementById("globalScheduleMessage"),"info","✅ '"+(a.title||"")+"' ki details fill ho gayi. Edit kar sakte ho.");
-}
-
-function schResetForm(){
-  schEditId=null;schAnimeId=null;
-  ["schSearch","schPoster","schPosterFile","schName","schSeason","schEpNum","schEpTitle","schDesc","schGenre","schDate","schTime"].forEach(id=>{document.getElementById(id).value="";});
-  document.getElementById("schSearchResults").innerHTML="";
-  setSelectedLanguages("schLanguageOptions","Hindi");
-  schPreviewPoster();schShowDay();
-  document.getElementById("schFormTitle").textContent="📅 Add Schedule";
-  document.getElementById("schSaveBtn").textContent="➕ Save Schedule";
-  document.getElementById("schCancelBtn").style.display="none";
-}
-
-async function saveSchedule(){
-  const message=document.getElementById("globalScheduleMessage");
-  const name=document.getElementById("schName").value.trim();
-  const epNum=document.getElementById("schEpNum").value;
-  const date=document.getElementById("schDate").value;
-  const time=document.getElementById("schTime").value;
-  if(!name||!epNum||!date||!time){
-    setMessage(message,"error","Anime name, episode number, release date aur time zaroor bharein.");
-    return;
-  }
-  const seasonVal=document.getElementById("schSeason").value;
-  const row={
-    anime_id:schAnimeId,
-    anime_title:name,
-    poster_url:document.getElementById("schPoster").value.trim()||null,
-    season_number:seasonVal?Number(seasonVal):null,
-    episode_number:Number(epNum),
-    episode_title:document.getElementById("schEpTitle").value.trim()||"Episode "+epNum,
-    description:document.getElementById("schDesc").value.trim()||null,
-    language:serializeLanguages(getSelectedLanguages("schLanguageOptions")),
-    genre:document.getElementById("schGenre").value.trim()||null,
-    release_at:new Date(date+"T"+time+":00+05:30").toISOString()
-  };
-  if(schEditId!==null&&row.anime_id===null)delete row.anime_id;
-  const q=schEditId!==null
-    ?supabaseClient.from("schedule").update(row).eq("id",schEditId)
-    :supabaseClient.from("schedule").insert([row]);
-  const {error}=await q;
-  if(error){setMessage(message,"error","❌ "+error.message);return;}
-  setMessage(message,"success",schEditId!==null?"✅ Schedule update ho gaya!":"✅ Schedule save ho gaya!");
-  schResetForm();
-  setMessage(message,"success","✅ Schedule save ho gaya! User page par automatically dikhega.");
-  await loadGlobalSchedules();
-}
-
-function schEdit(item){
-  schEditId=item.id;schAnimeId=item.anime_id??null;
-  const p=schIstParts(item.release_at);
-  document.getElementById("schName").value=item.anime_title||"";
-  document.getElementById("schPoster").value=item.poster_url||"";
-  document.getElementById("schSeason").value=item.season_number??"";
-  document.getElementById("schEpNum").value=item.episode_number??"";
-  document.getElementById("schEpTitle").value=item.episode_title||"";
-  document.getElementById("schDesc").value=item.description||"";
-  document.getElementById("schGenre").value=item.genre||"";
-  setSelectedLanguages("schLanguageOptions",item.language||"");
-  document.getElementById("schDate").value=p.date;
-  document.getElementById("schTime").value=p.time;
-  schPreviewPoster();schShowDay();
-  document.getElementById("schFormTitle").textContent="✏️ Edit Schedule";
-  document.getElementById("schSaveBtn").textContent="💾 Update Schedule";
-  document.getElementById("schCancelBtn").style.display="inline-flex";
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-
-async function loadGlobalSchedules(){
-  const container=document.getElementById("globalScheduleList");
-  if(!container)return;
-  container.innerHTML='<div class="empty">Schedules load ho rahe hain...</div>';
-  const {data,error}=await supabaseClient.from("schedule").select("*").order("release_at",{ascending:true});
-  if(error){
-    container.innerHTML='<div class="message error">❌ '+escapeHtml(error.message)+'</div>';
-    return;
-  }
-  if(!data?.length){
-    container.innerHTML='<div class="empty">Abhi koi schedule set nahi hai.</div>';
-    return;
-  }
-  container.innerHTML="";
-  data.forEach(item=>{
-    const p=schIstParts(item.release_at);
-    const row=document.createElement("div");
-    row.className="schedule-item";
-    row.style.gap="10px";
-    const img=document.createElement("img");
-    img.className="sch-thumb";img.alt="";
-    img.src=item.poster_url||"";
-    img.onerror=()=>{img.style.visibility="hidden";};
-    const info=document.createElement("div");
-    info.style.cssText="flex:1;min-width:0";
-    const heading=document.createElement("b");
-    heading.textContent=(item.anime_title||"Anime")+(item.season_number?" S"+item.season_number:"")+" — Episode "+item.episode_number;
-    const detail=document.createElement("p");
-    detail.style.cssText="color:#a4a9bd;margin-top:4px;font-size:12px";
-    detail.textContent=(item.episode_title||"")+" • "+p.day+", "+p.date+" "+p.time+" IST";
-    info.append(heading,detail);
-    const actions=document.createElement("div");
-    actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
-    const edit=document.createElement("button");
-    edit.type="button";edit.className="secondary";edit.textContent="✏️ Edit";
-    edit.addEventListener("click",()=>schEdit(item));
-    const del=document.createElement("button");
-    del.type="button";del.className="delete-btn";del.textContent="🗑️ Delete";
-    del.addEventListener("click",()=>deleteGlobalSchedule(item.id));
-    actions.append(edit,del);
-    row.append(img,info,actions);
-    container.appendChild(row);
-  });
-}
-
-async function deleteGlobalSchedule(id){
-  if(!confirm("Is schedule ko delete karna hai?"))return;
-  const {data,error}=await supabaseClient.from("schedule").delete().eq("id",id).select();
-  if(error){alert("❌ "+error.message);return;}
-  if(!data||!data.length){alert("❌ Delete nahi hua. Supabase me delete permission nahi hai. delete_fix.sql ko SQL Editor me run karo.");return;}
-  if(schEditId===id)schResetForm();
-  loadGlobalSchedules();
-}
-
 /* SCHEDULE */
 async function addSchedule(){
   if(!selectedAnime){
@@ -2287,14 +2007,10 @@ async function displaySchedules(){
 async function deleteSchedule(id){
   if(!confirm("Delete schedule?"))return;
 
-  const {data,error}=await supabaseClient.from("schedule").delete().eq("id",id).select();
+  const {error}=await supabaseClient.from("schedule").delete().eq("id",id);
 
   if(error){
     alert("❌ "+error.message);
-    return;
-  }
-  if(!data||!data.length){
-    alert("❌ Delete nahi hua. Supabase me delete permission nahi hai. delete_fix.sql ko SQL Editor me run karo.");
     return;
   }
 
