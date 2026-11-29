@@ -209,9 +209,7 @@ header h1{font-size:15px}
     <label class="language-option"><input type="checkbox" value="Hindi" checked> Hindi</label>
     <label class="language-option"><input type="checkbox" value="English"> English</label>
     <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-    <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
-    <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
-  </div>
+          </div>
   <p class="language-help">Selected languages database ke anime.language column mein comma-separated save hongi.</p>
 
   <label class="small">Status</label>
@@ -242,6 +240,25 @@ header h1{font-size:15px}
   </div>
   <div id="selectedAnimeInfo"></div>
 
+  <div id="languageEpisodeForm" class="box" style="margin-top:18px;border-color:rgba(0,230,118,.28)">
+    <h2>🌐 Language-wise Episodes & Subtitles</h2>
+    <p class="small">Ek anime ke liye Hindi, English aur Japanese audio ke episodes alag-alag save honge. Har row ek episode hai. Subtitle links alag se add kar sakte ho.</p>
+    <label class="small">Audio Language</label>
+    <select id="langEpisodeLanguage">
+      <option value="Hindi">🇮🇳 Hindi</option>
+      <option value="English">🇬🇧 English</option>
+      <option value="Japanese">🇯🇵 Japanese</option>
+    </select>
+    <label class="small">Season Number</label>
+    <input id="langEpisodeSeason" type="number" min="1" value="1" placeholder="Season number">
+    <label class="small">Bulk Episodes — har line mein ek episode</label>
+    <textarea id="langEpisodeBulk" rows="7" placeholder="EpisodeNo|Episode Title|Stream URL|Download URL|Subtitles&#10;1|Episode 1|https://stream-link|https://download-link|English=https://subtitles.vtt;Hindi=https://hindi-subtitles.vtt&#10;2|Episode 2|https://stream-link|&#10;3|Episode 3|https://stream-link"></textarea>
+    <p class="small">Format: EpisodeNo | Title | Stream URL | Download URL | SubtitleLanguage=VTT_URL;SubtitleLanguage=VTT_URL. Subtitle field optional. Subtitle links ke liye .vtt file best hai.</p>
+    <button type="button" class="primary" style="width:100%;margin-top:10px;padding:12px" onclick="saveLanguageEpisodes()">💾 Save Language Episodes</button>
+    <div id="langEpisodeMessage"></div>
+    <div id="langEpisodeSummary" class="small" style="margin-top:8px"></div>
+  </div>
+
   <div id="editAnimeForm" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
     <h3 style="color:#00e676;margin-bottom:12px;font-size:14px">✏️ Edit Anime Details</h3>
     <label class="small">Anime Title</label>
@@ -264,9 +281,7 @@ header h1{font-size:15px}
       <label class="language-option"><input type="checkbox" value="Hindi"> Hindi</label>
       <label class="language-option"><input type="checkbox" value="English"> English</label>
       <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-      <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
-      <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
-    </div>
+                </div>
     <p class="language-help">Purani single language entry, jaise Hindi, automatically select ho jayegi.</p>
 
     <label class="small">Genre</label>
@@ -447,9 +462,7 @@ header h1{font-size:15px}
         <label class="language-option"><input type="checkbox" value="Hindi" checked> Hindi</label>
         <label class="language-option"><input type="checkbox" value="English"> English</label>
         <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
-        <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
-        <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
-      </div>
+                      </div>
 
       <label class="small">Genre (comma se alag karo)</label>
       <input id="schGenre" placeholder="e.g. Action, Fantasy">
@@ -577,7 +590,7 @@ header h1{font-size:15px}
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu"];
+const AVAILABLE_LANGUAGES=["Hindi","English","Japanese"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
 
@@ -1184,7 +1197,7 @@ async function deleteAnime(animeId,title){
 }
 
 function hideSelectedSections(){
-  ["animeDetails","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","languageEpisodeForm","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="none";
   });
   document.getElementById("editAnimeForm").style.display="none";
@@ -1209,7 +1222,7 @@ function selectAnimeFromDatabase(anime){
 }
 
 function showSelectedAnime(){
-  ["animeDetails","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","languageEpisodeForm","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="block";
   });
 
@@ -1220,6 +1233,7 @@ function showSelectedAnime(){
 
   displayEpisodes();
   displaySchedules();
+  displayLanguageEpisodeSummary();
 
   if(document.getElementById("editAnimeForm").style.display==="block")populateEditInputs();
 }
@@ -1340,6 +1354,72 @@ async function saveAnimeDetails(){
   await loadAnimeLibrary();
 
   setTimeout(()=>toggleEditMode(),1200);
+}
+
+/* LANGUAGE-WISE EPISODES */
+function parseSubtitleList(value){
+  if(!value)return [];
+  return value.split(";").map(part=>{
+    const at=part.indexOf("=");
+    if(at<1)return null;
+    const language=part.slice(0,at).trim();
+    const url=part.slice(at+1).trim();
+    if(!language||!isWebUrl(url)||!url)return null;
+    return {language,url};
+  }).filter(Boolean);
+}
+async function saveLanguageEpisodes(){
+  if(!selectedAnime){alert("Pehle anime select karo.");return;}
+  const language=document.getElementById("langEpisodeLanguage").value;
+  const season=Number(document.getElementById("langEpisodeSeason").value);
+  const message=document.getElementById("langEpisodeMessage");
+  const raw=document.getElementById("langEpisodeBulk").value.replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(Boolean);
+  if(!Number.isInteger(season)||season<1){setMessage(message,"error","Season number 1 ya usse bada hona chahiye.");return;}
+  if(!raw.length){setMessage(message,"error","Kam se kam ek episode row add karo.");return;}
+  const rows=[],seen=new Set();
+  for(let i=0;i<raw.length;i++){
+    const parts=raw[i].split("|").map(x=>x.trim());
+    const number=Number(parts[0]),title=parts[1]||("Episode "+parts[0]),stream_url=parts[2]||"",download_url=parts[3]||"",subtitles=parseSubtitleList(parts.slice(4).join("|"));
+    if(!Number.isInteger(number)||number<1){setMessage(message,"error","Line "+(i+1)+": episode number invalid hai.");return;}
+    if(seen.has(number)){setMessage(message,"error","Episode "+number+" duplicate hai.");return;}
+    if(!stream_url||!isWebUrl(stream_url)||!isWebUrl(download_url)){setMessage(message,"error","Line "+(i+1)+": valid http/https stream URL zaroori hai.");return;}
+    const subtitleText=parts.slice(4).join("|");
+    if(subtitleText && subtitles.length===0){setMessage(message,"error","Line "+(i+1)+": subtitle format Language=URL;Language=URL hona chahiye.");return;}
+    if(subtitles.some(item=>!isWebUrl(item.url))){setMessage(message,"error","Line "+(i+1)+": subtitle URL invalid hai.");return;}
+    seen.add(number);
+    rows.push({anime_id:String(selectedAnime.id),anime_title:selectedAnime.title,language,season_number:season,episode_number:number,episode_title:title,stream_url,download_url:download_url||null,subtitles});
+  }
+  if(!confirm(rows.length+" episodes save/update karein? Same anime + language + season + episode number wali row update hogi."))return;
+  setMessage(message,"info","Episodes database mein save ho rahe hain...");
+  try{
+    const {error}=await supabaseClient.from("anime_language_episodes").upsert(rows,{onConflict:"anime_id,language,season_number,episode_number"});
+    if(error)throw error;
+    const existing=parseLanguages(selectedAnime.language||"");
+    if(!existing.includes(language)){
+      const next=[...existing,language].join(", ");
+      const query=supabaseClient.from("anime").update({language:next});
+      const result=selectedAnime.databaseId?await query.eq("id",selectedAnime.databaseId):await query.eq("anime_id",selectedAnime.id);
+      if(result.error)console.warn("Anime language metadata update:",result.error.message);
+      selectedAnime.language=next;
+    }
+    document.getElementById("langEpisodeBulk").value="";
+    setMessage(message,"success","✅ "+rows.length+" episodes "+language+" Season "+season+" mein save ho gaye.");
+    await displayLanguageEpisodeSummary();
+  }catch(error){
+    setMessage(message,"error","❌ Save failed: "+error.message+" — SQL migration run hua hai aur Supabase session authenticated hai, ye check karein.");
+  }
+}
+async function displayLanguageEpisodeSummary(){
+  if(!selectedAnime)return;
+  const target=document.getElementById("langEpisodeSummary");
+  const {data,error}=await supabaseClient.from("anime_language_episodes").select("language,season_number,episode_number").eq("anime_id",String(selectedAnime.id));
+  if(error){target.textContent="Language episode summary load nahi hui: "+error.message;return;}
+  const groups={};
+  (data||[]).forEach(row=>{
+    const key=row.language+" • Season "+row.season_number;
+    groups[key]=(groups[key]||0)+1;
+  });
+  target.textContent=Object.entries(groups).map(([key,count])=>key+": "+count+" episodes").join(" | ")||"Abhi language-wise episodes add nahi hue.";
 }
 
 /* EPISODES */
