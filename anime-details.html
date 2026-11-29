@@ -1324,6 +1324,46 @@ async function loadEpisodes(targetAnimeId) {
   episodeContainer.innerHTML =
     '<div class="loading">Loading episodes...</div>';
 
+  const languageResult = await supabaseClient
+    .from("anime_language_episodes")
+    .select("language,season_number,episode_number,episode_title")
+    .eq("anime_id",String(targetAnimeId))
+    .order("language",{ascending:true})
+    .order("season_number",{ascending:true})
+    .order("episode_number",{ascending:true});
+
+  if (!languageResult.error && languageResult.data && languageResult.data.length) {
+    episodeContainer.innerHTML = "";
+    const combinedLanguageEpisodes=[...languageResult.data];
+    const legacyResult=await supabaseClient.from("episodes").select("episode_number,episode_title")
+      .eq("anime_id",String(targetAnimeId)).order("episode_number",{ascending:true});
+    const hindiExisting=new Set(combinedLanguageEpisodes.filter(ep=>ep.language==="Hindi" && Number(ep.season_number)===1).map(ep=>Number(ep.episode_number)));
+    (legacyResult.data||[]).forEach(ep=>{
+      if(!hindiExisting.has(Number(ep.episode_number)))combinedLanguageEpisodes.push({...ep,language:"Hindi",season_number:1});
+    });
+    const groups = {};
+    combinedLanguageEpisodes.forEach(ep=>{
+      const key=ep.language+"|"+ep.season_number;
+      (groups[key] ||= []).push(ep);
+    });
+    Object.entries(groups).forEach(([key,episodes])=>{
+      const [language,season]=key.split("|");
+      const heading=document.createElement("h3");
+      heading.className="episode-language-heading";
+      heading.textContent=language+" • Season "+season+" ("+episodes.length+" Episodes)";
+      heading.style.cssText="margin:18px 0 10px;color:#ff315f;font-size:15px";
+      episodeContainer.appendChild(heading);
+      episodes.forEach(episode=>{
+        const a=document.createElement("a");
+        a.className="episode-btn";
+        a.href="/watch.html?id="+encodeURIComponent(targetAnimeId)+"&language="+encodeURIComponent(language)+"&season="+encodeURIComponent(season)+"&episode="+encodeURIComponent(episode.episode_number);
+        a.innerHTML='<span class="ep-num">EPISODE '+escapeHtml(String(episode.episode_number))+'</span><span class="ep-tag">▶ '+escapeHtml(episode.episode_title||"Play Now")+'</span>';
+        episodeContainer.appendChild(a);
+      });
+    });
+    return;
+  }
+
   const {data,error} = await supabaseClient
     .from("episodes")
     .select("*")
