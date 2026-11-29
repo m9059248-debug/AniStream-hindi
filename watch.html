@@ -70,26 +70,6 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </header>
 
 <div class="container">
-  <!-- Adsterra Native Banner -->
-  <div class="adsterra-native-slot" aria-label="Advertisement">
-    <script async data-cfasync="false" src="https://bauval.org/21/bcec0b7f5f15213b14b2ee8f760ead2f"></script>
-    <div id="container-bcec0b7f5f15213b14b2ee8f760ead2f"></div>
-  </div>
-
-  <!-- Adsterra 320x50 Banner -->
-  <div class="adsterra-banner-slot" aria-label="Advertisement">
-    <script>
-      atOptions = {
-        key: '7a84d0255f44123874ac8067380a0eb3',
-        format: 'iframe',
-        height: 50,
-        width: 320,
-        params: {}
-      };
-    </script>
-    <script data-cfasync="false" src="https://bauval.org/22/7a84d0255f44123874ac8067380a0eb3"></script>
-  </div>
-
   <a href="index.html" class="back">‹ Back to Home</a>
 
   <div class="video-box">
@@ -113,6 +93,23 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
         <div id="languageTags" class="lang-tags"><span class="lang-pill">🇮🇳 Hindi</span></div>
       </div>
       <p class="download-instruction">⚠️ <b>Note:</b> To change the audio language, download the video and play it using VLC or MX Player.</p>
+    </div>
+    <div class="audio-card" id="languageEpisodeControls">
+      <div class="section-title">🌐 Audio Language & Season</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="meta">Audio Language
+          <select id="audioLanguageSelect" aria-label="Audio language" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px"></select>
+        </label>
+        <label class="meta">Season
+          <select id="seasonSelect" aria-label="Season" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px"></select>
+        </label>
+      </div>
+      <label class="meta" style="display:block;margin-top:10px">Subtitles (audio language se alag)
+        <select id="subtitleSelect" aria-label="Subtitle language" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px">
+          <option value="">Subtitles Off</option>
+        </select>
+      </label>
+      <p id="subtitleNotice" class="download-instruction" style="margin-top:6px">Subtitles sirf available hone par yahan select kar sakte hain.</p>
     </div>
     <div class="section-title">🎥 Video Quality</div>
     <div id="qualityButtons" class="quality-buttons"></div>
@@ -162,6 +159,14 @@ const linkButtons = $("linkButtons");
 const languageTags = $("languageTags");
 const recommendations = $("recommendations");
 const watchHistoryStatus = $("watchHistoryStatus");
+const audioLanguageSelect = $("audioLanguageSelect");
+const seasonSelect = $("seasonSelect");
+const subtitleSelect = $("subtitleSelect");
+const subtitleNotice = $("subtitleNotice");
+let languageEpisodeRows = [];
+let activeLanguageEpisode = null;
+let selectedSubtitleUrl = "";
+let selectedSubtitleLanguage = "";
 
 let qualityLinks = [];
 let selectedQuality = "720p";
@@ -393,12 +398,33 @@ function loadVideo(url) {
     video.disablePictureInPicture = true;
     video.addEventListener("contextmenu",event=>event.preventDefault());
     video.src = safe;
+    if (selectedSubtitleUrl) {
+      const track = document.createElement("track");
+      track.kind = "subtitles";
+      track.label = selectedSubtitleLanguage || "Subtitles";
+      track.srclang = (selectedSubtitleLanguage || "en").slice(0,2).toLowerCase();
+      track.src = selectedSubtitleUrl;
+      track.default = true;
+      video.appendChild(track);
+    }
     video.onerror = ()=>renderFallbackButton(safe);
     videoContainer.appendChild(video);
   } else {
     renderIframe(safe);
   }
 }
+subtitleSelect.addEventListener("change",()=>{
+  const selected = subtitleSelect.selectedOptions[0];
+  selectedSubtitleUrl = safeUrl(subtitleSelect.value);
+  selectedSubtitleLanguage = selected?.dataset?.language || selected?.textContent || "";
+  if (activeLanguageEpisode?.stream_url) {
+    loadVideo(activeLanguageEpisode.stream_url);
+    subtitleNotice.textContent = selectedSubtitleUrl
+      ? "Subtitle selected. Agar player direct video support karta hai to captions dikh jayenge."
+      : "Subtitles Off";
+  }
+});
+
 function renderIframe(url) {
   videoContainer.innerHTML = "";
   const iframe = document.createElement("iframe");
@@ -472,6 +498,97 @@ async function loadQualityLinks(episodeData) {
   }
 }
 
+function getWatchParam(name, fallback="") {
+  return params.get(name) || fallback;
+}
+
+function updateWatchSelectors(rows) {
+  const languages = [...new Set(rows.map(row=>row.language))].sort();
+  const seasons = [...new Set(rows.filter(row=>row.language===audioLanguageSelect.value).map(row=>Number(row.season_number)))].sort((a,b)=>a-b);
+  audioLanguageSelect.innerHTML = languages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang)}</option>`).join("");
+  const requestedLanguage = getWatchParam("language", languages.includes("Hindi") ? "Hindi" : languages[0]);
+  const languageForEpisode = languages.find(lang=>rows.some(row=>row.language===lang && Number(row.episode_number)===Number(episodeNumber)));
+  audioLanguageSelect.value = languages.includes(requestedLanguage) && rows.some(row=>row.language===requestedLanguage && Number(row.episode_number)===Number(episodeNumber))
+    ? requestedLanguage : (languageForEpisode || (languages.includes(requestedLanguage)?requestedLanguage:languages[0]) || "");
+  const chosenSeasons = [...new Set(rows.filter(row=>row.language===audioLanguageSelect.value).map(row=>Number(row.season_number)))].sort((a,b)=>a-b);
+  seasonSelect.innerHTML = chosenSeasons.map(season=>`<option value="${season}">Season ${season}</option>`).join("");
+  const requestedSeason = Number(getWatchParam("season", chosenSeasons[0] || 1));
+  seasonSelect.value = chosenSeasons.includes(requestedSeason) ? String(requestedSeason) : String(chosenSeasons[0]||1);
+  const active = rows.find(row=>row.language===audioLanguageSelect.value && Number(row.season_number)===Number(seasonSelect.value) && Number(row.episode_number)===Number(episodeNumber));
+  if (active) setSubtitleOptions(active.subtitles || []);
+}
+function setSubtitleOptions(subtitles) {
+  subtitleSelect.innerHTML = '<option value="">Subtitles Off</option>';
+  (Array.isArray(subtitles) ? subtitles : []).forEach(item=>{
+    if (!item || !item.url) return;
+    const option = document.createElement("option");
+    option.value = safeUrl(item.url);
+    option.textContent = item.language || "Subtitle";
+    option.dataset.language = item.language || "Subtitle";
+    subtitleSelect.appendChild(option);
+  });
+  const preferred = subtitles.find(item=>item && item.default && item.url);
+  if (preferred) subtitleSelect.value = safeUrl(preferred.url);
+  selectedSubtitleUrl = safeUrl(subtitleSelect.value);
+  selectedSubtitleLanguage = subtitleSelect.selectedOptions[0]?.dataset?.language || "";
+}
+function navigateWatch(language, season, episode) {
+  const url = "watch.html?id="+encodeURIComponent(animeId)
+    +"&language="+encodeURIComponent(language)
+    +"&season="+encodeURIComponent(season)
+    +"&episode="+encodeURIComponent(episode);
+  location.href = url;
+}
+async function loadLanguageEpisodes() {
+  const {data,error} = await supabaseClient.from("anime_language_episodes").select("*")
+    .eq("anime_id",String(animeId)).order("season_number",{ascending:true}).order("episode_number",{ascending:true});
+  if (error) {
+    if (!/does not exist|schema cache/i.test(error.message||"")) console.warn("Language episode table:",error.message);
+    return false;
+  }
+  const newRows = data || [];
+  if (!newRows.length) return false;
+  languageEpisodeRows = [...newRows];
+  // Existing episodes table remains available as Hindi Season 1 unless a newer Hindi row replaces it.
+  let legacyResult = await supabaseClient.from("episodes").select("anime_id,anime_title,episode_number,episode_title,video_url")
+    .eq("anime_id",String(animeId)).order("episode_number",{ascending:true});
+  if ((!legacyResult.data || !legacyResult.data.length)) {
+    const animeLookup = await supabaseClient.from("anime").select("id,anime_id").eq("anime_id",String(animeId)).maybeSingle();
+    if (animeLookup.data?.id && String(animeLookup.data.id)!==String(animeId)) {
+      legacyResult = await supabaseClient.from("episodes").select("anime_id,anime_title,episode_number,episode_title,video_url")
+        .eq("anime_id",String(animeLookup.data.id)).order("episode_number",{ascending:true});
+    }
+  }
+  const hindiNumbers = new Set(languageEpisodeRows.filter(row=>row.language==="Hindi" && Number(row.season_number)===1).map(row=>Number(row.episode_number)));
+  (legacyResult.data||[]).forEach(row=>{
+    if (!hindiNumbers.has(Number(row.episode_number))) languageEpisodeRows.push({
+      ...row, language:"Hindi", season_number:1, stream_url:row.video_url, subtitles:[], legacy:true
+    });
+  });
+  updateWatchSelectors(languageEpisodeRows);
+  const onChange = ()=> {
+    const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
+    const first=languageEpisodeRows.find(row=>row.language===lang && Number(row.season_number)===season);
+    if (first) navigateWatch(lang,season,first.episode_number);
+  };
+  audioLanguageSelect.onchange=onChange;
+  seasonSelect.onchange=onChange;
+  const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
+  const list=languageEpisodeRows.filter(row=>row.language===lang && Number(row.season_number)===season);
+  episodeNav.innerHTML="";
+  const grid=document.createElement("div"); grid.className="episode-nav";
+  list.forEach(row=>{
+    const link=document.createElement("a");
+    link.href="watch.html?id="+encodeURIComponent(animeId)+"&language="+encodeURIComponent(lang)+"&season="+season+"&episode="+row.episode_number;
+    link.textContent=row.episode_number;
+    link.title=row.episode_title||"Episode "+row.episode_number;
+    if (Number(row.episode_number)===Number(episodeNumber)) link.classList.add("active");
+    grid.appendChild(link);
+  });
+  episodeNav.appendChild(grid);
+  return true;
+}
+
 async function loadEpisode() {
   if (!animeId || !episodeNumber || !Number.isInteger(Number(episodeNumber)) || Number(episodeNumber)<1) {
     showError("Anime ID ya Episode number missing hai.");
@@ -480,6 +597,39 @@ async function loadEpisode() {
   }
   try {
     showHistoryStatus("History: Episode load ho raha hai...","#f5c542");
+    const languageRowsLoaded = await loadLanguageEpisodes();
+    if (languageRowsLoaded) {
+      const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
+      const selectedRow=languageEpisodeRows.find(row=>row.language===lang && Number(row.season_number)===season && Number(row.episode_number)===Number(episodeNumber));
+      if (!selectedRow) {
+        showError("Is language/season mein ye episode available nahi hai.");
+        episodeTitle.textContent="Episode unavailable";
+        return;
+      }
+      if (!selectedRow.legacy) {
+      activeLanguageEpisode=selectedRow;
+      episodeTitle.textContent=selectedRow.episode_title || "Episode "+selectedRow.episode_number;
+      episodeMeta.textContent=(selectedRow.anime_title||animeId)+" • "+lang+" • Season "+season+" • Ep "+selectedRow.episode_number;
+      document.title=(selectedRow.anime_title||"Anime")+" - "+lang+" S"+season+" Ep "+selectedRow.episode_number+" | AniStream";
+      fallbackVideoUrl=selectedRow.stream_url||"";
+      setSubtitleOptions(selectedRow.subtitles||[]);
+      await recordWatchHistory(selectedRow);
+      qualityLinks=[];
+      if (selectedRow.stream_url) {
+        loadVideo(await convertLink(selectedRow.stream_url));
+        currentStatus.textContent="Playing "+lang+" • Season "+season;
+      } else showError("Is episode ka stream link available nahi hai.");
+      if (selectedRow.download_url) {
+        linkButtons.innerHTML='<a class="download-btn" href="'+escapeHtml(safeUrl(selectedRow.download_url))+'" target="_blank" rel="noopener noreferrer">⬇ Download</a>';
+      } else linkButtons.innerHTML="";
+      loadAnimeLanguage();
+      recordAnimeView();
+      return;
+      }
+      subtitleSelect.innerHTML='<option value="">Subtitles Off</option>';
+      selectedSubtitleUrl="";
+      selectedSubtitleLanguage="";
+    }
     let result = await supabaseClient.from("episodes").select("*")
       .eq("anime_id",animeId).eq("episode_number",Number(episodeNumber)).maybeSingle();
 
@@ -526,6 +676,22 @@ async function loadEpisodeList() {
     return;
   }
   try {
+    if (languageEpisodeRows.length) {
+      const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
+      const list=languageEpisodeRows.filter(row=>row.language===lang && Number(row.season_number)===season);
+      episodeNav.innerHTML="";
+      const grid=document.createElement("div"); grid.className="episode-nav";
+      list.forEach(row=>{
+        const link=document.createElement("a");
+        link.href="watch.html?id="+encodeURIComponent(animeId)+"&language="+encodeURIComponent(lang)+"&season="+season+"&episode="+row.episode_number;
+        link.textContent=row.episode_number;
+        link.title=row.episode_title||"Episode "+row.episode_number;
+        if (Number(row.episode_number)===Number(episodeNumber)) link.classList.add("active");
+        grid.appendChild(link);
+      });
+      episodeNav.appendChild(grid);
+      return;
+    }
     let {data,error} = await supabaseClient.from("episodes").select("episode_number,episode_title")
       .eq("anime_id",animeId).order("episode_number",{ascending:true});
     if (error) throw error;
@@ -563,8 +729,7 @@ async function loadEpisodeList() {
 }
 
 /* ---------- START ---------- */
-loadEpisode();
-loadEpisodeList();
+(async()=>{ await loadLanguageEpisodes(); await loadEpisode(); await loadEpisodeList(); })();
 loadRecommendations();
 </script>
 
