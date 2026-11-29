@@ -1,7 +1,6 @@
 <!DOCTYPE html>  <html lang="en">  
-<head>  
-<!-- Adsterra Popunder -->  
-  
+<head> 
+<script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>
 <meta charset="UTF-8">  
 <meta name="viewport" content="width=device-width, initial-scale=1.0">  
 <meta name="theme-color" content="#08090d">  
@@ -1367,7 +1366,37 @@ function updateStatusDisplay() {
     );  
 }  
   
-/* ---------- VIDEO LOADER ---------- */  
+/* ---------- ABYSS PLAYER ---------- */
+
+// Abyss / Hydrax link se video ID nikalta hai
+function getAbyssId(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const isAbyss =
+      host.includes("abyss") ||
+      host.includes("hydrax") ||
+      host.includes("short.icu");
+    if (!isAbyss) return "";
+    const v = u.searchParams.get("v");
+    if (v) return v;
+    const parts = u.pathname.split("/").filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : "";
+  } catch {
+    return "";
+  }
+}
+
+function renderAbyss(id) {
+  videoContainer.innerHTML = "";
+  const iframe = document.createElement("iframe");
+  iframe.src = "player.html?v=" + encodeURIComponent(id);
+  iframe.allowFullscreen = true;
+  iframe.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; encrypted-media");
+  videoContainer.appendChild(iframe);
+}
+
+/* ---------- VIDEO LOADER ---------- */
   
 function loadVideo(url) {  
   
@@ -1376,6 +1405,12 @@ function loadVideo(url) {
   if (!safe) {  
   
     showError("Video URL available nahi hai.");  
+    return;  
+  }  
+  
+  const abyssId = getAbyssId(safe);  
+  if (abyssId) {  
+    renderAbyss(abyssId);  
     return;  
   }  
   
