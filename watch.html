@@ -1,739 +1,1590 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#08090d">
-<title>Watch Anime - AniStream</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<!-- Adsterra Popunder -->  
+<script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<meta name="theme-color" content="#08090d">  
+<title>Watch Anime - AniStream</title>  <link rel="preconnect" href="https://fonts.googleapis.com">  
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">  <style>  
+:root {  
+  --bg: #08090d;  
+  --surface: #10121a;  
+  --surface-card: #131520;  
+  --line: rgba(255,255,255,.08);  
+  --text: #f8f9fd;  
+  --muted: #9ba1b6;  
+  --accent: #ff2a6d;  
+}  
+  
+* {  
+  box-sizing: border-box;  
+  margin: 0;  
+  padding: 0;  
+}  
+  
+body {  
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;  
+  background: var(--bg);  
+  color: var(--text);  
+  min-height: 100vh;  
+  -webkit-font-smoothing: antialiased;  
+}  
+  
+a {  
+  color: inherit;  
+  text-decoration: none;  
+}  
+  
+button {  
+  font: inherit;  
+  outline: none;  
+}  
+  
+header {  
+  background: rgba(17,17,24,.95);  
+  border-bottom: 1px solid var(--line);  
+  padding: 10px 16px;  
+  position: sticky;  
+  top: 0;  
+  z-index: 100;  
+  backdrop-filter: blur(12px);  
+}  
+  
+.nav {  
+  max-width: 1100px;  
+  margin: auto;  
+  display: flex;  
+  align-items: center;  
+  justify-content: space-between;  
+}  
+  
+.logo {  
+  font-size: 17px;  
+  font-weight: 900;  
+  letter-spacing: -.5px;  
+}  
+  
+.logo b {  
+  color: var(--accent);  
+}  
+  
+.nav a {  
+  font-size: 12px;  
+  font-weight: 600;  
+  color: var(--muted);  
+  margin-left: 12px;  
+}  
+  
+.nav a:hover {  
+  color: #fff;  
+}  
+  
+.container {  
+  max-width: 1100px;  
+  margin: auto;  
+  padding: 12px 10px 60px;  
+}  
+  
+.back {  
+  display: inline-flex;  
+  align-items: center;  
+  gap: 4px;  
+  color: var(--accent);  
+  font-size: 11.5px;  
+  font-weight: 800;  
+  margin-bottom: 10px;  
+}  
+  
+.video-box,  
+.section-box {  
+  background: var(--surface);  
+  border: 1px solid var(--line);  
+  border-radius: 10px;  
+  margin-bottom: 12px;  
+  overflow: hidden;  
+}  
+  
+.video-wrapper {  
+  width: 100%;  
+  background: #000;  
+  aspect-ratio: 16/9;  
+  display: flex;  
+  align-items: center;  
+  justify-content: center;  
+  position: relative;  
+}  
+  
+video,  
+iframe {  
+  width: 100%;  
+  height: 100%;  
+  display: block;  
+  border: none;  
+  background: #000;  
+}  
+  
+.info-bar {  
+  padding: 12px 14px;  
+}  
+  
+.info-bar h1 {  
+  font-size: 16px;  
+  font-weight: 800;  
+  line-height: 1.25;  
+  color: #fff;  
+}  
+  
+.meta-row {  
+  display: flex;  
+  justify-content: space-between;  
+  align-items: center;  
+  margin-top: 4px;  
+  flex-wrap: wrap;  
+  gap: 6px;  
+}  
+  
+.meta {  
+  color: var(--muted);  
+  font-size: 11.5px;  
+}  
+  
+.view-info {  
+  color: #00e676;  
+  font-size: 11px;  
+  font-weight: 700;  
+}  
+  
+.history-status {  
+  font-size: 11px;  
+  margin-top: 7px;  
+  color: var(--muted);  
+  line-height: 1.5;  
+}  
+  
+.section-box {  
+  padding: 12px 14px;  
+}  
+  
+.section-title {  
+  color: var(--accent);  
+  font-size: 13px;  
+  font-weight: 800;  
+  margin-bottom: 8px;  
+  display: flex;  
+  align-items: center;  
+  gap: 5px;  
+}  
+  
+.audio-card {  
+  background: #0e1017;  
+  border: 1px solid var(--line);  
+  border-radius: 6px;  
+  padding: 8px 10px;  
+  margin-bottom: 10px;  
+}  
+  
+.audio-header {  
+  display: flex;  
+  align-items: center;  
+  gap: 8px;  
+  flex-wrap: wrap;  
+}  
+  
+.audio-label {  
+  font-size: 10.5px;  
+  font-weight: 800;  
+  color: var(--accent);  
+  text-transform: uppercase;  
+}  
+  
+.lang-tags {  
+  display: flex;  
+  gap: 5px;  
+  flex-wrap: wrap;  
+}  
+  
+.lang-pill {  
+  background: #141724;  
+  border: 1px solid var(--line);  
+  color: #d1d5db;  
+  padding: 2px 7px;  
+  border-radius: 4px;  
+  font-size: 10px;  
+  font-weight: 700;  
+}  
+  
+.download-instruction {  
+  color: #9ba1b6;  
+  font-size: 10.5px;  
+  line-height: 1.4;  
+  margin-top: 5px;  
+}  
+  
+.quality-buttons,  
+.link-buttons {  
+  display: flex;  
+  gap: 6px;  
+  flex-wrap: wrap;  
+}  
+  
+.quality-btn {  
+  background: #141622;  
+  color: #d1d5db;  
+  border: 1px solid var(--line);  
+  padding: 6px 12px;  
+  border-radius: 6px;  
+  cursor: pointer;  
+  font-weight: 700;  
+  font-size: 11px;  
+  transition: all .15s ease;  
+}  
+  
+.quality-btn:hover,  
+.quality-btn.active {  
+  background: var(--accent);  
+  border-color: var(--accent);  
+  color: #fff;  
+}  
+  
+.current-status {  
+  color: var(--muted);  
+  font-size: 11px;  
+  margin-top: 8px;  
+}  
+  
+.link-buttons {  
+  margin-top: 10px;  
+}  
+  
+.download-btn {  
+  padding: 8px 14px;  
+  border-radius: 6px;  
+  font-size: 11.5px;  
+  font-weight: 800;  
+  color: #fff;  
+  display: inline-flex;  
+  align-items: center;  
+  justify-content: center;  
+  gap: 5px;  
+  background: #00a86b;  
+}  
+  
+.download-btn:hover {  
+  background: #00c77d;  
+}  
+  
+#episodeNav .episode-nav {  
+  display: grid;  
+  grid-template-columns: repeat(auto-fill,minmax(46px,1fr));  
+  gap: 5px;  
+}  
+  
+#episodeNav .episode-nav a {  
+  background: #141622;  
+  border: 1px solid var(--line);  
+  border-radius: 6px;  
+  padding: 7px 2px;  
+  color: #d1d5db;  
+  text-align: center;  
+  font-size: 11px;  
+  font-weight: 800;  
+  transition: all .15s ease;  
+}  
+  
+#episodeNav .episode-nav a.active,  
+#episodeNav .episode-nav a:hover {  
+  background: var(--accent);  
+  border-color: var(--accent);  
+  color: #fff;  
+}  
+  
+.message {  
+  text-align: center;  
+  padding: 24px 10px;  
+  color: #888;  
+  font-size: 12px;  
+}  
+  
+.error-fallback {  
+  display: flex;  
+  flex-direction: column;  
+  align-items: center;  
+  justify-content: center;  
+  gap: 10px;  
+  padding: 20px;  
+  text-align: center;  
+}  
+  
+.error-fallback p {  
+  color: #ff759f;  
+  font-size: 12px;  
+}  
+  
+.open-ext-btn {  
+  background: var(--accent);  
+  color: #fff;  
+  padding: 8px 16px;  
+  border-radius: 6px;  
+  font-size: 12px;  
+  font-weight: 800;  
+}  
+  
+/* WATCH MORE ANIME */  
+  
+.recommend-section {  
+  background: var(--surface);  
+  border: 1px solid var(--line);  
+  border-radius: 10px;  
+  margin-bottom: 12px;  
+  padding: 14px;  
+  overflow: hidden;  
+}  
+  
+.recommend-heading {  
+  display: flex;  
+  align-items: center;  
+  justify-content: space-between;  
+  gap: 10px;  
+  margin-bottom: 12px;  
+}  
+  
+.recommend-heading h2 {  
+  color: #fff;  
+  font-size: 14px;  
+  font-weight: 900;  
+}  
+  
+.recommend-heading span {  
+  color: var(--muted);  
+  font-size: 10px;  
+}  
+  
+.recommend-row {  
+  display: flex;  
+  gap: 10px;  
+  overflow-x: auto;  
+  overflow-y: hidden;  
+  scroll-behavior: smooth;  
+  scrollbar-width: thin;  
+  scrollbar-color: #343746 transparent;  
+  padding-bottom: 8px;  
+}  
+  
+.recommend-row::-webkit-scrollbar {  
+  height: 4px;  
+}  
+  
+.recommend-row::-webkit-scrollbar-thumb {  
+  background: #343746;  
+  border-radius: 10px;  
+}  
+  
+.recommend-card {  
+  flex: 0 0 132px;  
+  width: 132px;  
+  min-width: 0;  
+  display: block;  
+  background: var(--surface-card);  
+  border: 1px solid var(--line);  
+  border-radius: 8px;  
+  overflow: hidden;  
+  transition: transform .2s ease, border-color .2s ease;  
+}  
+  
+.recommend-card:hover {  
+  transform: translateY(-3px);  
+  border-color: var(--accent);  
+}  
+  
+.recommend-image {  
+  width: 100%;  
+  height: 176px;  
+  display: block;  
+  object-fit: cover;  
+  background: #08090d;  
+}  
+  
+.recommend-info {  
+  padding: 8px;  
+}  
+  
+.recommend-title {  
+  color: #fff;  
+  font-size: 11px;  
+  line-height: 1.4;  
+  font-weight: 800;  
+  display: -webkit-box;  
+  -webkit-line-clamp: 2;  
+  -webkit-box-orient: vertical;  
+  overflow: hidden;  
+  min-height: 31px;  
+}  
+  
+.recommend-genre {  
+  display: block;  
+  color: var(--muted);  
+  font-size: 9px;  
+  margin-top: 5px;  
+  white-space: nowrap;  
+  overflow: hidden;  
+  text-overflow: ellipsis;  
+}  
+  
+.recommend-watch {  
+  display: block;  
+  background: rgba(255,42,109,.12);  
+  color: var(--accent);  
+  border-radius: 4px;  
+  text-align: center;  
+  padding: 6px 4px;  
+  margin-top: 8px;  
+  font-size: 10px;  
+  font-weight: 900;  
+}  
+  
+.recommend-empty {  
+  width: 100%;  
+  text-align: center;  
+  padding: 20px 8px;  
+  color: var(--muted);  
+  font-size: 11px;  
+}  
+  
+@media(max-width:480px) {  
+  #episodeNav .episode-nav {  
+    grid-template-columns: repeat(6,1fr);  
+  }  
+  
+  .link-buttons {  
+    display: grid;  
+    grid-template-columns: 1fr;  
+  }  
+  
+  .recommend-card {  
+    flex-basis: 116px;  
+    width: 116px;  
+  }  
+  
+  .recommend-image {  
+    height: 154px;  
+  }  
+}  
+/* NO LONG-PRESS DOWNLOAD ON VIDEO */  
+video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}  
+</style>  </head>  <body>  <header>  
+  <div class="nav">  
+    <a href="index.html" class="logo">🔥 Ani<b>Stream</b></a>  
+    <div>  
+      <a href="index.html">Home</a>  
+    </div>  
+  </div>  
+</header>  <div class="container">  <a href="index.html" class="back">‹ Back to Home</a>
 
-<style>
-:root{--bg:#08090d;--surface:#10121a;--surface-card:#131520;--line:rgba(255,255,255,.08);--text:#f8f9fd;--muted:#9ba1b6;--accent:#ff2a6d}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}button{font:inherit;outline:none}
-header{background:rgba(17,17,24,.95);border-bottom:1px solid var(--line);padding:10px 16px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
-.nav{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:17px;font-weight:900;letter-spacing:-.5px}.logo b{color:var(--accent)}
-.nav a{font-size:12px;font-weight:600;color:var(--muted);margin-left:12px}
-.container{max-width:1100px;margin:auto;padding:12px 10px 60px}
-.back{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:11.5px;font-weight:800;margin-bottom:10px}
-.video-box,.section-box,.recommend-section{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
-.video-wrapper{width:100%;background:#000;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative}
-video,iframe{width:100%;height:100%;display:block;border:0;background:#000}
-.info-bar{padding:12px 14px}.info-bar h1{font-size:16px;font-weight:800;line-height:1.25;color:#fff}
-.meta-row{display:flex;justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:wrap;gap:6px}
-.meta{color:var(--muted);font-size:11.5px}.view-info{color:#00e676;font-size:11px;font-weight:700}
-.history-status{font-size:11px;margin-top:7px;color:var(--muted);line-height:1.5}
-.section-box{padding:12px 14px}.section-title{color:var(--accent);font-size:13px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:5px}
-.audio-card{background:#0e1017;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:10px}
-.audio-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.audio-label{font-size:10.5px;font-weight:800;color:var(--accent);text-transform:uppercase}
-.lang-tags{display:flex;gap:5px;flex-wrap:wrap}.lang-pill{background:#141724;border:1px solid var(--line);color:#d1d5db;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700}
-.download-instruction{color:#9ba1b6;font-size:10.5px;line-height:1.4;margin-top:5px}
-.quality-buttons,.link-buttons{display:flex;gap:6px;flex-wrap:wrap}
-.quality-btn{background:#141622;color:#d1d5db;border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:700;font-size:11px}
-.quality-btn:hover,.quality-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.current-status{color:var(--muted);font-size:11px;margin-top:8px}.link-buttons{margin-top:10px}
-.download-btn{padding:8px 14px;border-radius:6px;font-size:11.5px;font-weight:800;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#00a86b}
-#episodeNav .episode-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
-#episodeNav .episode-nav a{background:#141622;border:1px solid var(--line);border-radius:6px;padding:7px 2px;color:#d1d5db;text-align:center;font-size:11px;font-weight:800}
-#episodeNav .episode-nav a.active,#episodeNav .episode-nav a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.message{text-align:center;padding:24px 10px;color:#888;font-size:12px}
-.error-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
-.error-fallback p{color:#ff759f;font-size:12px}.open-ext-btn{background:var(--accent);color:#fff;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:800}
-.recommend-section{padding:14px}.recommend-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.recommend-heading h2{color:#fff;font-size:14px;font-weight:900}.recommend-heading span{color:var(--muted);font-size:10px}
-.recommend-row{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;padding-bottom:8px}
-.recommend-card{flex:0 0 132px;width:132px;display:block;background:var(--surface-card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.recommend-image{width:100%;height:176px;display:block;object-fit:cover;background:#08090d}
-.recommend-info{padding:8px}.recommend-title{color:#fff;font-size:11px;line-height:1.4;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
-.recommend-genre{display:block;color:var(--muted);font-size:9px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.recommend-watch{display:block;background:rgba(255,42,109,.12);color:var(--accent);border-radius:4px;text-align:center;padding:6px 4px;margin-top:8px;font-size:10px;font-weight:900}
-.recommend-empty{width:100%;text-align:center;padding:20px 8px;color:var(--muted);font-size:11px}
-video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.adsterra-native-slot,.adsterra-banner-slot{width:100%;max-width:100%;margin:16px auto;display:flex;justify-content:center;align-items:center;overflow:hidden;clear:both;text-align:center}
-.adsterra-banner-slot{min-height:50px;max-width:320px}.adsterra-native-slot{min-height:90px}
-@media(max-width:480px){#episodeNav .episode-nav{grid-template-columns:repeat(6,1fr)}.link-buttons{display:grid;grid-template-columns:1fr}.recommend-card{flex-basis:116px;width:116px}.recommend-image{height:154px}}
-</style>
-</head>
-
-<body>
-<header>
-  <div class="nav">
-    <a href="index.html" class="logo">🔥 Ani<b>Stream</b></a>
-    <div><a href="index.html">Home</a></div>
+  <div class="section-box" id="languageEpisodeControls" style="padding:12px;display:none">
+    <div class="section-title">🌐 Audio Language &amp; Season</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+      <select id="watchLanguageSelect" aria-label="Audio language"></select>
+      <select id="watchSeasonSelect" aria-label="Season"></select>
+    </div>
+    <div id="watchSubtitleControl" style="margin-top:8px"></div>
   </div>
-</header>
 
-<div class="container">
-  <a href="index.html" class="back">‹ Back to Home</a>
+  <div class="video-box">  
+    <div id="videoContainer" class="video-wrapper">  
+      <div class="message">Video load ho raha hai...</div>  
+    </div>  <div class="info-bar">  
+  <h1 id="episodeTitle">Loading...</h1>  
 
-  <div class="video-box">
-    <div id="videoContainer" class="video-wrapper">
-      <div class="message">Video load ho raha hai...</div>
-    </div>
-    <div class="info-bar">
-      <h1 id="episodeTitle">Loading...</h1>
-      <div class="meta-row">
-        <div id="episodeMeta" class="meta"></div>
-        <div id="viewInfo" class="view-info"></div>
-      </div>
-      <div id="watchHistoryStatus" class="history-status">History: Waiting for episode...</div>
-    </div>
-  </div>
+  <div class="meta-row">  
+    <div id="episodeMeta" class="meta"></div>  
+    <div id="viewInfo" class="view-info"></div>  
+  </div>  
 
-  <div id="controlsSection" class="section-box">
-    <div class="audio-card">
-      <div class="audio-header">
-        <span class="audio-label">🌐 Audio:</span>
-        <div id="languageTags" class="lang-tags"><span class="lang-pill">🇮🇳 Hindi</span></div>
-      </div>
-      <p class="download-instruction">⚠️ <b>Note:</b> To change the audio language, download the video and play it using VLC or MX Player.</p>
-    </div>
-    <div class="audio-card" id="languageEpisodeControls">
-      <div class="section-title">🌐 Audio Language & Season</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <label class="meta">Audio Language
-          <select id="audioLanguageSelect" aria-label="Audio language" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px"></select>
-        </label>
-        <label class="meta">Season
-          <select id="seasonSelect" aria-label="Season" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px"></select>
-        </label>
-      </div>
-      <label class="meta" style="display:block;margin-top:10px">Subtitles (audio language se alag)
-        <select id="subtitleSelect" aria-label="Subtitle language" style="width:100%;padding:10px;background:#090d18;color:#fff;border:1px solid #30364a;border-radius:8px">
-          <option value="">Subtitles Off</option>
-        </select>
-      </label>
-      <p id="subtitleNotice" class="download-instruction" style="margin-top:6px">Subtitles sirf available hone par yahan select kar sakte hain.</p>
-    </div>
-    <div class="section-title">🎥 Video Quality</div>
-    <div id="qualityButtons" class="quality-buttons"></div>
-    <div id="currentStatus" class="current-status"></div>
-    <div id="linkButtons" class="link-buttons"></div>
-  </div>
-
-  <div class="section-box">
-    <div class="section-title">📺 Select Episode</div>
-    <div id="episodeNav"><div class="message">Episodes load ho rahe hain...</div></div>
-  </div>
-
-  <section class="recommend-section">
-    <div class="recommend-heading">
-      <h2>🔥 Watch More Anime</h2>
-      <span>Recommended for you</span>
-    </div>
-    <div id="recommendations" class="recommend-row">
-      <div class="recommend-empty">Loading anime recommendations...</div>
-    </div>
-  </section>
+  <div id="watchHistoryStatus" class="history-status">  
+    History: Waiting for episode...  
+  </div>  
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-"use strict";
+  </div>    <div id="controlsSection" class="section-box">  <div class="audio-card">  
+  <div class="audio-header">  
+    <span class="audio-label">🌐 Audio:</span>  
 
-const SUPABASE_URL = "https://gmacsiymybvfcxydvkla.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
-const BOT_API = "https://tight-band-11f0.animemia533.workers.dev";
-const ROUTE_PREFIX = "toonflix";
+    <div id="languageTags" class="lang-tags">  
+      <span class="lang-pill">🇮🇳 Hindi</span>  
+    </div>  
+  </div>  
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const params = new URLSearchParams(location.search);
-const animeId = params.get("id");
+  <p class="download-instruction">  
+    ⚠️ <b>Note:</b> To change the audio language, download the video and play it using VLC or MX Player.  
+  </p>  
+</div>  
+
+<div class="section-title">🎥 Video Quality</div>  
+
+<div id="qualityButtons" class="quality-buttons"></div>  
+<div id="currentStatus" class="current-status"></div>  
+<div id="linkButtons" class="link-buttons"></div>
+
+  </div>    <div class="section-box">  
+    <div class="section-title">📺 Select Episode</div>  <div id="episodeNav">  
+  <div class="message">Episodes load ho rahe hain...</div>  
+</div>
+
+  </div>    <section class="recommend-section">  
+    <div class="recommend-heading">  
+      <h2>🔥 Watch More Anime</h2>  
+      <span>Recommended for you</span>  
+    </div>  <div id="recommendations" class="recommend-row">  
+  <div class="recommend-empty">Loading anime recommendations...</div>  
+</div>
+
+  </section>  </div>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script>  
+const SUPABASE_URL = "https://gmacsiymybvfcxydvkla.supabase.co";  
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";  
+  
+const supabaseClient = window.supabase.createClient(  
+  SUPABASE_URL,  
+  SUPABASE_PUBLISHABLE_KEY  
+);  
+  
+/* ============ LINK CONVERTER ============ */  
+  
+const BOT_API = "https://tight-band-11f0.animemia533.workers.dev";  
+const ROUTE_PREFIX = "toonflix";  
+  
+const params = new URLSearchParams(location.search);  
+const animeId = params.get("id");  
 const episodeNumber = params.get("episode");
-
-const $ = id => document.getElementById(id);
-const videoContainer = $("videoContainer");
-const episodeTitle = $("episodeTitle");
-const episodeMeta = $("episodeMeta");
-const episodeNav = $("episodeNav");
-const viewInfo = $("viewInfo");
-const qualityButtons = $("qualityButtons");
-const currentStatus = $("currentStatus");
-const linkButtons = $("linkButtons");
-const languageTags = $("languageTags");
-const recommendations = $("recommendations");
-const watchHistoryStatus = $("watchHistoryStatus");
-const audioLanguageSelect = $("audioLanguageSelect");
-const seasonSelect = $("seasonSelect");
-const subtitleSelect = $("subtitleSelect");
-const subtitleNotice = $("subtitleNotice");
-let languageEpisodeRows = [];
-let activeLanguageEpisode = null;
-let selectedSubtitleUrl = "";
-let selectedSubtitleLanguage = "";
-
-let qualityLinks = [];
-let selectedQuality = "720p";
-let fallbackVideoUrl = "";
-let selectToken = 0;
-let convertFailed = false;
-const convertCache = new Map();
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+const requestedLanguage = params.get("language");
+const requestedSeason = Number(params.get("season")||1);
+let activeLanguageEpisode=null;  
+  
+const videoContainer = document.getElementById("videoContainer");  
+const episodeTitle = document.getElementById("episodeTitle");  
+const episodeMeta = document.getElementById("episodeMeta");  
+const episodeNav = document.getElementById("episodeNav");  
+const viewInfo = document.getElementById("viewInfo");  
+const qualityButtons = document.getElementById("qualityButtons");  
+const currentStatus = document.getElementById("currentStatus");  
+const linkButtons = document.getElementById("linkButtons");  
+const languageTags = document.getElementById("languageTags");  
+const recommendations = document.getElementById("recommendations");  
+const watchHistoryStatus = document.getElementById("watchHistoryStatus");  
+  
+let qualityLinks = [];  
+let selectedQuality = "720p";  
+let fallbackVideoUrl = "";  
+let selectToken = 0;  
+  
+/* ---------- SAFE HELPERS ---------- */  
+  
+function escapeHtml(value) {  
+  return String(value ?? "")  
+    .replace(/&/g, "&amp;")  
+    .replace(/</g, "&lt;")  
+    .replace(/>/g, "&gt;")  
+    .replace(/"/g, "&quot;")  
+    .replace(/'/g, "&#039;");  
+}  
+  
+function safeUrl(value) {  
+  if (!value) return "";  
+  
+  try {  
+    const parsed = new URL(value);  
+  
+    return ["http:", "https:"].includes(parsed.protocol)  
+      ? parsed.href  
+      : "";  
+  
+  } catch {  
+    return "";  
+  }  
+}  
+  
+/* =====================================================  
+   WATCH HISTORY SYSTEM  
+   One anime = one history record per logged-in user.  
+   Rewatching updates the existing record.  
+===================================================== */  
+  
+function showHistoryStatus(message, color = "#9ba1b6") {  
+  if (!watchHistoryStatus) return;  
+  
+  watchHistoryStatus.textContent = message;  
+  watchHistoryStatus.style.color = color;  
+}  
+  
+async function recordWatchHistory(episodeData) {  
+  
+  if (!animeId || !episodeData) {  
+    showHistoryStatus("History: Episode information missing.", "#ff759f");  
+    return;  
+  }  
+  
+  try {  
+  
+    showHistoryStatus("History: Checking login...", "#f5c542");  
+  
+    // Current Supabase session check.  
+    const { data: sessionData, error: sessionError } =  
+      await supabaseClient.auth.getSession();  
+  
+    if (sessionError) {  
+      console.error("WATCH HISTORY SESSION ERROR:", sessionError);  
+  
+      showHistoryStatus(  
+        "History login check failed: " + sessionError.message,  
+        "#ff759f"  
+      );  
+  
+      return;  
+    }  
+  
+    const user = sessionData?.session?.user;  
+  
+    // Guest users ki history save nahi hogi.  
+    if (!user) {  
+      console.warn("Watch history: No logged-in user found.");  
+  
+      showHistoryStatus(  
+        "History: Login required to save watch history.",  
+        "#ff9f43"  
+      );  
+  
+      return;  
+    }  
+  
+    console.log("WATCH HISTORY USER ID:", user.id);  
+  
+    showHistoryStatus("History: Saving...", "#f5c542");  
+  
+    // Anime table se title aur thumbnail fetch karo.  
+    let animeData = null;  
+  
+    const { data: animeByAnimeId, error: animeIdError } =  
+      await supabaseClient  
+        .from("anime")  
+        .select("anime_id,id,title,thumbnail_url")  
+        .eq("anime_id", String(animeId))  
+        .maybeSingle();  
+  
+    if (animeIdError) {  
+      console.warn("Anime ID lookup:", animeIdError.message);  
+    }  
+  
+    animeData = animeByAnimeId;  
+  
+    // Fallback: id column se anime search.  
+    if (!animeData) {  
+  
+      const { data: animeById, error: animeTableIdError } =  
+        await supabaseClient  
+          .from("anime")  
+          .select("anime_id,id,title,thumbnail_url")  
+          .eq("id", animeId)  
+          .maybeSingle();  
+  
+      if (animeTableIdError) {  
+        console.warn("Anime table ID lookup:", animeTableIdError.message);  
+      }  
+  
+      animeData = animeById;  
+    }  
+  
+    const animeTitle =  
+      animeData?.title ||  
+      episodeData.anime_title ||  
+      "Anime " + animeId;  
+  
+    const animeThumbnail =  
+      safeUrl(animeData?.thumbnail_url) || null;  
+  
+    const episodeValue = String(  
+      episodeData.episode_number ?? episodeNumber  
+    );  
+  
+    const watchUrl =  
+      "watch.html?id=" +  
+      encodeURIComponent(animeId) +  
+      "&episode=" +  
+      encodeURIComponent(episodeValue);  
+  
+    const historyRecord = {  
+      user_id: user.id,  
+      anime_id: String(animeId),  
+      anime_title: animeTitle,  
+      anime_thumbnail: animeThumbnail,  
+      episode_number: episodeValue,  
+      watched_at: new Date().toISOString(),  
+      watch_url: watchUrl  
+    };  
+  
+    console.log("WATCH HISTORY RECORD:", historyRecord);  
+  
+    // Same user + same anime = update existing row.  
+    // New anime = insert new row.  
+    const { data: savedData, error: historyError } =  
+      await supabaseClient  
+        .from("watch_history")  
+        .upsert(historyRecord, {  
+          onConflict: "user_id,anime_id"  
+        })  
+        .select("id,user_id,anime_id,anime_title,episode_number")  
+        .single();  
+  
+    if (historyError) {  
+  
+      console.error("WATCH HISTORY SAVE FAILED:", historyError);  
+  
+      showHistoryStatus(  
+        "History save failed: " + historyError.message,  
+        "#ff759f"  
+      );  
+  
+      return;  
+    }  
+  
+    console.log("WATCH HISTORY SAVED SUCCESSFULLY:", savedData);  
+  
+    showHistoryStatus(  
+      "✓ Watch history saved successfully",  
+      "#00e676"  
+    );  
+  
+  } catch (error) {  
+  
+    console.error("WATCH HISTORY ERROR:", error);  
+  
+    showHistoryStatus(  
+      "History error: " + (error.message || "Unknown error"),  
+      "#ff759f"  
+    );  
+  
+  }  
+}  
+  
+/* ---------- LINK CONVERTER ---------- */  
+  
+const convertCache = new Map();  
+const BOT_LINK_RE = /\/(dl|watch)\/\d+\/[^\/?]+/;  
+const BOT_READY = !BOT_API.includes("YOUR-WORKER");  
+  
+let convertFailed = false;  
+  
+async function convertLink(url) {  
+  
+  const safe = safeUrl(url);  
+  
+  if (!safe || !BOT_LINK_RE.test(new URL(safe).pathname)) {  
+    return safe;  
+  }  
+  
+  if (!BOT_READY) {  
+    console.error("BOT_API abhi set nahi hai.");  
+    return safe;  
+  }  
+  
+  if (convertCache.has(safe)) {  
+    return convertCache.get(safe);  
+  }  
+  
+  for (let attempt = 0; attempt < 2; attempt++) {  
+  
+    const ctrl = new AbortController();  
+    const timer = setTimeout(() => ctrl.abort(), 10000);  
+  
+    try {  
+  
+      const res = await fetch(  
+        BOT_API + "/api/convert?url=" + encodeURIComponent(safe),  
+        { signal: ctrl.signal }  
+      );  
+  
+      if (res.ok) {  
+  
+        const json = await res.json();  
+        const out = safeUrl(json.url) || safe;  
+  
+        convertCache.set(safe, out);  
+        return out;  
+      }  
+  
+      console.error("Convert API error:", res.status);  
+  
+    } catch (err) {  
+  
+      console.error("Link convert failed:", err);  
+  
+    } finally {  
+  
+      clearTimeout(timer);  
+  
+    }  
+  
+    if (attempt === 0) {  
+      await new Promise(r => setTimeout(r, 1200));  
+    }  
+  }  
+  
+  convertFailed = true;  
+  return safe;  
+}  
+  
+/* ---------- VIEWS ---------- */  
+  
+function getViewerId() {  
+  
+  const key = "anistream_viewer_id";  
+  let id = localStorage.getItem(key);  
+  
+  if (!id) {  
+  
+    id = "viewer_" +  
+      (window.crypto?.randomUUID?.() ||  
+      Date.now() + "_" + Math.random().toString(36).slice(2));  
+  
+    localStorage.setItem(key, id);  
+  }  
+  
+  return id;  
+}  
+  
+async function recordAnimeView() {  
+  
+  if (!animeId) return;  
+  
+  try {  
+  
+    const sessionKey = "viewed_" + animeId;  
+  
+    if (sessionStorage.getItem(sessionKey)) {  
+  
+      if (viewInfo) {  
+        viewInfo.textContent = "👁️ View counted";  
+      }  
+  
+      return;  
+    }  
+  
+    const viewerId = getViewerId();  
+  
+    const { error } = await supabaseClient  
+      .from("anime_views")  
+      .insert([{  
+        anime_id: String(animeId),  
+        viewer_id: viewerId  
+      }]);  
+  
+    if (!error) {  
+  
+      sessionStorage.setItem(sessionKey, "true");  
+  
+      if (viewInfo) {  
+        viewInfo.textContent = "👁️ View counted";  
+      }  
+    }  
+  
+  } catch (err) {  
+  
+    console.error("View tracking error:", err);  
+  
+  }  
+}  
+  
+/* ---------- ANIME LANGUAGE ---------- */  
+  
+async function loadAnimeLanguage() {  
+  
+  if (!animeId) return;  
+  
+  const { data, error } = await supabaseClient  
+    .from("anime")  
+    .select("language")  
+    .or(`anime_id.eq.${animeId},id.eq.${animeId}`)  
+    .maybeSingle();  
+  
+  if (error) {  
+    console.warn("Language loading error:", error.message);  
+    return;  
+  }  
+  
+  if (data && data.language) {  
+  
+    const langs = data.language  
+      .split(",")  
+      .map(l => l.trim())  
+      .filter(Boolean);  
+  
+    if (langs.length > 0) {  
+  
+      languageTags.innerHTML = "";  
+  
+      langs.forEach(lang => {  
+  
+        const pill = document.createElement("span");  
+        pill.className = "lang-pill";  
+  
+        let icon = "🌐";  
+  
+        if (lang.toLowerCase().includes("hindi")) {  
+          icon = "🇮🇳";  
+        } else if (lang.toLowerCase().includes("jap")) {  
+          icon = "🇯🇵";  
+        } else if (lang.toLowerCase().includes("eng")) {  
+          icon = "🇬🇧";  
+        }  
+  
+        pill.textContent = icon + " " + lang;  
+        languageTags.appendChild(pill);  
+  
+      });  
+    }  
+  }  
+}  
+  
+/* ---------- WATCH MORE ANIME ---------- */  
+  
+function normalizeGenre(genre) {  
+  if (!genre) return [];  
+  
+  return String(genre)  
+    .toLowerCase()  
+    .split(/[,|/]+/)  
+    .map(item => item.trim())  
+    .filter(Boolean);  
+}  
+  
+function getAnimeIdentifier(anime) {  
+  return anime.anime_id ?? anime.id;  
+}  
+  
+function createRecommendationCard(anime) {  
+  
+  const identifier = getAnimeIdentifier(anime);  
+  const title = anime.title || "Untitled Anime";  
+  const imageUrl = safeUrl(anime.thumbnail_url);  
+  const genreText = anime.genre || "Anime";  
+  
+  if (identifier == null) return null;  
+  
+  const card = document.createElement("a");  
+  
+  card.className = "recommend-card";  
+  card.href = "anime-details.html?id=" +  
+    encodeURIComponent(identifier);  
+  
+  const image = document.createElement("img");  
+  
+  image.className = "recommend-image";  
+  image.loading = "lazy";  
+  image.alt = title;  
+  image.src = imageUrl || "";  
+  
+  image.onerror = function() {  
+    this.style.display = "none";  
+  };  
+  
+  const info = document.createElement("div");  
+  info.className = "recommend-info";  
+  
+  const name = document.createElement("div");  
+  name.className = "recommend-title";  
+  name.textContent = title;  
+  
+  const genre = document.createElement("span");  
+  genre.className = "recommend-genre";  
+  genre.textContent = genreText;  
+  
+  const watch = document.createElement("span");  
+  watch.className = "recommend-watch";  
+  watch.textContent = "▶ Watch Now";  
+  
+  info.appendChild(name);  
+  info.appendChild(genre);  
+  info.appendChild(watch);  
+  
+  card.appendChild(image);  
+  card.appendChild(info);  
+  
+  return card;  
+}  
+  
+async function loadRecommendations() {  
+  
+  recommendations.innerHTML =  
+    '<div class="recommend-empty">Loading anime recommendations...</div>';  
+  
+  try {  
+  
+    const { data, error } = await supabaseClient  
+      .from("anime")  
+      .select("*")  
+      .order("id", { ascending: false })  
+      .limit(80);  
+  
+    if (error) throw error;  
+  
+    if (!data || data.length === 0) {  
+  
+      recommendations.innerHTML =  
+        '<div class="recommend-empty">Abhi recommendations available nahi hain.</div>';  
+  
+      return;  
+    }  
+  
+    const currentId = String(animeId ?? "");  
+  
+    const otherAnime = data.filter(anime => {  
+  
+      const identifier = getAnimeIdentifier(anime);  
+  
+      return identifier != null &&  
+        String(identifier) !== currentId &&  
+        anime.title;  
+  
+    });  
+  
+    if (otherAnime.length === 0) {  
+  
+      recommendations.innerHTML =  
+        '<div class="recommend-empty">Abhi aur anime available nahi hain.</div>';  
+  
+      return;  
+    }  
+  
+    const currentAnime = data.find(anime => {  
+  
+      const identifier = getAnimeIdentifier(anime);  
+  
+      return identifier != null &&  
+        String(identifier) === currentId;  
+  
+    });  
+  
+    const currentGenres = normalizeGenre(currentAnime?.genre);  
+  
+    const scoredAnime = otherAnime.map((anime, index) => {  
+  
+      const genres = normalizeGenre(anime.genre);  
+  
+      const commonGenres = genres.filter(genre =>  
+        currentGenres.includes(genre)  
+      );  
+  
+      return {  
+        anime,  
+        score: commonGenres.length,  
+        index  
+      };  
+  
+    });  
+  
+    scoredAnime.sort((a, b) => {  
+  
+      if (b.score !== a.score) {  
+        return b.score - a.score;  
+      }  
+  
+      return a.index - b.index;  
+  
+    });  
+  
+    const finalRecommendations = scoredAnime  
+      .slice(0, 20)  
+      .map(item => item.anime);  
+  
+    recommendations.innerHTML = "";  
+  
+    finalRecommendations.forEach(anime => {  
+  
+      const card = createRecommendationCard(anime);  
+  
+      if (card) {  
+        recommendations.appendChild(card);  
+      }  
+  
+    });  
+  
+    if (!recommendations.children.length) {  
+  
+      recommendations.innerHTML =  
+        '<div class="recommend-empty">Recommendations available nahi hain.</div>';  
+  
+    }  
+  
+  } catch (error) {  
+  
+    console.error("Recommendation loading error:", error);  
+  
+    recommendations.innerHTML =  
+      '<div class="recommend-empty">Recommendations load nahi ho payi. Please refresh karein.</div>';  
+  
+  }  
+}  
+  
+/* ---------- EPISODE LOAD ---------- */  
+  
+function setLanguageEpisodeSelectors(rows, current){
+  const wrap=document.getElementById("languageEpisodeControls");
+  const langSelect=document.getElementById("watchLanguageSelect");
+  const seasonSelect=document.getElementById("watchSeasonSelect");
+  const languages=[...new Set(rows.map(r=>r.language))];
+  const language=current.language;
+  langSelect.innerHTML=languages.map(l=>`<option value="${escapeHtml(l)}" ${l===language?"selected":""}>${escapeHtml(l)}</option>`).join("");
+  const seasons=[...new Set(rows.filter(r=>r.language===language).map(r=>Number(r.season_number)))].sort((a,b)=>a-b);
+  seasonSelect.innerHTML=seasons.map(n=>`<option value="${n}" ${n===Number(current.season_number)?"selected":""}>Season ${n}</option>`).join("");
+  langSelect.onchange=()=>{const first=rows.find(r=>r.language===langSelect.value);if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(first.language)}&season=${first.season_number}&episode=${first.episode_number}`;};
+  seasonSelect.onchange=()=>{const first=rows.find(r=>r.language===language&&Number(r.season_number)===Number(seasonSelect.value));if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(language)}&season=${first.season_number}&episode=${first.episode_number}`;};
+  const sub=document.getElementById("watchSubtitleControl");
+  const subs=current.subtitle_urls||{};
+  const keys=Object.keys(subs);
+  if(keys.length){sub.innerHTML='<label class="small">Subtitles</label><select id="watchSubtitleSelect"><option value="">Off</option>'+keys.map(k=>`<option value="${escapeHtml(subs[k])}">${escapeHtml(k)}</option>`).join("")+'</select><p class="small" style="margin-top:5px">Direct video files par subtitles player mein select ho sakte hain. Embedded player mein subtitle URL alag open hoga.</p>';
+    const selector=document.getElementById("watchSubtitleSelect");selector.onchange=()=>{const video=videoContainer.querySelector("video");if(video){[...video.querySelectorAll("track")].forEach(t=>t.remove());if(selector.value){const track=document.createElement("track");track.kind="subtitles";track.src=selector.value;track.srclang="en";track.label=selector.options[selector.selectedIndex].text;track.default=true;video.appendChild(track);}}else if(selector.value){window.open(selector.value,"_blank","noopener");}};
+  }else{sub.innerHTML="";}
+  wrap.style.display="block";
 }
-function safeUrl(value) {
-  if (!value) return "";
-  try {
-    const parsed = new URL(value);
-    return ["http:","https:"].includes(parsed.protocol) ? parsed.href : "";
-  } catch { return ""; }
-}
-function showHistoryStatus(message,color="#9ba1b6") {
-  watchHistoryStatus.textContent = message;
-  watchHistoryStatus.style.color = color;
-}
-function showError(message) {
-  videoContainer.innerHTML = '<div class="message" style="color:#ff6b81">'+escapeHtml(message)+'</div>';
-}
-function getAnimeIdentifier(anime) { return anime.anime_id ?? anime.id; }
-function getViewerId() {
-  const key = "anistream_viewer_id";
-  let id = localStorage.getItem(key);
-  if (!id) {
-    id = "viewer_" + (window.crypto?.randomUUID?.() || Date.now()+"_"+Math.random().toString(36).slice(2));
-    localStorage.setItem(key,id);
-  }
-  return id;
-}
 
-async function convertLink(url) {
-  const safe = safeUrl(url);
-  if (!safe) return "";
-  const path = new URL(safe).pathname;
-  if (!/\/(dl|watch)\/\d+\/[^/?]+/.test(path)) return safe;
-  if (convertCache.has(safe)) return convertCache.get(safe);
-
-  for (let attempt=0; attempt<2; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(),10000);
-    try {
-      const response = await fetch(BOT_API+"/api/convert?url="+encodeURIComponent(safe),{signal:controller.signal});
-      if (response.ok) {
-        const json = await response.json();
-        const converted = safeUrl(json.url) || safe;
-        convertCache.set(safe,converted);
-        return converted;
-      }
-      console.error("Convert API error:",response.status);
-    } catch(error) {
-      console.error("Link conversion failed:",error);
-    } finally { clearTimeout(timer); }
-    if (attempt===0) await new Promise(resolve=>setTimeout(resolve,1000));
-  }
-  convertFailed = true;
-  return safe;
-}
-
-async function recordWatchHistory(episodeData) {
-  if (!animeId || !episodeData) return;
-  try {
-    showHistoryStatus("History: Checking login...","#f5c542");
-    const {data:sessionData,error:sessionError} = await supabaseClient.auth.getSession();
-    if (sessionError) throw sessionError;
-    const user = sessionData?.session?.user;
-    if (!user) {
-      showHistoryStatus("History: Login required to save watch history.","#ff9f43");
-      return;
-    }
-
-    let animeData = null;
-    let lookup = await supabaseClient.from("anime").select("anime_id,id,title,thumbnail_url").eq("anime_id",String(animeId)).maybeSingle();
-    if (lookup.error) console.warn("Anime lookup:",lookup.error.message);
-    animeData = lookup.data;
-
-    if (!animeData) {
-      lookup = await supabaseClient.from("anime").select("anime_id,id,title,thumbnail_url").eq("id",animeId).maybeSingle();
-      if (lookup.error) console.warn("Anime ID fallback:",lookup.error.message);
-      animeData = lookup.data;
-    }
-
-    const episodeValue = String(episodeData.episode_number ?? episodeNumber);
-    const record = {
-      user_id:user.id,
-      anime_id:String(animeId),
-      anime_title:animeData?.title || episodeData.anime_title || "Anime "+animeId,
-      anime_thumbnail:safeUrl(animeData?.thumbnail_url) || null,
-      episode_number:episodeValue,
-      watched_at:new Date().toISOString(),
-      watch_url:"watch.html?id="+encodeURIComponent(animeId)+"&episode="+encodeURIComponent(episodeValue)
-    };
-
-    showHistoryStatus("History: Saving...","#f5c542");
-    const {error} = await supabaseClient.from("watch_history").upsert(record,{onConflict:"user_id,anime_id"});
-    if (error) throw error;
-    showHistoryStatus("✓ Watch history saved successfully","#00e676");
-  } catch(error) {
-    console.error("Watch history error:",error);
-    showHistoryStatus("History save failed: "+(error.message || "Unknown error"),"#ff759f");
-  }
-}
-
-async function recordAnimeView() {
-  if (!animeId) return;
-  try {
-    const sessionKey = "viewed_"+animeId;
-    if (sessionStorage.getItem(sessionKey)) {
-      viewInfo.textContent = "👁️ View counted";
-      return;
-    }
-    const viewerId = getViewerId();
-    const {error} = await supabaseClient.from("anime_views").insert([{anime_id:String(animeId),viewer_id:viewerId}]);
-    if (error) throw error;
-    sessionStorage.setItem(sessionKey,"true");
-    viewInfo.textContent = "👁️ View counted";
-  } catch(error) { console.warn("View tracking error:",error.message); }
-}
-
-async function loadAnimeLanguage() {
-  if (!animeId) return;
-  try {
-    let result = await supabaseClient.from("anime").select("language").eq("anime_id",String(animeId)).maybeSingle();
-    if (!result.data) result = await supabaseClient.from("anime").select("language").eq("id",animeId).maybeSingle();
-    if (result.error) throw result.error;
-    const language = result.data?.language;
-    if (!language) return;
-    const langs = String(language).split(",").map(x=>x.trim()).filter(Boolean);
-    if (!langs.length) return;
-    languageTags.innerHTML = "";
-    langs.forEach(lang=>{
-      const lower = lang.toLowerCase();
-      const icon = lower.includes("hindi")?"🇮🇳":lower.includes("jap")?"🇯🇵":lower.includes("eng")?"🇬🇧":"🌐";
-      const pill = document.createElement("span");
-      pill.className = "lang-pill";
-      pill.textContent = icon+" "+lang;
-      languageTags.appendChild(pill);
-    });
-  } catch(error) { console.warn("Language loading error:",error.message); }
-}
-
-function normalizeGenre(genre) {
-  return genre ? String(genre).toLowerCase().split(/[,|/]+/).map(x=>x.trim()).filter(Boolean) : [];
-}
-function createRecommendationCard(anime) {
-  const identifier = getAnimeIdentifier(anime);
-  if (identifier == null) return null;
-  const title = anime.title || "Untitled Anime";
-  const card = document.createElement("a");
-  card.className = "recommend-card";
-  card.href = "anime-details.html?id="+encodeURIComponent(identifier);
-
-  const image = document.createElement("img");
-  image.className = "recommend-image";
-  image.loading = "lazy";
-  image.alt = title;
-  image.src = safeUrl(anime.thumbnail_url);
-  image.onerror = ()=>{image.style.display="none";};
-
-  const info = document.createElement("div");
-  info.className = "recommend-info";
-  const name = document.createElement("div");
-  name.className = "recommend-title";
-  name.textContent = title;
-  const genre = document.createElement("span");
-  genre.className = "recommend-genre";
-  genre.textContent = anime.genre || "Anime";
-  const watch = document.createElement("span");
-  watch.className = "recommend-watch";
-  watch.textContent = "▶ Watch Now";
-  info.append(name,genre,watch);
-  card.append(image,info);
-  return card;
-}
-
-async function loadRecommendations() {
-  recommendations.innerHTML = '<div class="recommend-empty">Loading anime recommendations...</div>';
-  try {
-    const {data,error} = await supabaseClient.from("anime").select("*").order("id",{ascending:false}).limit(80);
-    if (error) throw error;
-    const currentId = String(animeId ?? "");
-    const other = (data || []).filter(item=>{
-      const id = getAnimeIdentifier(item);
-      return id != null && String(id)!==currentId && item.title;
-    });
-    if (!other.length) {
-      recommendations.innerHTML = '<div class="recommend-empty">Abhi aur anime available nahi hain.</div>';
-      return;
-    }
-    const current = (data || []).find(item=>String(getAnimeIdentifier(item))===currentId);
-    const currentGenres = normalizeGenre(current?.genre);
-    other.sort((a,b)=>{
-      const score = item=>normalizeGenre(item.genre).filter(g=>currentGenres.includes(g)).length;
-      return score(b)-score(a);
-    });
-    recommendations.innerHTML = "";
-    other.slice(0,20).forEach(item=>{
-      const card = createRecommendationCard(item);
-      if (card) recommendations.appendChild(card);
-    });
-  } catch(error) {
-    console.error("Recommendations error:",error);
-    recommendations.innerHTML = '<div class="recommend-empty">Recommendations load nahi ho payi. Please refresh karein.</div>';
-  }
-}
-
-function loadVideo(url) {
-  const safe = safeUrl(url);
-  if (!safe) { showError("Video URL available nahi hai."); return; }
-  videoContainer.innerHTML = "";
-  const parsed = new URL(safe);
-  const path = parsed.pathname.toLowerCase();
-  const embedHost = ["drive.google.com","mega.nz"].some(host=>parsed.hostname.includes(host)) ||
-    /dood|streamtape|filemoon|streamwish/.test(parsed.hostname);
-  const botStream = path.includes("/"+ROUTE_PREFIX+"/dl/") || /\/dl\/\d+\//.test(path);
-  const directFile = (/\.(mp4|webm|ogg)$/.test(path) || botStream) && !embedHost;
-
-  if (directFile) {
-    const video = document.createElement("video");
-    video.controls = true;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.setAttribute("controlsList","nodownload");
-    video.disablePictureInPicture = true;
-    video.addEventListener("contextmenu",event=>event.preventDefault());
-    video.src = safe;
-    if (selectedSubtitleUrl) {
-      const track = document.createElement("track");
-      track.kind = "subtitles";
-      track.label = selectedSubtitleLanguage || "Subtitles";
-      track.srclang = (selectedSubtitleLanguage || "en").slice(0,2).toLowerCase();
-      track.src = selectedSubtitleUrl;
-      track.default = true;
-      video.appendChild(track);
-    }
-    video.onerror = ()=>renderFallbackButton(safe);
-    videoContainer.appendChild(video);
-  } else {
-    renderIframe(safe);
-  }
-}
-subtitleSelect.addEventListener("change",()=>{
-  const selected = subtitleSelect.selectedOptions[0];
-  selectedSubtitleUrl = safeUrl(subtitleSelect.value);
-  selectedSubtitleLanguage = selected?.dataset?.language || selected?.textContent || "";
-  if (activeLanguageEpisode?.stream_url) {
-    loadVideo(activeLanguageEpisode.stream_url);
-    subtitleNotice.textContent = selectedSubtitleUrl
-      ? "Subtitle selected. Agar player direct video support karta hai to captions dikh jayenge."
-      : "Subtitles Off";
-  }
-});
-
-function renderIframe(url) {
-  videoContainer.innerHTML = "";
-  const iframe = document.createElement("iframe");
-  iframe.src = url;
-  iframe.allowFullscreen = true;
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-  iframe.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
-  videoContainer.appendChild(iframe);
-}
-function renderFallbackButton(url) {
-  videoContainer.innerHTML = '<div class="error-fallback"><p>⚠️ Video internal player mein load nahi ho pa raha hai.</p><a class="open-ext-btn" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">▶ Open External Player</a></div>';
-}
-function updateStatusDisplay() {
-  currentStatus.innerHTML = "<b>Playing:</b> "+escapeHtml(selectedQuality)+(convertFailed?' <span style="color:#ff9f43">• Link refresh nahi ho paya; original link use ho raha hai</span>':"");
-}
-
-async function selectQuality(quality) {
-  selectedQuality = quality;
-  const token = ++selectToken;
-  const selected = qualityLinks.find(item=>item.quality===quality);
-  if (!selected) return;
-  document.querySelectorAll(".quality-btn").forEach(button=>button.classList.toggle("active",button.textContent===quality));
-  currentStatus.textContent = "Loading "+quality+"...";
-  const [streamUrl,downloadUrl] = await Promise.all([convertLink(selected.stream_url),convertLink(selected.download_url)]);
-  if (token!==selectToken) return;
-  updateStatusDisplay();
-  if (streamUrl) loadVideo(streamUrl);
-  else showError(quality+" ka stream link available nahi hai.");
-  linkButtons.innerHTML = "";
-  if (downloadUrl) {
-    const button = document.createElement("a");
-    button.className = "download-btn";
-    button.href = downloadUrl;
-    button.target = "_blank";
-    button.rel = "noopener noreferrer";
-    button.textContent = "⬇ Download ("+quality+")";
-    linkButtons.appendChild(button);
-  }
-}
-
-async function loadQualityLinks(episodeData) {
-  qualityLinks = [];
-  qualityButtons.innerHTML = "";
-  linkButtons.innerHTML = "";
-  const animeTitle = episodeData.anime_title;
-  if (animeTitle) {
-    const {data,error} = await supabaseClient.from("episode_links").select("*")
-      .eq("anime_name",animeTitle).eq("episode_number",Number(episodeNumber));
-    if (error) console.warn("Episode links error:",error.message);
-    const order = {"1080p":1,"720p":2,"480p":3};
-    qualityLinks = (data || []).sort((a,b)=>(order[a.quality]||99)-(order[b.quality]||99));
-  }
-
-  if (qualityLinks.length) {
-    qualityLinks.forEach(link=>{
-      const button = document.createElement("button");
-      button.className = "quality-btn";
-      button.type = "button";
-      button.textContent = link.quality;
-      button.addEventListener("click",()=>selectQuality(link.quality));
-      qualityButtons.appendChild(button);
-    });
-    const chosen = qualityLinks.some(x=>x.quality===selectedQuality)?selectedQuality:qualityLinks[0].quality;
-    await selectQuality(chosen);
-  } else if (fallbackVideoUrl) {
-    const url = await convertLink(fallbackVideoUrl);
-    loadVideo(url);
-    currentStatus.textContent = "Playing episode video";
-  } else {
-    showError("Is episode ka koi video link nahi mila.");
-  }
-}
-
-function getWatchParam(name, fallback="") {
-  return params.get(name) || fallback;
-}
-
-function updateWatchSelectors(rows) {
-  const languages = [...new Set(rows.map(row=>row.language))].sort();
-  const seasons = [...new Set(rows.filter(row=>row.language===audioLanguageSelect.value).map(row=>Number(row.season_number)))].sort((a,b)=>a-b);
-  audioLanguageSelect.innerHTML = languages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang)}</option>`).join("");
-  const requestedLanguage = getWatchParam("language", languages.includes("Hindi") ? "Hindi" : languages[0]);
-  const languageForEpisode = languages.find(lang=>rows.some(row=>row.language===lang && Number(row.episode_number)===Number(episodeNumber)));
-  audioLanguageSelect.value = languages.includes(requestedLanguage) && rows.some(row=>row.language===requestedLanguage && Number(row.episode_number)===Number(episodeNumber))
-    ? requestedLanguage : (languageForEpisode || (languages.includes(requestedLanguage)?requestedLanguage:languages[0]) || "");
-  const chosenSeasons = [...new Set(rows.filter(row=>row.language===audioLanguageSelect.value).map(row=>Number(row.season_number)))].sort((a,b)=>a-b);
-  seasonSelect.innerHTML = chosenSeasons.map(season=>`<option value="${season}">Season ${season}</option>`).join("");
-  const requestedSeason = Number(getWatchParam("season", chosenSeasons[0] || 1));
-  seasonSelect.value = chosenSeasons.includes(requestedSeason) ? String(requestedSeason) : String(chosenSeasons[0]||1);
-  const active = rows.find(row=>row.language===audioLanguageSelect.value && Number(row.season_number)===Number(seasonSelect.value) && Number(row.episode_number)===Number(episodeNumber));
-  if (active) setSubtitleOptions(active.subtitles || []);
-}
-function setSubtitleOptions(subtitles) {
-  subtitleSelect.innerHTML = '<option value="">Subtitles Off</option>';
-  (Array.isArray(subtitles) ? subtitles : []).forEach(item=>{
-    if (!item || !item.url) return;
-    const option = document.createElement("option");
-    option.value = safeUrl(item.url);
-    option.textContent = item.language || "Subtitle";
-    option.dataset.language = item.language || "Subtitle";
-    subtitleSelect.appendChild(option);
-  });
-  const preferred = subtitles.find(item=>item && item.default && item.url);
-  if (preferred) subtitleSelect.value = safeUrl(preferred.url);
-  selectedSubtitleUrl = safeUrl(subtitleSelect.value);
-  selectedSubtitleLanguage = subtitleSelect.selectedOptions[0]?.dataset?.language || "";
-}
-function navigateWatch(language, season, episode) {
-  const url = "watch.html?id="+encodeURIComponent(animeId)
-    +"&language="+encodeURIComponent(language)
-    +"&season="+encodeURIComponent(season)
-    +"&episode="+encodeURIComponent(episode);
-  location.href = url;
-}
-async function loadLanguageEpisodes() {
-  const {data,error} = await supabaseClient.from("anime_language_episodes").select("*")
-    .eq("anime_id",String(animeId)).order("season_number",{ascending:true}).order("episode_number",{ascending:true});
-  if (error) {
-    if (!/does not exist|schema cache/i.test(error.message||"")) console.warn("Language episode table:",error.message);
-    return false;
-  }
-  const newRows = data || [];
-  if (!newRows.length) return false;
-  languageEpisodeRows = [...newRows];
-  // Existing episodes table remains available as Hindi Season 1 unless a newer Hindi row replaces it.
-  let legacyResult = await supabaseClient.from("episodes").select("anime_id,anime_title,episode_number,episode_title,video_url")
-    .eq("anime_id",String(animeId)).order("episode_number",{ascending:true});
-  if ((!legacyResult.data || !legacyResult.data.length)) {
-    const animeLookup = await supabaseClient.from("anime").select("id,anime_id").eq("anime_id",String(animeId)).maybeSingle();
-    if (animeLookup.data?.id && String(animeLookup.data.id)!==String(animeId)) {
-      legacyResult = await supabaseClient.from("episodes").select("anime_id,anime_title,episode_number,episode_title,video_url")
-        .eq("anime_id",String(animeLookup.data.id)).order("episode_number",{ascending:true});
-    }
-  }
-  const hindiNumbers = new Set(languageEpisodeRows.filter(row=>row.language==="Hindi" && Number(row.season_number)===1).map(row=>Number(row.episode_number)));
-  (legacyResult.data||[]).forEach(row=>{
-    if (!hindiNumbers.has(Number(row.episode_number))) languageEpisodeRows.push({
-      ...row, language:"Hindi", season_number:1, stream_url:row.video_url, subtitles:[], legacy:true
-    });
-  });
-  updateWatchSelectors(languageEpisodeRows);
-  const onChange = ()=> {
-    const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
-    const first=languageEpisodeRows.find(row=>row.language===lang && Number(row.season_number)===season);
-    if (first) navigateWatch(lang,season,first.episode_number);
-  };
-  audioLanguageSelect.onchange=onChange;
-  seasonSelect.onchange=onChange;
-  const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
-  const list=languageEpisodeRows.filter(row=>row.language===lang && Number(row.season_number)===season);
+async function loadLanguageEpisode(){
+  const {data:all,error}=await supabaseClient.from("language_episodes").select("*").eq("anime_id",animeId).order("season_number").order("episode_number");
+  if(error){console.warn("Language episodes unavailable:",error.message);return null;}
+  if(!all?.length)return null;
+  const chosenLanguage=requestedLanguage||((all.some(r=>r.language==="Hindi"))?"Hindi":all[0].language);
+  const chosenSeason=requestedSeason||1;
+  let current=all.find(r=>r.language===chosenLanguage&&Number(r.season_number)===chosenSeason&&Number(r.episode_number)===Number(episodeNumber));
+  if(!current){current=all.find(r=>r.language===chosenLanguage&&Number(r.episode_number)===Number(episodeNumber))||all.find(r=>r.language===chosenLanguage)||all[0];}
+  if(!current)return null;
+  activeLanguageEpisode=current;
+  setLanguageEpisodeSelectors(all,current);
+  episodeTitle.textContent=current.episode_title||`Episode ${current.episode_number}`;
+  episodeMeta.textContent=`${current.anime_title||animeId} • ${current.language} • Season ${current.season_number} • Ep ${current.episode_number}`;
+  document.title=`${current.anime_title||"Anime"} - ${current.language} - Ep ${current.episode_number}`;
+  fallbackVideoUrl=current.stream_url||"";
+  if(!fallbackVideoUrl){showError("Is episode ka stream URL nahi mila.");return current;}
+  const converted=await convertLink(fallbackVideoUrl);
+  loadVideo(converted||fallbackVideoUrl);
+  await recordWatchHistory({anime_id:current.anime_id,anime_title:current.anime_title,episode_number:current.episode_number,episode_title:current.episode_title});
+  recordAnimeView();
+  const same=all.filter(r=>r.language===current.language&&Number(r.season_number)===Number(current.season_number)).sort((a,b)=>a.episode_number-b.episode_number);
   episodeNav.innerHTML="";
-  const grid=document.createElement("div"); grid.className="episode-nav";
-  list.forEach(row=>{
-    const link=document.createElement("a");
-    link.href="watch.html?id="+encodeURIComponent(animeId)+"&language="+encodeURIComponent(lang)+"&season="+season+"&episode="+row.episode_number;
-    link.textContent=row.episode_number;
-    link.title=row.episode_title||"Episode "+row.episode_number;
-    if (Number(row.episode_number)===Number(episodeNumber)) link.classList.add("active");
-    grid.appendChild(link);
-  });
-  episodeNav.appendChild(grid);
-  return true;
+  const nav=document.createElement("div");nav.className="episode-nav";
+  same.forEach(ep=>{const a=document.createElement("a");a.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`;a.textContent=ep.episode_number;a.title=ep.episode_title||`Episode ${ep.episode_number}`;if(Number(ep.episode_number)===Number(current.episode_number))a.classList.add("active");nav.appendChild(a);});
+  episodeNav.appendChild(nav);
+  return current;
 }
 
-async function loadEpisode() {
-  if (!animeId || !episodeNumber || !Number.isInteger(Number(episodeNumber)) || Number(episodeNumber)<1) {
-    showError("Anime ID ya Episode number missing hai.");
-    episodeTitle.textContent = "Episode unavailable";
-    return;
-  }
-  try {
-    showHistoryStatus("History: Episode load ho raha hai...","#f5c542");
-    const languageRowsLoaded = await loadLanguageEpisodes();
-    if (languageRowsLoaded) {
-      const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
-      const selectedRow=languageEpisodeRows.find(row=>row.language===lang && Number(row.season_number)===season && Number(row.episode_number)===Number(episodeNumber));
-      if (!selectedRow) {
-        showError("Is language/season mein ye episode available nahi hai.");
-        episodeTitle.textContent="Episode unavailable";
-        return;
-      }
-      if (!selectedRow.legacy) {
-      activeLanguageEpisode=selectedRow;
-      episodeTitle.textContent=selectedRow.episode_title || "Episode "+selectedRow.episode_number;
-      episodeMeta.textContent=(selectedRow.anime_title||animeId)+" • "+lang+" • Season "+season+" • Ep "+selectedRow.episode_number;
-      document.title=(selectedRow.anime_title||"Anime")+" - "+lang+" S"+season+" Ep "+selectedRow.episode_number+" | AniStream";
-      fallbackVideoUrl=selectedRow.stream_url||"";
-      setSubtitleOptions(selectedRow.subtitles||[]);
-      await recordWatchHistory(selectedRow);
-      qualityLinks=[];
-      if (selectedRow.stream_url) {
-        loadVideo(await convertLink(selectedRow.stream_url));
-        currentStatus.textContent="Playing "+lang+" • Season "+season;
-      } else showError("Is episode ka stream link available nahi hai.");
-      if (selectedRow.download_url) {
-        linkButtons.innerHTML='<a class="download-btn" href="'+escapeHtml(safeUrl(selectedRow.download_url))+'" target="_blank" rel="noopener noreferrer">⬇ Download</a>';
-      } else linkButtons.innerHTML="";
-      loadAnimeLanguage();
-      recordAnimeView();
-      return;
-      }
-      subtitleSelect.innerHTML='<option value="">Subtitles Off</option>';
-      selectedSubtitleUrl="";
-      selectedSubtitleLanguage="";
-    }
-    let result = await supabaseClient.from("episodes").select("*")
-      .eq("anime_id",animeId).eq("episode_number",Number(episodeNumber)).maybeSingle();
+async function loadEpisode() {  
+  
+  if (  
+    !animeId ||  
+    !episodeNumber ||  
+    !Number.isInteger(Number(episodeNumber)) ||  
+    Number(episodeNumber) < 1  
+  ) {  
+  
+    showError("Anime ID ya Episode number missing hai.");  
+    episodeTitle.textContent = "Episode unavailable";  
+    return;  
+  }  
+  
+  showHistoryStatus("History: Checking your account...", "#f5c542");
 
-    if (result.error) throw result.error;
-    let episode = result.data;
-
-    if (!episode) {
-      // Fallback: kuch projects mein episodes.anime_id, anime table ke id se linked hota hai.
-      const animeLookup = await supabaseClient.from("anime").select("id,anime_id").eq("anime_id",String(animeId)).maybeSingle();
-      if (animeLookup.data?.id && String(animeLookup.data.id)!==String(animeId)) {
-        result = await supabaseClient.from("episodes").select("*")
-          .eq("anime_id",String(animeLookup.data.id)).eq("episode_number",Number(episodeNumber)).maybeSingle();
-        if (result.error) throw result.error;
-        episode = result.data;
-      }
-    }
-
-    if (!episode) {
-      showError("Ye episode nahi mila. Anime ID aur episodes table ka relation check karein.");
-      showHistoryStatus("History: Episode not found.","#ff759f");
-      episodeTitle.textContent = "Episode unavailable";
-      return;
-    }
-
-    episodeTitle.textContent = episode.episode_title || "Episode "+episode.episode_number;
-    episodeMeta.textContent = (episode.anime_title || animeId)+" • Ep "+episode.episode_number;
-    document.title = (episode.anime_title || "Anime")+" - Ep "+episode.episode_number+" | AniStream";
-    fallbackVideoUrl = episode.video_url || "";
-
-    await recordWatchHistory(episode);
-    await loadQualityLinks(episode);
-    loadAnimeLanguage();
-    recordAnimeView();
-  } catch(error) {
-    console.error("Episode loading error:",error);
-    showError("Episode load failed: "+(error.message || "Supabase se connection nahi ho pa raha."));
-    showHistoryStatus("History: Episode could not load.","#ff759f");
-  }
-}
-
-async function loadEpisodeList() {
-  if (!animeId) {
-    episodeNav.innerHTML = '<div class="message">Anime ID nahi mili.</div>';
-    return;
-  }
-  try {
-    if (languageEpisodeRows.length) {
-      const lang=audioLanguageSelect.value, season=Number(seasonSelect.value);
-      const list=languageEpisodeRows.filter(row=>row.language===lang && Number(row.season_number)===season);
-      episodeNav.innerHTML="";
-      const grid=document.createElement("div"); grid.className="episode-nav";
-      list.forEach(row=>{
-        const link=document.createElement("a");
-        link.href="watch.html?id="+encodeURIComponent(animeId)+"&language="+encodeURIComponent(lang)+"&season="+season+"&episode="+row.episode_number;
-        link.textContent=row.episode_number;
-        link.title=row.episode_title||"Episode "+row.episode_number;
-        if (Number(row.episode_number)===Number(episodeNumber)) link.classList.add("active");
-        grid.appendChild(link);
+  const languageEpisode=await loadLanguageEpisode();
+  if(languageEpisode){await loadAnimeLanguage();return;}  
+  
+  const { data, error } = await supabaseClient  
+    .from("episodes")  
+    .select("*")  
+    .eq("anime_id", animeId)  
+    .eq("episode_number", Number(episodeNumber))  
+    .maybeSingle();  
+  
+  if (error) {  
+  
+    showError("Episode load failed: " + error.message);  
+    showHistoryStatus("History: Episode could not load.", "#ff759f");  
+    return;  
+  }  
+  
+  if (!data) {  
+  
+    showError("Ye episode nahi mila.");  
+    showHistoryStatus("History: Episode not found.", "#ff759f");  
+    return;  
+  }  
+  
+  episodeTitle.textContent =  
+    data.episode_title || "Episode " + data.episode_number;  
+  
+  episodeMeta.textContent =  
+    (data.anime_title || animeId) + " • Ep " + data.episode_number;  
+  
+  document.title =  
+    (data.anime_title || "Anime") + " - Ep " + data.episode_number;  
+  
+  fallbackVideoUrl = data.video_url || "";  
+  
+  // Save history after a valid episode is loaded.  
+  await recordWatchHistory(data);  
+  
+  await loadQualityLinks(data.anime_title);  
+  
+  loadAnimeLanguage();  
+  
+  recordAnimeView();  
+}  
+  
+function showError(message) {  
+  
+  videoContainer.innerHTML =  
+    '<div class="message" style="color:#ff6b81">' +  
+    escapeHtml(message) +  
+    '</div>';  
+}  
+  
+/* ---------- QUALITY LINKS ---------- */  
+  
+async function loadQualityLinks(animeTitle) {  
+  
+  qualityLinks = [];  
+  qualityButtons.innerHTML = "";  
+  linkButtons.innerHTML = "";  
+  
+  if (!animeTitle || !episodeNumber) {  
+  
+    if (fallbackVideoUrl) {  
+  
+      loadVideo(await convertLink(fallbackVideoUrl));  
+      updateStatusDisplay();  
+    }  
+  
+    return;  
+  }  
+  
+  const { data, error } = await supabaseClient  
+    .from("episode_links")  
+    .select("*")  
+    .eq("anime_name", animeTitle)  
+    .eq("episode_number", Number(episodeNumber));  
+  
+  if (error) {  
+    console.error("Episode links loading error:", error);  
+  }  
+  
+  const order = {  
+    "1080p": 1,  
+    "720p": 2,  
+    "480p": 3  
+  };  
+  
+  if (data && data.length > 0) {  
+  
+    qualityLinks = data.sort(  
+      (a, b) => (order[a.quality] || 99) - (order[b.quality] || 99)  
+    );  
+  }  
+  
+  if (qualityLinks.length > 0) {  
+  
+    qualityLinks.forEach(link => {  
+  
+      const button = document.createElement("button");  
+  
+      button.className = "quality-btn";  
+      button.textContent = link.quality;  
+      button.type = "button";  
+  
+      button.onclick = () => selectQuality(link.quality);  
+  
+      qualityButtons.appendChild(button);  
+  
+    });  
+  
+    const hasTarget = qualityLinks.find(  
+      l => l.quality === selectedQuality  
+    );  
+  
+    const chosen = hasTarget  
+      ? selectedQuality  
+      : qualityLinks[0].quality;  
+  
+    await selectQuality(chosen);  
+  
+  } else if (fallbackVideoUrl) {  
+  
+    loadVideo(await convertLink(fallbackVideoUrl));  
+    updateStatusDisplay();  
+  
+  } else {  
+  
+    showError("Is episode ka koi video link nahi mila.");  
+  
+  }  
+}  
+  
+/* ---------- QUALITY SELECTOR ---------- */  
+  
+async function selectQuality(quality) {  
+  
+  selectedQuality = quality;  
+  
+  const myToken = ++selectToken;  
+  
+  const selected = qualityLinks.find(  
+    item => item.quality === quality  
+  );  
+  
+  if (!selected) return;  
+  
+  document.querySelectorAll(".quality-btn").forEach(button => {  
+  
+    button.classList.toggle(  
+      "active",  
+      button.textContent === quality  
+    );  
+  
+  });  
+  
+  updateStatusDisplay();  
+  
+  const [streamUrl, downloadUrl] = await Promise.all([  
+  
+    convertLink(selected.stream_url),  
+    convertLink(selected.download_url)  
+  
+  ]);  
+  
+  if (myToken !== selectToken) return;  
+  
+  updateStatusDisplay();  
+  
+  if (streamUrl) {  
+  
+    loadVideo(streamUrl);  
+  
+  } else {  
+  
+    videoContainer.innerHTML =  
+      '<div class="message">▶ ' +  
+      escapeHtml(quality) +  
+      ' ka Stream Link available nahi hai.</div>';  
+  
+  }  
+  
+  linkButtons.innerHTML = "";  
+  
+  if (downloadUrl) {  
+  
+    const downloadButton = document.createElement("a");  
+  
+    downloadButton.className = "download-btn";  
+    downloadButton.href = downloadUrl;  
+    downloadButton.target = "_blank";  
+    downloadButton.rel = "noopener noreferrer";  
+    downloadButton.textContent = "⬇ Download (" + quality + ")";  
+  
+    linkButtons.appendChild(downloadButton);  
+  
+  }  
+}  
+  
+function updateStatusDisplay() {  
+  
+  currentStatus.innerHTML =  
+    "<b>Playing:</b> " + escapeHtml(selectedQuality) +  
+  
+    (  
+      convertFailed  
+        ? ' <span style="color:#ff9f43">• server se link refresh nahi ho paya, purana link chal raha hai</span>'  
+        : ""  
+    );  
+}  
+  
+/* ---------- VIDEO LOADER ---------- */  
+  
+function loadVideo(url) {  
+  
+  const safe = safeUrl(url);  
+  
+  if (!safe) {  
+  
+    showError("Video URL available nahi hai.");  
+    return;  
+  }  
+  
+  videoContainer.innerHTML = "";  
+  
+  const parsed = new URL(safe);  
+  const path = parsed.pathname.toLowerCase();  
+  
+  const isEmbedHost =  
+    safe.includes("drive.google.com") ||  
+    safe.includes("dood") ||  
+    safe.includes("streamtape") ||  
+    safe.includes("filemoon") ||  
+    safe.includes("mega.nz") ||  
+    safe.includes("streamwish");  
+  
+  const isBotStream =  
+    path.includes("/" + ROUTE_PREFIX.toLowerCase() + "/dl/") ||  
+    /\/dl\/\d+\//.test(path);  
+  
+  const isDirectFile =  
+    (/\.(mp4|webm|ogg)$/.test(path) || isBotStream) &&  
+    !isEmbedHost;  
+  
+  if (isDirectFile) {  
+  
+    const video = document.createElement("video");  
+  
+    video.controls = true;  
+    video.playsInline = true;  
+    video.preload = "metadata";  
+    video.setAttribute("controlsList", "nodownload");  
+    video.disablePictureInPicture = true;  
+    video.setAttribute("oncontextmenu", "return false");  
+    video.addEventListener("contextmenu", e => e.preventDefault());  
+    if(activeLanguageEpisode?.subtitle_urls){
+      Object.entries(activeLanguageEpisode.subtitle_urls).forEach(([label,src],index)=>{
+        if(!src)return;const track=document.createElement("track");track.kind="subtitles";track.label=label;track.srclang=label.toLowerCase().slice(0,2)||"en";track.src=src;track.default=index===0;video.appendChild(track);
       });
-      episodeNav.appendChild(grid);
-      return;
     }
-    let {data,error} = await supabaseClient.from("episodes").select("episode_number,episode_title")
-      .eq("anime_id",animeId).order("episode_number",{ascending:true});
-    if (error) throw error;
+    video.src = safe;  
+  
+    video.onerror = () => {  
+  
+      if (isBotStream) {  
+        renderFallbackButton(safe);  
+      } else {  
+        renderIframe(safe);  
+      }  
+  
+    };  
+  
+    videoContainer.appendChild(video);  
+  
+  } else {  
+  
+    renderIframe(safe);  
+  
+  }  
+}  
+  
+function renderIframe(safe) {  
+  
+  videoContainer.innerHTML = "";  
+  
+  const iframe = document.createElement("iframe");  
+  
+  iframe.src = safe;  
+  iframe.allowFullscreen = true;  
+  iframe.referrerPolicy = "no-referrer";  
+  
+  iframe.setAttribute(  
+    "allow",  
+    "autoplay; fullscreen; picture-in-picture; encrypted-media"  
+  );  
+  
+  iframe.onerror = () => {  
+    renderFallbackButton(safe);  
+  };  
+  
+  videoContainer.appendChild(iframe);  
+}  
+  
+function renderFallbackButton(safe) {  
+  
+  videoContainer.innerHTML = `  
+    <div class="error-fallback">  
+      <p>⚠️ Is server ka video internal player mein load nahi ho pa raha hai.</p>  
+      <a class="open-ext-btn" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">▶ Open External Player</a>  
+    </div>  
+  `;  
+}  
+  
+/* ---------- EPISODE LIST ---------- */  
+  
+async function loadEpisodeList() {
 
-    if (!data?.length) {
-      const animeLookup = await supabaseClient.from("anime").select("id,anime_id").eq("anime_id",String(animeId)).maybeSingle();
-      if (animeLookup.data?.id && String(animeLookup.data.id)!==String(animeId)) {
-        const fallback = await supabaseClient.from("episodes").select("episode_number,episode_title")
-          .eq("anime_id",String(animeLookup.data.id)).order("episode_number",{ascending:true});
-        if (fallback.error) throw fallback.error;
-        data = fallback.data;
-      }
-    }
-
-    if (!data?.length) {
-      episodeNav.innerHTML = '<div class="message">Abhi koi episode available nahi hai.</div>';
-      return;
-    }
-    episodeNav.innerHTML = "";
-    const grid = document.createElement("div");
-    grid.className = "episode-nav";
-    data.forEach(episode=>{
-      const link = document.createElement("a");
-      link.href = "watch.html?id="+encodeURIComponent(animeId)+"&episode="+encodeURIComponent(episode.episode_number);
-      link.textContent = episode.episode_number;
-      link.title = episode.episode_title || "Episode "+episode.episode_number;
-      if (Number(episode.episode_number)===Number(episodeNumber)) link.classList.add("active");
-      grid.appendChild(link);
-    });
-    episodeNav.appendChild(grid);
-  } catch(error) {
-    console.error("Episode list error:",error);
-    episodeNav.innerHTML = '<div class="message">Episodes load nahi ho paaye: '+escapeHtml(error.message)+'</div>';
+  if (!animeId) {
+    episodeNav.innerHTML = '<div class="message" style="color:#ff6b81">Anime ID nahi mili.</div>';
+    return;
   }
-}
 
-/* ---------- START ---------- */
-(async()=>{ await loadLanguageEpisodes(); await loadEpisode(); await loadEpisodeList(); })();
-loadRecommendations();
-</script>
+  const {data:languageRows,error:languageRowsError}=await supabaseClient
+    .from("language_episodes")
+    .select("episode_number,episode_title,language,season_number")
+    .eq("anime_id",animeId)
+    .order("season_number",{ascending:true})
+    .order("episode_number",{ascending:true});
+  if(!languageRowsError && languageRows?.length){
+    const lang=requestedLanguage || (languageRows.some(r=>r.language==="Hindi")?"Hindi":languageRows[0].language);
+    const season=requestedSeason || 1;
+    const same=languageRows.filter(r=>r.language===lang && Number(r.season_number)===season);
+    const chosen=same.length?same:languageRows.filter(r=>r.language===lang);
+    if(chosen.length){
+      episodeNav.innerHTML="";
+      const buttons=document.createElement("div");buttons.className="episode-nav";
+      chosen.forEach(ep=>{const link=document.createElement("a");link.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`;link.textContent=ep.episode_number;link.title=ep.episode_title||`Episode ${ep.episode_number}`;if(Number(ep.episode_number)===Number(episodeNumber))link.classList.add("active");buttons.appendChild(link);});
+      episodeNav.appendChild(buttons);
+      return;
+    }
+  }
 
-<!-- Adsterra bottom ad: placed OUTSIDE the main JavaScript block -->
-<script data-cfasync="false" src="https://bauval.org/14/23dd832d3b47dd985dd73c4e9c1aab37"></script>
-</body>
+  const { data, error } = await supabaseClient  
+    .from("episodes")  
+    .select("episode_number,episode_title")  
+    .eq("anime_id", animeId)  
+    .order("episode_number", { ascending: true });  
+  
+  if (error || !data?.length) {  
+  
+    episodeNav.innerHTML =  
+      '<div class="message">Abhi koi episode available nahi hai.</div>';  
+  
+    return;  
+  }  
+  
+  episodeNav.innerHTML = "";  
+  
+  const episodeButtons = document.createElement("div");  
+  episodeButtons.className = "episode-nav";  
+  
+  data.forEach(episode => {  
+  
+    const link = document.createElement("a");  
+  
+    link.href =  
+      "watch.html?id=" +  
+      encodeURIComponent(animeId) +  
+      "&episode=" +  
+      encodeURIComponent(episode.episode_number);  
+  
+    link.textContent = episode.episode_number;  
+  
+    link.title =  
+      episode.episode_title || "Episode " + episode.episode_number;  
+  
+    if (  
+      Number(episode.episode_number) === Number(episodeNumber)  
+    ) {  
+      link.classList.add("active");  
+    }  
+  
+    episodeButtons.appendChild(link);  
+  
+  });  
+  
+  episodeNav.appendChild(episodeButtons);  
+}  
+  
+/* ---------- START ---------- */  
+  
+loadEpisode();  
+loadEpisodeList();  
+loadRecommendations();  
+  
+</script><script data-cfasync="false" src="https://bauval.org/14/23dd832d3b47dd985dd73c4e9c1aab37"></script>  </body>  
 </html>
