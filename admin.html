@@ -137,12 +137,6 @@ details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;fo
 #bulkRows[data-show~="480p"] .q-pair[data-q="480p"],#bulkRows[data-show~="720p"] .q-pair[data-q="720p"],#bulkRows[data-show~="1080p"] .q-pair[data-q="1080p"]{display:block}
 .q-label{color:var(--primary,#ff2a5f);font-weight:800;font-size:12px;margin:6px 0 2px}
 .q-tab:not(.active){opacity:.6}
-.language-episode-card{background:var(--surface-card);border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:12px}
-.language-episode-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.language-episode-card-head b{font-size:13px;color:#ff5e82}
-.language-subtitle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
-.language-subtitle-grid input{margin-top:4px}
-
 @media(max-width:600px){
 .container{padding:12px}
 .box{padding:14px}
@@ -386,27 +380,6 @@ header h1{font-size:15px}
   </details>
 </div>
 
-<div id="languageEpisodeForm" class="box" style="display:none">
-  <h2>🌐 Language-wise Multiple Episodes</h2>
-  <p class="small">Audio language aur season chuno. Har episode ka alag card hoga. Subtitle URLs optional WebVTT (.vtt) tracks hain; direct video player mein CC menu se select honge.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
-    <div><label class="small">Supabase Auth Email</label><input id="langAdminEmail" type="email" autocomplete="username" placeholder="Admin email"></div>
-    <div><label class="small">Supabase Auth Password</label><input id="langAdminPassword" type="password" autocomplete="current-password" placeholder="Password"></div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary" onclick="languageAdminLogin()">🔐 Login</button><button type="button" class="secondary" onclick="languageAdminLogout()">Logout</button><span id="languageAuthStatus" class="small" style="align-self:center">Login required to save language episodes.</span></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">
-    <div><label class="small">Audio Language</label><select id="languageEpisodeLanguage"><option>Hindi</option><option>English</option><option>Japanese</option></select></div>
-    <div><label class="small">Season Number</label><input id="languageEpisodeSeason" type="number" min="1" value="1"></div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-    <button type="button" class="secondary" onclick="addLanguageEpisodeCard()">➕ Add Another Episode</button>
-    <button type="button" class="secondary" onclick="generateLanguageEpisodeCards()">🔢 Generate Episode Cards</button>
-  </div>
-  <div id="languageEpisodeCards" style="margin-top:12px"></div>
-  <button type="button" class="primary" id="saveLanguageEpisodesBtn" style="width:100%;padding:13px;margin-top:12px" onclick="saveLanguageEpisodes()">💾 Save All Episodes</button>
-  <div id="languageEpisodeMessage"></div>
-  <div id="languageEpisodeCounts" class="small" style="margin-top:10px"></div>
-</div>
 
 <div id="episodeList" class="box" style="display:none">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px">
@@ -579,7 +552,6 @@ function updateWidePreviews(){
 /* Login hata diya gaya hai: panel seedha khulta hai. */
 function showAdminPanel(){
   document.getElementById("bulkRows").addEventListener("input",updateQualityTabs);
-  if(!document.querySelector("#languageEpisodeCards .language-episode-card"))addLanguageEpisodeCard(1);
   loadAnimeLibrary();
   loadAnalytics();
 }
@@ -594,104 +566,6 @@ async function getCurrentUserId(){
   }
 }
 
-async function languageAdminLogin(){
-  const email=document.getElementById("langAdminEmail").value.trim();
-  const password=document.getElementById("langAdminPassword").value;
-  const status=document.getElementById("languageAuthStatus");
-  if(!email||!password){status.textContent="Email aur password enter karo.";return;}
-  status.textContent="Signing in...";
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error){status.textContent="Login failed: "+error.message;return;}
-  document.getElementById("langAdminPassword").value="";
-  status.textContent="Logged in: "+(data.user?.email||email);
-}
-async function languageAdminLogout(){
-  const {error}=await supabaseClient.auth.signOut();
-  document.getElementById("languageAuthStatus").textContent=error?error.message:"Logged out.";
-}
-async function refreshLanguageEpisodeCounts(){
-  if(!selectedAnime)return;
-  const box=document.getElementById("languageEpisodeCounts");
-  const {data,error}=await supabaseClient.from("language_episodes").select("language,season_number,episode_number").eq("anime_id",selectedAnime.id).order("season_number").order("episode_number");
-  if(error){box.textContent="Counts unavailable: "+error.message;return;}
-  const groups={};
-  (data||[]).forEach(row=>{const k=row.language+" • Season "+row.season_number;groups[k]=(groups[k]||0)+1;});
-  box.textContent=Object.keys(groups).length?Object.entries(groups).map(([k,v])=>k+": "+v+" episodes").join(" | "):"Abhi language-wise episodes add nahi hue.";
-}
-let languageEpisodeCardCounter=0;
-
-function createLanguageEpisodeCard(number){
-  const card=document.createElement("div");
-  card.className="language-episode-card";
-  card.innerHTML=`
-    <div class="language-episode-card-head"><b>📺 Episode Card</b><button type="button" class="delete-btn" onclick="this.closest('.language-episode-card').remove()">Remove</button></div>
-    <div style="display:grid;grid-template-columns:100px 1fr;gap:8px">
-      <div><label class="small">Episode No.</label><input class="language-ep-number" type="number" min="1" value="${Number(number)||1}"></div>
-      <div><label class="small">Episode Title</label><input class="language-ep-title" placeholder="Episode title"></div>
-    </div>
-    <label class="small">Stream URL</label><input class="language-ep-stream" type="url" placeholder="https://...">
-    <div class="language-subtitle-grid">
-      <div><label class="small">Hindi Subtitle URL (.vtt)</label><input class="language-sub-hi" type="url" placeholder="Optional VTT URL"></div>
-      <div><label class="small">English Subtitle URL (.vtt)</label><input class="language-sub-en" type="url" placeholder="Optional VTT URL"></div>
-      <div><label class="small">Japanese Subtitle URL (.vtt)</label><input class="language-sub-ja" type="url" placeholder="Optional VTT URL"></div>
-    </div>`;
-  return card;
-}
-function addLanguageEpisodeCard(number){
-  const wrap=document.getElementById("languageEpisodeCards");
-  const nums=[...wrap.querySelectorAll(".language-ep-number")].map(x=>Number(x.value)||0);
-  wrap.appendChild(createLanguageEpisodeCard(number||((nums.length?Math.max(...nums):0)+1)));
-}
-function generateLanguageEpisodeCards(){
-  const count=Number(prompt("Kitne episode cards banane hain? (1–100)","12"));
-  if(!Number.isInteger(count)||count<1||count>100)return;
-  const start=Number(prompt("Starting episode number?","1"));
-  if(!Number.isInteger(start)||start<1)return;
-  const wrap=document.getElementById("languageEpisodeCards");
-  wrap.innerHTML="";
-  for(let i=0;i<count;i++)wrap.appendChild(createLanguageEpisodeCard(start+i));
-}
-async function saveLanguageEpisodes(){
-  const msg=document.getElementById("languageEpisodeMessage");
-  const button=document.getElementById("saveLanguageEpisodesBtn");
-  if(!selectedAnime){setMessage(msg,"error","Pehle anime select karo.");return;}
-  const userId=await getCurrentUserId();
-  if(!userId){setMessage(msg,"error","Pehle Supabase Auth se login karo.");return;}
-  const language=document.getElementById("languageEpisodeLanguage").value;
-  const season=Number(document.getElementById("languageEpisodeSeason").value);
-  if(!Number.isInteger(season)||season<1){setMessage(msg,"error","Valid season number enter karo.");return;}
-  const cards=[...document.querySelectorAll("#languageEpisodeCards .language-episode-card")];
-  if(!cards.length){setMessage(msg,"error","Kam se kam ek episode card add karo.");return;}
-  const rows=[],seen=new Set();
-  for(let i=0;i<cards.length;i++){
-    const card=cards[i],number=Number(card.querySelector(".language-ep-number").value);
-    const title=card.querySelector(".language-ep-title").value.trim()||("Episode "+number);
-    const url=card.querySelector(".language-ep-stream").value.trim();
-    if(!Number.isInteger(number)||number<1){setMessage(msg,"error","Card "+(i+1)+": valid episode number daalo.");return;}
-    if(seen.has(number)){setMessage(msg,"error","Episode "+number+" duplicate hai.");return;}
-    seen.add(number);
-    if(!url||!isWebUrl(url)){setMessage(msg,"error","Card "+(i+1)+": valid Stream URL zaroori hai.");return;}
-    const subtitle_urls={};
-    for(const [label,selector] of [["Hindi",".language-sub-hi"],["English",".language-sub-en"],["Japanese",".language-sub-ja"]]){
-      const value=card.querySelector(selector).value.trim();
-      if(value&&!isWebUrl(value)){setMessage(msg,"error",label+" subtitle URL valid http/https URL hona chahiye.");return;}
-      if(value)subtitle_urls[label]=value;
-    }
-    rows.push({anime_id:selectedAnime.id,anime_title:selectedAnime.title,language,season_number:season,episode_number:number,episode_title:title,stream_url:url,subtitle_urls});
-  }
-  rows.sort((x,y)=>x.episode_number-y.episode_number);
-  button.disabled=true;
-  setMessage(msg,"info","Saving "+rows.length+" "+language+" episodes...");
-  try{
-    const {error}=await supabaseClient.from("language_episodes").upsert(rows,{onConflict:"anime_id,language,season_number,episode_number"});
-    if(error)throw error;
-    setMessage(msg,"success","✅ "+rows.length+" episodes saved for "+language+" • Season "+season+".");
-    document.getElementById("languageEpisodeCards").innerHTML="";
-    addLanguageEpisodeCard(1);
-    await refreshLanguageEpisodeCounts();
-  }catch(error){setMessage(msg,"error","Save failed: "+error.message);}
-  finally{button.disabled=false;}
-}
 
 function setMessage(el,type,text){
   el.className="message "+type;
@@ -1237,7 +1111,7 @@ async function deleteAnime(animeId,title){
 }
 
 function hideSelectedSections(){
-  ["animeDetails","episodeForm","bulkEpisodeForm","languageEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="none";
   });
   document.getElementById("editAnimeForm").style.display="none";
@@ -1262,7 +1136,7 @@ function selectAnimeFromDatabase(anime){
 }
 
 function showSelectedAnime(){
-  ["animeDetails","episodeForm","bulkEpisodeForm","languageEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
+  ["animeDetails","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="block";
   });
 
@@ -1273,7 +1147,6 @@ function showSelectedAnime(){
 
   displayEpisodes();
   displaySchedules();
-  refreshLanguageEpisodeCounts();
 
   if(document.getElementById("editAnimeForm").style.display==="block")populateEditInputs();
 }
