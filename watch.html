@@ -514,11 +514,7 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
     <div id="languageTags" class="lang-tags">  
       <span class="lang-pill">🇮🇳 Hindi</span>  
     </div>  
-  </div>  
-
-  <p class="download-instruction">  
-    ⚠️ <b>Note:</b> To change the audio language, download the video and play it using VLC or MX Player.  
-  </p>  
+  </div>
 </div>  
 
 <div class="section-title">🎥 Video Quality</div>  
@@ -1136,14 +1132,17 @@ function setLanguageEpisodeSelectors(rows, current){
   langSelect.innerHTML=languages.map(l=>`<option value="${escapeHtml(l)}" ${l===language?"selected":""}>${escapeHtml(l)}</option>`).join("");
   const seasons=[...new Set(rows.filter(r=>r.language===language).map(r=>Number(r.season_number)))].sort((a,b)=>a-b);
   seasonSelect.innerHTML=seasons.map(n=>`<option value="${n}" ${n===Number(current.season_number)?"selected":""}>Season ${n}</option>`).join("");
-  langSelect.onchange=()=>{const first=rows.find(r=>r.language===langSelect.value);if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(first.language)}&season=${first.season_number}&episode=${first.episode_number}`;};
-  seasonSelect.onchange=()=>{const first=rows.find(r=>r.language===language&&Number(r.season_number)===Number(seasonSelect.value));if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(language)}&season=${first.season_number}&episode=${first.episode_number}`;};
-  const sub=document.getElementById("watchSubtitleControl");
-  const subs=current.subtitle_urls||{};
-  const keys=Object.keys(subs);
-  if(keys.length){sub.innerHTML='<label class="small">Subtitles</label><select id="watchSubtitleSelect"><option value="">Off</option>'+keys.map(k=>`<option value="${escapeHtml(subs[k])}">${escapeHtml(k)}</option>`).join("")+'</select><p class="small" style="margin-top:5px">Direct video files par subtitles player mein select ho sakte hain. Embedded player mein subtitle URL alag open hoga.</p>';
-    const selector=document.getElementById("watchSubtitleSelect");selector.onchange=()=>{const video=videoContainer.querySelector("video");if(video){[...video.querySelectorAll("track")].forEach(t=>t.remove());if(selector.value){const track=document.createElement("track");track.kind="subtitles";track.src=selector.value;track.srclang="en";track.label=selector.options[selector.selectedIndex].text;track.default=true;video.appendChild(track);}}else if(selector.value){window.open(selector.value,"_blank","noopener");}};
-  }else{sub.innerHTML="";}
+  langSelect.onchange=()=>{
+    const first=rows.find(r=>r.language===langSelect.value);
+    if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(first.language)}&season=${first.season_number}&episode=${first.episode_number}`;
+  };
+  seasonSelect.onchange=()=>{
+    const first=rows.find(r=>r.language===language&&Number(r.season_number)===Number(seasonSelect.value));
+    if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(language)}&season=${first.season_number}&episode=${first.episode_number}`;
+  };
+  // Direct-video subtitle tracks are exposed by the native player's CC menu.
+  // Third-party iframe players must support subtitles themselves.
+  document.getElementById("watchSubtitleControl").innerHTML="";
   wrap.style.display="block";
 }
 
@@ -1447,8 +1446,13 @@ function loadVideo(url) {
     video.setAttribute("oncontextmenu", "return false");  
     video.addEventListener("contextmenu", e => e.preventDefault());  
     if(activeLanguageEpisode?.subtitle_urls){
+      const languageCodes={Hindi:"hi",English:"en",Japanese:"ja",Tamil:"ta",Telugu:"te"};
       Object.entries(activeLanguageEpisode.subtitle_urls).forEach(([label,src],index)=>{
-        if(!src)return;const track=document.createElement("track");track.kind="subtitles";track.label=label;track.srclang=label.toLowerCase().slice(0,2)||"en";track.src=src;track.default=index===0;video.appendChild(track);
+        if(!src)return;
+        const track=document.createElement("track");
+        track.kind="subtitles";track.label=label;
+        track.srclang=languageCodes[label]||"en";track.src=src;
+        track.default=index===0;video.appendChild(track);
       });
     }
     video.src = safe;  
