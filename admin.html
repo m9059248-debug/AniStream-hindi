@@ -137,6 +137,18 @@ details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;fo
 #bulkRows[data-show~="480p"] .q-pair[data-q="480p"],#bulkRows[data-show~="720p"] .q-pair[data-q="720p"],#bulkRows[data-show~="1080p"] .q-pair[data-q="1080p"]{display:block}
 .q-label{color:var(--primary,#ff2a5f);font-weight:800;font-size:12px;margin:6px 0 2px}
 .q-tab:not(.active){opacity:.6}
+
+/* ADMIN LOGIN LOCK */
+#adminLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,rgba(255,0,60,.12),#040508 62%)}
+.login-card{width:100%;max-width:390px;background:#0a0c14;border:1px solid rgba(255,0,60,.28);border-radius:14px;padding:26px;box-shadow:0 12px 40px #0009}
+.login-card h2{font-size:21px;margin-bottom:7px}
+.login-card .login-sub{color:#8e94a9;font-size:12px;line-height:1.6;margin-bottom:18px}
+.login-card label{display:block;color:#aeb4c7;font-size:11.5px;font-weight:700;margin-top:12px}
+.login-card input{margin:7px 0 2px}
+.login-card button{width:100%;margin-top:16px;padding:13px}
+#adminLoginMessage{min-height:18px}
+#adminPanel[hidden]{display:none!important}
+
 @media(max-width:600px){
 .container{padding:12px}
 .box{padding:14px}
@@ -150,11 +162,27 @@ header h1{font-size:15px}
 .anime-item{align-items:flex-start}
 .library-actions{flex-direction:column;align-items:stretch}
 }
-</style>  </head>  <body>  <div id="adminPanel">
+</style>  </head>  <body>
+<div id="adminLogin">
+  <div class="login-card">
+    <h2>🔐 AniStream Admin Login</h2>
+    <p class="login-sub">Admin Panel access karne ke liye authorized email aur password se login karein.</p>
+    <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+      <label for="adminLoginEmail">Admin Email</label>
+      <input id="adminLoginEmail" type="email" autocomplete="username" placeholder="Admin email" required>
+      <label for="adminLoginPassword">Password</label>
+      <input id="adminLoginPassword" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button id="adminLoginButton" class="primary" type="submit">🔓 Login to Admin Panel</button>
+    </form>
+    <div id="adminLoginMessage" aria-live="polite"></div>
+  </div>
+</div>
+<div id="adminPanel" hidden>
 <header>
   <div style="display:flex;align-items:center;gap:12px">
     <a href="index.html" class="home-btn">🏠 Home</a>
     <h1>🔥 Ani<b>Stream</b> Admin</h1>
+    <button type="button" class="logout" onclick="adminLogout()">Logout</button>
   </div>
 </header>  <div class="container">    <div class="main-nav-tabs">
     <button type="button" class="main-tab-btn active" id="tabBtnAnime" onclick="switchSlot('anime')">➕ Anime</button>
@@ -549,21 +577,120 @@ function updateWidePreviews(){
   });
 }
 
-/* Login hata diya gaya hai: panel seedha khulta hai. */
+/*
+  IMPORTANT: Yahan apna wahi email likho jo Supabase Authentication > Users
+  mein admin account ke liye use karoge. Placeholder ko replace karna zaroori hai.
+*/
+const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL_HERE".toLowerCase();
+
+function setLoginMessage(type, message){
+  const el=document.getElementById("adminLoginMessage");
+  el.className=message ? ("message "+type) : "";
+  el.textContent=message||"";
+}
+
+function hideAdminPanel(){
+  document.getElementById("adminPanel").hidden=true;
+  document.getElementById("adminLogin").style.display="flex";
+}
+
 function showAdminPanel(){
-  document.getElementById("bulkRows").addEventListener("input",updateQualityTabs);
+  document.getElementById("adminLogin").style.display="none";
+  document.getElementById("adminPanel").hidden=false;
+
+  const bulkRows=document.getElementById("bulkRows");
+  if(!bulkRows.dataset.authListenerAdded){
+    bulkRows.addEventListener("input",updateQualityTabs);
+    bulkRows.dataset.authListenerAdded="1";
+  }
   loadAnimeLibrary();
   loadAnalytics();
 }
 
-/* Agar pehle se koi login session bacha ho to uska user id, warna null */
+async function handleAdminLogin(event){
+  event.preventDefault();
+
+  const email=document.getElementById("adminLoginEmail").value.trim().toLowerCase();
+  const password=document.getElementById("adminLoginPassword").value;
+  const button=document.getElementById("adminLoginButton");
+
+  if(!ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
+    setLoginMessage("error","❌ Pehle code mein ADMIN_EMAIL ko apne Supabase admin email se replace karo.");
+    return;
+  }
+
+  if(email!==ADMIN_EMAIL){
+    setLoginMessage("error","❌ Is email ko Admin Panel access ki permission nahi hai.");
+    return;
+  }
+
+  button.disabled=true;
+  button.textContent="⏳ Logging in...";
+  setLoginMessage("info","Supabase se login verify ho raha hai...");
+
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+
+  button.disabled=false;
+  button.textContent="🔓 Login to Admin Panel";
+
+  if(error){
+    setLoginMessage("error","❌ Login failed: "+error.message);
+    return;
+  }
+
+  if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+    await supabaseClient.auth.signOut();
+    setLoginMessage("error","❌ Unauthorized account.");
+    return;
+  }
+
+  document.getElementById("adminLoginPassword").value="";
+  setLoginMessage("success","✅ Login successful.");
+  showAdminPanel();
+}
+
+/* Supabase Auth se current user verify hota hai. */
 async function getCurrentUserId(){
   try{
-    const {data}=await supabaseClient.auth.getUser();
+    const {data,error}=await supabaseClient.auth.getUser();
+    if(error || data?.user?.email?.toLowerCase()!==ADMIN_EMAIL)return null;
     return data?.user?.id||null;
   }catch(e){
     return null;
   }
+}
+
+async function adminLogout(){
+  hideAdminPanel();
+  await supabaseClient.auth.signOut();
+  document.getElementById("adminLoginPassword").value="";
+  setLoginMessage("info","Aap logout ho gaye hain. Dobara access ke liye login karein.");
+}
+
+async function initializeAdminAuth(){
+  hideAdminPanel();
+
+  if(!ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
+    setLoginMessage("error","⚠️ Setup pending: HTML code mein ADMIN_EMAIL ko apne Supabase admin email se replace karein.");
+  }
+
+  const {data,error}=await supabaseClient.auth.getSession();
+  const session=data?.session;
+
+  if(!error && session?.user?.email?.toLowerCase()===ADMIN_EMAIL && ADMIN_EMAIL!=="your_admin_email_here"){
+    showAdminPanel();
+  }else{
+    if(session) await supabaseClient.auth.signOut();
+    hideAdminPanel();
+  }
+
+  supabaseClient.auth.onAuthStateChange((event,newSession)=>{
+    if(newSession?.user?.email?.toLowerCase()===ADMIN_EMAIL && ADMIN_EMAIL!=="your_admin_email_here"){
+      showAdminPanel();
+    }else{
+      hideAdminPanel();
+    }
+  });
 }
 
 
@@ -2237,8 +2364,7 @@ updatePopupPreview();
 
 /* INITIALIZATION */
 document.getElementById("animeLibrarySearch").addEventListener("input",applyLibraryFilter);
-
-showAdminPanel();
+initializeAdminAuth();
 
 </script>
 
