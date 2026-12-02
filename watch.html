@@ -583,19 +583,25 @@ function escapeHtml(value) {
     .replace(/'/g, "&#039;");  
 }  
   
-function safeUrl(value) {  
-  if (!value) return "";  
-  
-  try {  
-    const parsed = new URL(value);  
-  
-    return ["http:", "https:"].includes(parsed.protocol)  
-      ? parsed.href  
-      : "";  
-  
-  } catch {  
-    return "";  
-  }  
+function safeUrl(value) {
+  if (!value) return "";
+
+  try {
+    let raw = String(value).trim();
+
+    // Accept a plain URL or the complete Abyss iframe HTML.
+    // Extract only iframe src; never inject supplied HTML into the page.
+    if (/<iframe\b/i.test(raw)) {
+      const srcMatch = raw.match(/<iframe\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1/i);
+      if (!srcMatch) return "";
+      raw = srcMatch[2].trim();
+    }
+
+    const parsed = new URL(raw);
+    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch {
+    return "";
+  }
 }  
   
 /* =====================================================  
@@ -1422,7 +1428,8 @@ function loadVideo(url) {
     safe.includes("streamtape") ||  
     safe.includes("filemoon") ||  
     safe.includes("mega.nz") ||  
-    safe.includes("streamwish");  
+    safe.includes("streamwish") ||
+    safe.includes("player.abyssplayer.com");  
   
   const isBotStream =  
     path.includes("/" + ROUTE_PREFIX.toLowerCase() + "/dl/") ||  
@@ -1478,15 +1485,17 @@ function renderIframe(safe) {
   
   videoContainer.innerHTML = "";  
   
-  const iframe = document.createElement("iframe");  
-  
-  iframe.src = safe;  
-  iframe.allowFullscreen = true;  
-  iframe.referrerPolicy = "no-referrer";  
-  
-  iframe.setAttribute(  
-    "allow",  
-    "autoplay; fullscreen; picture-in-picture; encrypted-media"  
+  const iframe = document.createElement("iframe");
+
+  iframe.src = safe;
+  iframe.title = "AniStream video player";
+  iframe.loading = "eager";
+  iframe.allowFullscreen = true;
+
+  // Do not force no-referrer: some hosted players reject such embeds.
+  iframe.setAttribute(
+    "allow",
+    "autoplay; fullscreen; picture-in-picture; encrypted-media"
   );  
   
   iframe.onerror = () => {  
