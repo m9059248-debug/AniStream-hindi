@@ -161,126 +161,84 @@ header{
 .profile-nav.logged-in .profile-avatar{display:block}
 .profile-nav.logged-in .profile-initial{display:none}
 
-.hero{
-  position:relative;
-  min-height:320px;
-  display:flex;
-  align-items:center;
-  overflow:hidden;
-  border-bottom:1px solid rgba(255,0,60,.15);
-  background:linear-gradient(135deg,#0e101c 0%,#040508 70%);
-  transform:translateZ(0);
-}
-.hero.has-image{background-position:center;background-size:cover}
-.hero:before{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(90deg,rgba(4,5,8,.98) 0%,rgba(4,5,8,.85) 50%,rgba(4,5,8,.35) 100%),
-  linear-gradient(0deg,rgba(4,5,8,.95) 0%,transparent 40%);
-}
-.hero-content{
-  position:relative;
-  z-index:1;
+
+/* HOMEPAGE SEARCH + FILTERS */
+.discovery-panel{
   max-width:1320px;
-  width:100%;
-  margin:auto;
-  padding:40px 16px;
-  transition:opacity .2s ease,transform .2s ease;
+  margin:18px auto 0;
+  padding:0 12px;
 }
-.hero-content.hero-changing{opacity:.2;transform:translateY(4px)}
-.hero-badge{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  background:rgba(255,0,60,.12);
-  border:1px solid rgba(255,0,60,.35);
-  color:#ff3b68;
+.discovery-heading{
+  font-size:clamp(18px,2.2vw,24px);
+  font-weight:900;
+  letter-spacing:-.6px;
+  margin:0 0 10px 2px;
+}
+.discovery-heading span{color:var(--accent)}
+.search-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:9px;
+  margin-bottom:9px;
+}
+.search-row input,.search-row select{
+  width:100%;
+  min-height:44px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:#fff;
+  padding:11px 14px;
+  border-radius:var(--radius-md);
+  font-size:12px;
+  transition:all .2s ease;
+}
+.search-row input:focus,.search-row select:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 12px rgba(255,0,60,.25);
+}
+.search-row input::placeholder{color:#777e92}
+.search-row select option{background:#101322;color:#fff}
+.filter-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+.filter-label{
+  display:block;
+  color:var(--muted);
   font-size:10px;
   font-weight:800;
-  letter-spacing:1px;
-  padding:4px 10px;
-  border-radius:var(--radius-full);
-  margin-bottom:10px;
-  box-shadow:0 0 10px rgba(255,0,60,.15);
+  margin:0 0 5px 3px;
+  letter-spacing:.5px;
+  text-transform:uppercase;
 }
-.hero h1{
-  font-size:clamp(24px,4vw,42px);
-  font-weight:900;
-  line-height:1.15;
-  letter-spacing:-1px;
-  max-width:620px;
-  margin-bottom:10px;
-}
-.hero h1 span{
-  background:var(--accent-gradient);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-}
-.hero p{color:#a4a9be;max-width:500px;line-height:1.5;font-size:12.5px}
-.hero-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;font-size:11px}
-.hero-meta span{
-  background:rgba(255,255,255,.05);
-  border:1px solid var(--line);
-  padding:4px 9px;
-  border-radius:var(--radius-sm);
-  color:#d1d5db;
-  font-weight:600;
-}
-.hero-buttons{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
-.btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
+.genre-list{
+  display:flex;
   gap:6px;
-  border:0;
-  border-radius:var(--radius-md);
-  padding:9px 18px;
-  font-weight:800;
-  font-size:11.5px;
-  cursor:pointer;
-  transition:all .2s ease;
+  overflow-x:auto;
+  padding:10px 2px 14px;
+  scrollbar-width:none;
 }
-.btn-primary{background:var(--accent-gradient);color:#fff;box-shadow:0 4px 18px var(--accent-glow)}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,0,60,.7)}
-.btn-secondary{background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--line-strong)}
-.btn-secondary:hover{background:rgba(255,255,255,.12);border-color:var(--accent)}
-.hero-controls{
-  position:absolute;
-  z-index:2;
-  right:16px;
-  bottom:16px;
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.hero-arrow{
-  width:32px;
-  height:32px;
-  border-radius:50%;
-  border:1px solid var(--line-strong);
-  background:rgba(10,12,20,.85);
-  color:#fff;
+.genre-list::-webkit-scrollbar{display:none}
+.genre-chip{
+  flex:none;
+  background:var(--surface);
+  color:var(--muted);
+  border:1px solid var(--line);
+  padding:6px 12px;
+  border-radius:var(--radius-full);
+  font-size:11px;
+  font-weight:600;
   cursor:pointer;
-  font-size:14px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
   transition:all .15s ease;
 }
-.hero-arrow:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
-.hero-dots{display:flex;align-items:center;gap:5px}
-.hero-dot{
-  width:6px;
-  height:6px;
-  border:0;
-  border-radius:var(--radius-full);
-  background:rgba(255,255,255,.25);
-  cursor:pointer;
-  transition:all .2s ease;
+.genre-chip:hover{color:#fff;border-color:var(--accent)}
+.genre-chip.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 0 12px var(--accent-glow);
 }
-.hero-dot.active{width:18px;background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
-
 .container{max-width:1320px;margin:auto;padding:18px 12px 75px}
 
 .search-row{
@@ -669,47 +627,38 @@ footer{
   </div>
 </header>
 
-<section id="home" class="hero" aria-roledescription="carousel">
-  <div class="hero-content">
-    <span class="hero-badge">✦ ANISTREAM IN HINDI</span>
-    <h1 id="heroTitle">Your Anime Universe.<br><span>In Hindi.</span></h1>
-    <p id="heroDescription">Stream high-quality Anime Series and Anime Movies with Hindi audio on demand.</p>
-    <div id="heroMeta" class="hero-meta">
-      <span>Anime Series</span><span>Anime Movies</span><span>Hindi Dub</span>
-    </div>
-    <div class="hero-buttons">
-      <a id="heroWatch" href="#series" class="btn btn-primary">📺 Explore Series</a>
-      <a href="#movies" class="btn btn-secondary">🎬 Anime Movies</a>
-    </div>
-  </div>
-  <div class="hero-controls" aria-label="Featured anime controls">
-    <button type="button" class="hero-arrow" id="heroPrev" aria-label="Previous anime">‹</button>
-    <div class="hero-dots" id="heroDots" aria-label="Choose featured anime"></div>
-    <button type="button" class="hero-arrow" id="heroNext" aria-label="Next anime">›</button>
-  </div>
-</section>
 
-<main class="container">
+
+<div class="discovery-panel" id="home">
+  <h1 class="discovery-heading">Find Your <span>Anime</span></h1>
   <div class="search-row">
-    <input type="search" id="searchInput" placeholder="🔍 Search series, movies, genre or language..." autocomplete="off">
-
-    <select id="languageSelect" aria-label="Filter by language">
-      <option value="Hindi">🇮🇳 Hindi</option>
-      <option value="English">🇬🇧 English</option>
-      <option value="Japanese">🇯🇵 Japanese</option>
-      <option value="Tamil">Tamil</option>
-      <option value="Telugu">Telugu</option>
-      <option value="all">All Languages</option>
-    </select>
-
-    <select id="genreSelect" aria-label="Filter by genre">
-      <option value="all">All genres</option>
-    </select>
+    <input type="search" id="searchInput" placeholder="🔍 Search anime by name..." autocomplete="off">
   </div>
-
+  <div class="filter-row">
+    <div>
+      <label class="filter-label" for="languageSelect">Language</label>
+      <select id="languageSelect" aria-label="Filter by language">
+        <option value="Hindi">🇮🇳 Hindi</option>
+        <option value="English">🇬🇧 English</option>
+        <option value="Japanese">🇯🇵 Japanese</option>
+        <option value="Tamil">Tamil</option>
+        <option value="Telugu">Telugu</option>
+        <option value="all">All Languages</option>
+      </select>
+    </div>
+    <div>
+      <label class="filter-label" for="genreSelect">Genre</label>
+      <select id="genreSelect" aria-label="Filter by genre">
+        <option value="all">All genres</option>
+      </select>
+    </div>
+  </div>
   <div id="genreList" class="genre-list">
     <button class="genre-chip active" data-genre="all">All</button>
   </div>
+</div>
+
+<main class="container">
 
   <div class="telegram-banner">
     <div class="telegram-left">
@@ -811,7 +760,6 @@ let animeList=[],animeLikeCounts={},likedAnimeIds=new Set(),likeBusyIds=new Set(
 let selectedGenre="all";
 let selectedLanguage="Hindi";
 let toastTimer=null,searchDebounceTimer=null;
-let heroItems=[],heroIndex=0,heroTimer=null,heroTouchStartX=null;
 let recentEpisodesMap={};
 const TWO_HOURS_MS=2*60*60*1000;
 
@@ -1109,7 +1057,6 @@ function saveSelectedLanguage(){
 languageSelect.addEventListener("change",()=>{
   selectedLanguage=languageSelect.value;
   saveSelectedLanguage();
-  updateHero();
   renderAll();
 });
 
@@ -1165,7 +1112,6 @@ async function loadAnime(){
   animeList=sortLatestFirst(Array.isArray(data)?data:[]);
   buildGenres();
   renderAll();
-  updateHero();
 }
 
 async function loadRecentEpisodes(){
@@ -1497,132 +1443,6 @@ function safeImageUrl(value){
   }catch{return ""}
 }
 
-function renderHero(index,animate=true){
-  if(!heroItems.length)return;
-
-  heroIndex=(index+heroItems.length)%heroItems.length;
-  const featured=heroItems[heroIndex];
-  const content=document.querySelector(".hero-content");
-  const hero=$("home");
-
-  if(animate){
-    content.classList.add("hero-changing");
-    setTimeout(()=>content.classList.remove("hero-changing"),200);
-  }
-
-  $("heroTitle").textContent="";
-  const title=document.createTextNode((featured.title||"Featured Anime")+" ");
-  const br=document.createElement("br");
-  const span=document.createElement("span");
-  span.textContent="Watch in "+selectedLanguage;
-  $("heroTitle").append(title,br,span);
-
-  $("heroDescription").textContent=featured.description
-    ?String(featured.description).replace(/<br\s*\/?\s*>/gi," ").replace(/<[^>]*>/g," ").slice(0,200)
-    :"Stream popular anime series and movies in "+selectedLanguage+".";
-
-  $("heroWatch").href=getAnimeDetailsUrl(featured);
-  $("heroWatch").textContent=isMovie(featured)?"🎬 Movie":"▶ Series";
-
-  const meta=$("heroMeta");
-  meta.replaceChildren();
-
-  [
-    isMovie(featured)?"Anime Movie":(featured.season||"Series"),
-    featured.genre||"Anime",
-    featured.language||selectedLanguage
-  ].forEach(t=>{
-    const s=document.createElement("span");
-    s.textContent=t;
-    meta.appendChild(s);
-  });
-
-  const banner=safeImageUrl(featured.banner_url||featured.thumbnail_url);
-  hero.style.backgroundImage=banner
-    ?"linear-gradient(90deg,rgba(4,5,8,.98) 0%,rgba(4,5,8,.85) 50%,rgba(4,5,8,.3) 100%),url("+JSON.stringify(banner)+")"
-    :"";
-  hero.classList.toggle("has-image",Boolean(banner));
-
-  $("heroDots").querySelectorAll(".hero-dot").forEach((dot,i)=>{
-    dot.classList.toggle("active",i===heroIndex);
-  });
-}
-
-function updateHero(){
-  const languageFiltered=animeList.filter(anime=>{
-    if(selectedLanguage==="all")return true;
-    return getAnimeLanguages(anime).includes(selectedLanguage.toLowerCase());
-  });
-
-  heroItems=languageFiltered.sort((a,b)=>
-    Number(Boolean(b.banner_url))-Number(Boolean(a.banner_url))||
-    new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime()
-  ).slice(0,8);
-
-  const dots=$("heroDots");
-  dots.replaceChildren();
-
-  if(!heroItems.length){
-    heroIndex=0;
-    $("heroTitle").textContent="No Anime Available";
-    $("heroDescription").textContent="Is language mein abhi anime available nahi hai.";
-    $("heroMeta").replaceChildren();
-    $("heroWatch").href="#allAnime";
-    $("heroWatch").textContent="Explore Anime";
-    $("home").style.backgroundImage="";
-    $("home").classList.remove("has-image");
-    return;
-  }
-
-  const frag=document.createDocumentFragment();
-
-  heroItems.forEach((anime,i)=>{
-    const dot=document.createElement("button");
-    dot.type="button";
-    dot.className="hero-dot"+(i===0?" active":"");
-    dot.setAttribute("aria-label","Show anime "+(i+1));
-    dot.addEventListener("click",()=>{
-      renderHero(i);
-      restartHeroTimer();
-    });
-    frag.appendChild(dot);
-  });
-
-  dots.appendChild(frag);
-  renderHero(0,false);
-}
-
-function restartHeroTimer(){
-  clearInterval(heroTimer);
-  heroTimer=null;
-}
-
-$("heroPrev").addEventListener("click",()=>{
-  if(!heroItems.length)return;
-  renderHero(heroIndex-1);
-  restartHeroTimer();
-});
-
-$("heroNext").addEventListener("click",()=>{
-  if(!heroItems.length)return;
-  renderHero(heroIndex+1);
-  restartHeroTimer();
-});
-
-$("home").addEventListener("touchstart",e=>{
-  heroTouchStartX=e.changedTouches[0].clientX;
-},{passive:true});
-
-$("home").addEventListener("touchend",e=>{
-  if(heroTouchStartX===null)return;
-  const dx=e.changedTouches[0].clientX-heroTouchStartX;
-  heroTouchStartX=null;
-  if(Math.abs(dx)>45&&heroItems.length){
-    renderHero(heroIndex+(dx<0?1:-1));
-    restartHeroTimer();
-  }
-},{passive:true});
-
 searchInput.addEventListener("input",()=>{
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer=setTimeout(renderAll,140);
@@ -1687,7 +1507,6 @@ async function startApp(){
     loadRecentEpisodes()
   ]);
 
-  updateHero();
   renderAll();
 }
 
