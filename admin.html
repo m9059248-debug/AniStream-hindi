@@ -441,6 +441,7 @@ header h1{font-size:15px}
         <div class="stat-card"><div class="stat-label">Total Likes</div><div id="statTotalLikes" class="stat-value" style="color:#ff5e82">0</div></div>
         <div class="stat-card"><div class="stat-label">Total Comments</div><div id="statTotalComments" class="stat-value" style="color:#229ed9">0</div></div>
         <div class="stat-card"><div class="stat-label">Total Listed Anime</div><div id="statTotalAnime" class="stat-value">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total Profiles Created</div><div id="statTotalProfiles" class="stat-value" style="color:#ffb300">0</div></div>
       </div>  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:10px">
     <h3 style="color:#ff5e82;font-size:14px;font-weight:800">📈 Anime Performance Report</h3>
     <button class="secondary" style="padding:6px 12px;font-size:11.5px" onclick="loadAnalytics()">🔄 Refresh Stats</button>
@@ -452,6 +453,32 @@ header h1{font-size:15px}
       <tbody id="analyticsTableBody">
         <tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Analytics load ho rahe hain...</td></tr>
       </tbody>
+    </table>
+  </div>
+
+  <div id="analyticsExtraMsg" class="small" style="margin-top:14px"></div>
+
+  <h3 style="color:#ff5e82;font-size:14px;font-weight:800;margin-top:26px">👤 Profiles Banane Wale Users (<span id="usersCount">0</span>)</h3>
+  <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+    <table class="analytics-table">
+      <thead><tr><th>#</th><th>Username / Naam</th><th>Email</th><th>Joined</th></tr></thead>
+      <tbody id="usersTableBody"><tr><td colspan="4" style="text-align:center;padding:15px;color:#888">Load ho raha hai...</td></tr></tbody>
+    </table>
+  </div>
+
+  <h3 style="color:#ff5e82;font-size:14px;font-weight:800;margin-top:26px">🌐 Website Visitors (<span id="visitorsCount">0</span> unique)</h3>
+  <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+    <table class="analytics-table">
+      <thead><tr><th>#</th><th>Visitor ID</th><th>Visits</th><th>First Seen</th><th>Last Seen</th></tr></thead>
+      <tbody id="visitorsTableBody"><tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Load ho raha hai...</td></tr></tbody>
+    </table>
+  </div>
+
+  <h3 style="color:#ff5e82;font-size:14px;font-weight:800;margin-top:26px">👁️ Recent Views (latest 100)</h3>
+  <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+    <table class="analytics-table">
+      <thead><tr><th>#</th><th>Anime</th><th>Viewer</th><th>Time</th></tr></thead>
+      <tbody id="viewsTableBody"><tr><td colspan="4" style="text-align:center;padding:15px;color:#888">Load ho raha hai...</td></tr></tbody>
     </table>
   </div>
 </div>
@@ -786,6 +813,7 @@ function isMovieRecord(anime){
 
 /* ANALYTICS */
 async function loadAnalytics(){
+  loadAnalyticsExtra();
   try{
     const [animeRes,viewsRes,likesRes,commentsRes,visitorsRes]=await Promise.all([
       supabaseClient.from("anime").select("anime_id,id,title,season,genre"),
@@ -851,6 +879,104 @@ async function loadAnalytics(){
 
   }catch(e){
     console.error("Analytics load error:",e);
+  }
+}
+
+/* ANALYTICS EXTRA: profiles, visitors, views details */
+function analyticsPick(o,keys){
+  for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k];}
+  return "";
+}
+function analyticsDate(v){
+  if(!v)return "-";
+  const d=new Date(v);
+  return isNaN(d.getTime())?"-":d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function analyticsTime(o){
+  const v=analyticsPick(o,["created_at","viewed_at","visited_at","last_seen","updated_at","first_seen"]);
+  const t=new Date(v).getTime();
+  return isNaN(t)?0:t;
+}
+function analyticsShort(v){
+  const t=String(v||"");
+  return t.length>14?t.slice(0,8)+"…"+t.slice(-4):(t||"-");
+}
+async function loadAnalyticsExtra(){
+  const el=id=>document.getElementById(id);
+  const msg=el("analyticsExtraMsg");
+  msg.textContent="";
+  try{
+    let profiles=null,profErr="";
+    for(const t of ["profiles","users","user_profiles"]){
+      const r=await supabaseClient.from(t).select("*");
+      if(!r.error){profiles=r.data||[];break;}
+      profErr=r.error.message;
+    }
+    const [viewsRes,visitorsRes,animeRes]=await Promise.all([
+      supabaseClient.from("anime_views").select("*"),
+      supabaseClient.from("site_visitors").select("*"),
+      supabaseClient.from("anime").select("anime_id,id,title")
+    ]);
+
+    if(profiles===null){
+      msg.innerHTML='<span style="color:#ff4d73">⚠️ Profiles table nahi mili / access nahi hai: '+escapeHtml(profErr)+'</span>';
+      el("usersTableBody").innerHTML='<tr><td colspan="4" style="text-align:center;padding:15px;color:#888">Profiles load nahi hue.</td></tr>';
+      profiles=[];
+    }
+
+    // Profiles
+    el("statTotalProfiles").textContent=profiles.length;
+    el("usersCount").textContent=profiles.length;
+    if(profiles.length){
+      const rows=profiles.slice().sort((a,b)=>analyticsTime(b)-analyticsTime(a));
+      el("usersTableBody").innerHTML=rows.map((u,i)=>{
+        const name=analyticsPick(u,["username","display_name","full_name","name"])||"-";
+        const email=analyticsPick(u,["email"])||"-";
+        const joined=analyticsDate(analyticsPick(u,["created_at","updated_at"]));
+        return `<tr><td style="color:#888">${i+1}</td><td style="font-weight:700;color:#fff">${escapeHtml(name)}</td><td style="color:#aaa">${escapeHtml(email)}</td><td style="color:#aaa">${escapeHtml(joined)}</td></tr>`;
+      }).join("");
+    }else if(!profErr){
+      el("usersTableBody").innerHTML='<tr><td colspan="4" style="text-align:center;padding:15px;color:#888">Abhi koi profile nahi bana.</td></tr>';
+    }
+
+    // Visitors
+    const visitors=visitorsRes.data||[];
+    const vmap={};
+    visitors.forEach(v=>{
+      const id=String(analyticsPick(v,["visitor_id","id"])||"unknown");
+      const t=analyticsTime(v);
+      if(!vmap[id])vmap[id]={id,count:0,first:t,last:t};
+      vmap[id].count++;
+      if(t&&(!vmap[id].first||t<vmap[id].first))vmap[id].first=t;
+      if(t>vmap[id].last)vmap[id].last=t;
+    });
+    const vlist=Object.values(vmap).sort((a,b)=>b.last-a.last);
+    el("visitorsCount").textContent=vlist.length;
+    el("visitorsTableBody").innerHTML=vlist.length
+      ?vlist.slice(0,200).map((v,i)=>`<tr><td style="color:#888">${i+1}</td><td style="color:#fff" title="${escapeHtml(v.id)}">${escapeHtml(analyticsShort(v.id))}</td><td style="color:#00e676;font-weight:800">${v.count}</td><td style="color:#aaa">${v.first?escapeHtml(analyticsDate(v.first)):"-"}</td><td style="color:#aaa">${v.last?escapeHtml(analyticsDate(v.last)):"-"}</td></tr>`).join("")
+      :'<tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Abhi koi visitor record nahi hai.</td></tr>';
+
+    // Recent views
+    const titleMap={};
+    (animeRes.data||[]).forEach(a=>{titleMap[String(a.anime_id||a.id)]=a.title;});
+    const views=(viewsRes.data||[]).slice().sort((a,b)=>analyticsTime(b)-analyticsTime(a)).slice(0,100);
+    const nameMap={};
+    profiles.forEach(u=>{
+      const uid=analyticsPick(u,["id","user_id"]);
+      if(uid)nameMap[String(uid)]=analyticsPick(u,["username","display_name","full_name","name","email"]);
+    });
+    el("viewsTableBody").innerHTML=views.length
+      ?views.map((v,i)=>{
+        const title=titleMap[String(v.anime_id)]||("Anime #"+analyticsShort(v.anime_id));
+        const uid=analyticsPick(v,["user_id"]);
+        const vid=analyticsPick(v,["visitor_id"]);
+        const who=uid?(nameMap[String(uid)]||analyticsShort(uid)):(vid?"Guest "+analyticsShort(vid):"-");
+        return `<tr><td style="color:#888">${i+1}</td><td style="font-weight:700;color:#fff">${escapeHtml(title)}</td><td style="color:#aaa">${escapeHtml(who)}</td><td style="color:#aaa">${escapeHtml(analyticsDate(analyticsPick(v,["created_at","viewed_at","updated_at"])))}</td></tr>`;
+      }).join("")
+      :'<tr><td colspan="4" style="text-align:center;padding:15px;color:#888">Abhi koi view record nahi hai.</td></tr>';
+  }catch(e){
+    console.error("Analytics extra error:",e);
+    msg.innerHTML='<span style="color:#ff4d73">⚠️ Details load nahi hui: '+escapeHtml(e.message||String(e))+'</span>';
   }
 }
 
