@@ -393,6 +393,18 @@ header{
 #allAnimeGrid>.anime-card{width:auto;flex:none;scroll-snap-align:none}
 #allAnimeGrid>.message{width:auto;grid-column:1/-1;flex:none}
 
+/* ALL ANIME PAGINATION */
+.pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.pagination button{
+  min-width:40px;height:40px;padding:0 14px;
+  background:var(--surface);color:var(--accent-2);
+  border:1px solid var(--line);border-radius:var(--radius-md);
+  font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.pagination button.active{background:var(--accent);color:#000;border-color:var(--accent);cursor:default}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pagination .dots{color:var(--muted);padding:0 2px}
+
 .anime-card{
   background:var(--surface-card);
   border:1px solid var(--line);
@@ -757,6 +769,7 @@ footer{
     <div id="allAnimeGrid" class="anime-grid">
       <div class="message">Anime load ho rahe hain…</div>
     </div>
+    <div id="allAnimePagination" class="pagination"></div>
   </section>
 </main>
 
@@ -1483,11 +1496,67 @@ function renderAll(){
     hasFilter?"Is filter ke liye koi movie nahi mili.":"Abhi koi movie add nahi hui. Admin panel se movie select karke add karo."
   );
 
+  const filterKey=searchInput.value.trim()+"|"+selectedGenre+"|"+selectedLanguage;
+  if(filterKey!==allAnimeFilterKey){
+    allAnimeFilterKey=filterKey;
+    allAnimePage=1;
+  }
+  const totalPages=Math.max(1,Math.ceil(filtered.length/ALL_ANIME_PAGE_SIZE));
+  if(allAnimePage>totalPages)allAnimePage=totalPages;
+  const startIndex=(allAnimePage-1)*ALL_ANIME_PAGE_SIZE;
+
   renderGrid(
     $("allAnimeGrid"),
-    filtered,
+    filtered.slice(startIndex,startIndex+ALL_ANIME_PAGE_SIZE),
     hasFilter?"Is filter ke liye koi anime nahi mila.":"Database mein koi anime nahi mila."
   );
+  renderAllAnimePagination(totalPages);
+}
+
+const ALL_ANIME_PAGE_SIZE=12; // ek page me kitne anime dikhane hain (10-15 kar sakte ho)
+let allAnimePage=1;
+let allAnimeFilterKey="";
+
+function goToAllAnimePage(page){
+  allAnimePage=page;
+  renderAll();
+  const section=$("allAnime");
+  if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderAllAnimePagination(totalPages){
+  const box=$("allAnimePagination");
+  if(!box)return;
+  box.replaceChildren();
+  if(totalPages<=1)return;
+
+  const addBtn=(label,page,opts={})=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=label;
+    if(opts.active)b.classList.add("active");
+    if(opts.disabled)b.disabled=true;
+    if(!opts.active&&!opts.disabled)b.addEventListener("click",()=>goToAllAnimePage(page));
+    box.appendChild(b);
+  };
+  const addDots=()=>{
+    const d=document.createElement("span");
+    d.className="dots";
+    d.textContent="…";
+    box.appendChild(d);
+  };
+
+  addBtn("Prev",allAnimePage-1,{disabled:allAnimePage===1});
+
+  const pages=new Set([1,totalPages,allAnimePage-1,allAnimePage,allAnimePage+1]);
+  let last=0;
+  [...pages].filter(n=>n>=1&&n<=totalPages).sort((a,b)=>a-b).forEach(n=>{
+    if(n-last>1)addDots();
+    addBtn(String(n),n,{active:n===allAnimePage});
+    last=n;
+  });
+
+  addBtn("Next",allAnimePage+1,{disabled:allAnimePage===totalPages});
 }
 
 function safeImageUrl(value){
