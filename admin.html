@@ -442,7 +442,34 @@ header h1{font-size:15px}
         <div class="stat-card"><div class="stat-label">Total Comments</div><div id="statTotalComments" class="stat-value" style="color:#229ed9">0</div></div>
         <div class="stat-card"><div class="stat-label">Total Listed Anime</div><div id="statTotalAnime" class="stat-value">0</div></div>
         <div class="stat-card"><div class="stat-label">Total Profiles Created</div><div id="statTotalProfiles" class="stat-value" style="color:#ffb300">0</div></div>
-      </div>  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:10px">
+      </div>
+      <div class="box" style="padding:14px;margin:8px 0 18px;background:#07080f">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div><h3 style="font-size:14px;color:#ff5e82">📅 Analytics Date Filter</h3><p class="small">Date filter se summary aur rankings update hongi.</p></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="filter-tab active" data-range="all" onclick="setAnalyticsRange('all',this)">All Time</button>
+            <button type="button" class="filter-tab" data-range="today" onclick="setAnalyticsRange('today',this)">Today</button>
+            <button type="button" class="filter-tab" data-range="7" onclick="setAnalyticsRange('7',this)">7 Days</button>
+            <button type="button" class="filter-tab" data-range="30" onclick="setAnalyticsRange('30',this)">30 Days</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="secondary" onclick="exportAnalyticsCSV()">⬇️ Export CSV</button>
+          <span id="analyticsRangeNote" class="small" style="align-self:center">All available records</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 20px">
+        <div class="stat-card"><div class="stat-label">Filtered Views</div><div id="filteredViews" class="stat-value" style="color:#ff003c">0</div></div>
+        <div class="stat-card"><div class="stat-label">Filtered Visitors</div><div id="filteredVisitors" class="stat-value" style="color:#00e676">0</div></div>
+        <div class="stat-card"><div class="stat-label">Filtered Likes</div><div id="filteredLikes" class="stat-value" style="color:#ff5e82">0</div></div>
+        <div class="stat-card"><div class="stat-label">Filtered Comments</div><div id="filteredComments" class="stat-value" style="color:#229ed9">0</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px">
+        <div class="box" style="margin:0;padding:14px"><h3 style="font-size:13px;color:#ff5e82">🔥 Top 10 Trending Anime</h3><div id="topAnimeList" class="small" style="margin-top:10px">Data load ho raha hai...</div></div>
+        <div class="box" style="margin:0;padding:14px"><h3 style="font-size:13px;color:#ff5e82">❤️ Most Liked Anime</h3><div id="topLikedList" class="small" style="margin-top:10px">Data load ho raha hai...</div></div>
+        <div class="box" style="margin:0;padding:14px"><h3 style="font-size:13px;color:#ff5e82">⏰ Peak Activity Hours</h3><div id="peakHoursList" class="small" style="margin-top:10px">Timestamp data milne par show hoga.</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:10px">
     <h3 style="color:#ff5e82;font-size:14px;font-weight:800">📈 Anime Performance Report</h3>
     <button class="secondary" style="padding:6px 12px;font-size:11.5px" onclick="loadAnalytics()">🔄 Refresh Stats</button>
   </div>
@@ -812,74 +839,82 @@ function isMovieRecord(anime){
 }
 
 /* ANALYTICS */
+let analyticsRange="all";
+let analyticsCache=null;
+function analyticsGetTime(row){
+  const raw=analyticsPick(row,["created_at","viewed_at","visited_at","last_seen","updated_at","first_seen","timestamp"]);
+  const n=new Date(raw).getTime(); return Number.isFinite(n)?n:0;
+}
+function analyticsInRange(row){
+  if(analyticsRange==="all")return true;
+  const t=analyticsGetTime(row); if(!t)return false;
+  const now=new Date();
+  if(analyticsRange==="today")return new Date(t).toDateString()===now.toDateString();
+  const days=Number(analyticsRange)||0;
+  return t>=Date.now()-days*86400000;
+}
+function setAnalyticsRange(range,button){
+  analyticsRange=range;
+  document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle("active",b.dataset.range===range));
+  if(analyticsCache)renderAnalyticsDashboard(analyticsCache);
+  const labels={all:"All available records",today:"Today",7:"Last 7 days",30:"Last 30 days"};
+  const note=document.getElementById("analyticsRangeNote");if(note)note.textContent=labels[range]||labels.all;
+}
+function renderRankList(id,items,metric){
+  const node=document.getElementById(id);if(!node)return;
+  node.innerHTML=items.length?items.slice(0,10).map((x,i)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff12"><span style="color:#e8eaf2;min-width:0;overflow-wrap:anywhere">${i+1}. ${escapeHtml(x.title||"Untitled")}</span><b style="color:#ff5e82;white-space:nowrap">${x[metric]||0}</b></div>`).join(""):'<div class="small">Is period ke liye data available nahi hai.</div>';
+}
+function renderAnalyticsDashboard(data){
+  const {animes,views,likes,comments,visitors}=data;
+  const fv=views.filter(analyticsInRange),fl=likes.filter(analyticsInRange),fc=comments.filter(analyticsInRange),fvis=visitors.filter(analyticsInRange);
+  const set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v;};
+  set("filteredViews",fv.length);set("filteredVisitors",new Set(fvis.map(v=>String(v.visitor_id||v.id||"unknown"))).size);set("filteredLikes",fl.length);set("filteredComments",fc.length);
+  const map={};animes.forEach(a=>{const id=String(a.anime_id||a.id);map[id]={title:a.title||"Untitled",isMovie:isMovieRecord(a),views:0,likes:0,comments:0};});
+  fv.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].views++;});
+  fl.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].likes++;});
+  fc.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].comments++;});
+  const ranked=Object.values(map);
+  renderRankList("topAnimeList",ranked.slice().sort((a,b)=>b.views-a.views),"views");
+  renderRankList("topLikedList",ranked.slice().sort((a,b)=>b.likes-a.likes),"likes");
+  const hours=Array(24).fill(0);let hasTime=false;
+  [...fv,...fvis].forEach(r=>{const t=analyticsGetTime(r);if(t){hours[new Date(t).getHours()]++;hasTime=true;}});
+  const peak=document.getElementById("peakHoursList");
+  if(peak){const top=hours.map((count,h)=>({count,h})).filter(x=>x.count).sort((a,b)=>b.count-a.count).slice(0,5);peak.innerHTML=hasTime&&top.length?top.map(x=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ffffff12"><span>${String(x.h).padStart(2,"0")}:00 – ${String((x.h+1)%24).padStart(2,"0")}:00</span><b style="color:#00e676">${x.count} activity</b></div>`).join(""):'<div class="small">Timestamp records available nahi hain.</div>';}
+  const tbody=document.getElementById("analyticsTableBody");if(tbody){tbody.innerHTML="";ranked.sort((a,b)=>b.views-a.views).forEach(x=>{const tr=document.createElement("tr");tr.innerHTML=`<td style="font-weight:700;color:#fff">${escapeHtml(x.title)}</td><td style="color:#aaa">${x.isMovie?"🎬 Movie":"📺 Series"}</td><td style="color:#ff003c;font-weight:800">👁️ ${x.views}</td><td style="color:#ff5e82;font-weight:800">❤️ ${x.likes}</td><td style="color:#229ed9;font-weight:800">💬 ${x.comments}</td>`;tbody.appendChild(tr);});if(!ranked.length)tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Koi anime report available nahi hai.</td></tr>';}
+}
 async function loadAnalytics(){
   loadAnalyticsExtra();
   try{
     const [animeRes,viewsRes,likesRes,commentsRes,visitorsRes]=await Promise.all([
       supabaseClient.from("anime").select("anime_id,id,title,season,genre"),
-      supabaseClient.from("anime_views").select("anime_id"),
-      supabaseClient.from("anime_likes").select("anime_id"),
-      supabaseClient.from("anime_comments").select("anime_id"),
-      supabaseClient.from("site_visitors").select("visitor_id")
+      supabaseClient.from("anime_views").select("*"),
+      supabaseClient.from("anime_likes").select("*"),
+      supabaseClient.from("anime_comments").select("*"),
+      supabaseClient.from("site_visitors").select("*")
     ]);
-
-    const animes=animeRes.data||[];
-    const views=viewsRes.data||[];
-    const likes=likesRes.data||[];
-    const comments=commentsRes.data||[];
-    const visitors=visitorsRes.data||[];
-
+    for(const r of [animeRes,viewsRes,likesRes,commentsRes,visitorsRes])if(r.error)throw r.error;
+    const data={animes:animeRes.data||[],views:viewsRes.data||[],likes:likesRes.data||[],comments:commentsRes.data||[],visitors:visitorsRes.data||[]};
+    analyticsCache=data;
     const el=id=>document.getElementById(id);
-
-    el("statTotalVisitors").textContent=new Set(visitors.map(v=>v.visitor_id)).size;
-    el("statTotalViews").textContent=views.length;
-    el("statTotalLikes").textContent=likes.length;
-    el("statTotalComments").textContent=comments.length;
-    el("statTotalAnime").textContent=animes.length;
-
-    const viewMap={},likeMap={},commentMap={};
-
-    views.forEach(v=>{
-      const id=String(v.anime_id);
-      viewMap[id]=(viewMap[id]||0)+1;
-    });
-
-    likes.forEach(v=>{
-      const id=String(v.anime_id);
-      likeMap[id]=(likeMap[id]||0)+1;
-    });
-
-    comments.forEach(v=>{
-      const id=String(v.anime_id);
-      commentMap[id]=(commentMap[id]||0)+1;
-    });
-
-    const tbody=el("analyticsTableBody");
-    tbody.innerHTML="";
-
-    if(!animes.length){
-      tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Koi anime report available nahi hai.</td></tr>';
-      return;
-    }
-
-    animes.map(a=>{
-      const id=String(a.anime_id||a.id);
-      return{
-        title:a.title,
-        isMovie:isMovieRecord(a),
-        views:viewMap[id]||0,
-        likes:likeMap[id]||0,
-        comments:commentMap[id]||0
-      };
-    }).sort((a,b)=>b.views-a.views).forEach(item=>{
-      const tr=document.createElement("tr");
-      tr.innerHTML=`<td style="font-weight:700;color:#fff">${escapeHtml(item.title)}</td><td style="color:#aaa">${item.isMovie?"🎬 Movie":"📺 Series"}</td><td style="color:#ff003c;font-weight:800">👁️ ${item.views}</td><td style="color:#ff5e82;font-weight:800">❤️ ${item.likes}</td><td style="color:#229ed9;font-weight:800">💬 ${item.comments}</td>`;
-      tbody.appendChild(tr);
-    });
-
+    el("statTotalVisitors").textContent=new Set(data.visitors.map(v=>v.visitor_id)).size;
+    el("statTotalViews").textContent=data.views.length;
+    el("statTotalLikes").textContent=data.likes.length;
+    el("statTotalComments").textContent=data.comments.length;
+    el("statTotalAnime").textContent=data.animes.length;
+    renderAnalyticsDashboard(data);
   }catch(e){
     console.error("Analytics load error:",e);
+    const note=document.getElementById("analyticsExtraMsg");if(note)note.textContent="Analytics load error: "+(e.message||String(e));
   }
+}
+function exportAnalyticsCSV(){
+  if(!analyticsCache){alert("Pehle Analytics load karein.");return;}
+  const {animes,views,likes,comments}=analyticsCache;
+  const count=(rows,id)=>rows.filter(r=>String(r.anime_id)===String(id)&&analyticsInRange(r)).length;
+  const rows=[["Anime Title","Type","Views","Likes","Comments"]];
+  animes.forEach(a=>{const id=a.anime_id||a.id;rows.push([a.title||"",isMovieRecord(a)?"Movie":"Series",count(views,id),count(likes,id),count(comments,id)]);});
+  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="anistream-analytics-"+analyticsRange+".csv";a.click();URL.revokeObjectURL(url);
 }
 
 /* ANALYTICS EXTRA: profiles, visitors, views details */
