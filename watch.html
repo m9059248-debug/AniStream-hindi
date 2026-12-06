@@ -521,7 +521,14 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 <div id="currentStatus" class="current-status"></div>  
 <div id="linkButtons" class="link-buttons"></div>
 
-  </div>    <div class="section-box">  
+  </div>
+
+  <div class="section-box" id="zipPackagesSection" style="display:none">
+    <div class="section-title">📦 ZIP Episode Packages</div>
+    <div id="zipPackagesList" class="message">ZIP packages load ho rahe hain...</div>
+  </div>
+
+  <div class="section-box">
     <div class="section-title">📺 Select Episode</div>  <div id="episodeNav">  
   <div class="message">Episodes load ho rahe hain...</div>  
 </div>
@@ -1125,6 +1132,57 @@ async function loadRecommendations() {
   }  
 }  
   
+/* ---------- ZIP PACKAGE MODE (normal episodes remain unchanged) ---------- */
+async function loadZipPackages(){
+  const section=document.getElementById("zipPackagesSection");
+  const list=document.getElementById("zipPackagesList");
+  if(!animeId || !section || !list)return;
+  try{
+    const {data,error}=await supabaseClient.from("zip_packages")
+      .select("id,package_name,start_episode,end_episode,stream_url,download_url")
+      .eq("anime_id",animeId)
+      .order("start_episode",{ascending:true});
+    if(error)throw error;
+    if(!data?.length){section.style.display="none";return;}
+    section.style.display="block";
+    list.className="";
+    list.innerHTML="";
+    data.forEach(pkg=>{
+      const card=document.createElement("div");
+      card.style.cssText="background:#0e1017;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0";
+      const heading=document.createElement("div");
+      heading.style.cssText="font-size:12px;font-weight:800;color:#fff;margin-bottom:5px";
+      heading.textContent=pkg.package_name||"ZIP Episode Package";
+      const range=document.createElement("div");
+      range.style.cssText="font-size:11px;color:var(--muted);margin-bottom:10px";
+      range.textContent=`Episodes ${pkg.start_episode}–${pkg.end_episode}`;
+      card.append(heading,range);
+      const actions=document.createElement("div");
+      actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+      if(pkg.stream_url){
+        const stream=document.createElement("a");
+        stream.className="download-btn";
+        stream.style.background="var(--accent)";
+        stream.href=pkg.stream_url;stream.target="_blank";stream.rel="noopener noreferrer";
+        stream.textContent="▶ Stream ZIP";
+        actions.appendChild(stream);
+      }
+      if(pkg.download_url){
+        const download=document.createElement("a");
+        download.className="download-btn";
+        download.href=pkg.download_url;download.target="_blank";download.rel="noopener noreferrer";
+        download.textContent="⬇ Download ZIP";
+        actions.appendChild(download);
+      }
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+  }catch(error){
+    console.warn("ZIP packages unavailable:",error.message);
+    section.style.display="none";
+  }
+}
+
 /* ---------- EPISODE LOAD ---------- */  
   
 function setLanguageEpisodeSelectors(rows, current){
