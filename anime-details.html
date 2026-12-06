@@ -746,6 +746,7 @@ header{
 
   <div class="section">
     <h2>📺 Select Episode</h2>
+    <div id="zipPackagesDetails" style="display:none;margin-bottom:14px"></div>
     <div id="episodeContainer" class="episodes">
       <div class="loading">Episodes load ho rahe hain...</div>
     </div>
@@ -1310,8 +1311,41 @@ function renderAnime(anime) {
    LOAD EPISODES
 =================================== */
 
+async function loadZipPackagesDetails(targetAnimeId){
+  const wrap=document.getElementById("zipPackagesDetails");
+  if(!wrap)return;
+  try{
+    const {data,error}=await supabaseClient.from("zip_packages")
+      .select("package_name,start_episode,end_episode,stream_url,download_url")
+      .eq("anime_id",String(targetAnimeId))
+      .order("start_episode",{ascending:true});
+    if(error)throw error;
+    if(!data?.length){wrap.style.display="none";return;}
+    wrap.style.display="block";wrap.innerHTML="";
+    const heading=document.createElement("h3");
+    heading.textContent="📦 ZIP Episode Packages";
+    heading.style.cssText="font-size:13px;color:#ff527d;margin:0 0 9px";
+    wrap.appendChild(heading);
+    data.forEach(pkg=>{
+      const card=document.createElement("div");
+      card.style.cssText="background:#0d0f1a;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:11px;margin-bottom:8px";
+      const title=document.createElement("div");title.style.cssText="font-size:12px;font-weight:800;margin-bottom:4px";title.textContent=pkg.package_name||"ZIP Episode Package";
+      const range=document.createElement("div");range.style.cssText="font-size:10px;color:#8e94a9;margin-bottom:9px";range.textContent=`Episodes ${pkg.start_episode}–${pkg.end_episode}`;
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+      if(pkg.stream_url){const a=document.createElement("a");a.className="share-btn share-main";a.href=pkg.stream_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="▶ Stream ZIP";actions.appendChild(a);}
+      if(pkg.download_url){const a=document.createElement("a");a.className="share-btn copy-btn";a.href=pkg.download_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="⬇ Download ZIP";actions.appendChild(a);}
+      card.append(title,range,actions);wrap.appendChild(card);
+    });
+  }catch(error){console.warn("ZIP packages not available:",error.message);wrap.style.display="none";}
+}
+
+/* ===================================
+   LOAD EPISODES
+=================================== */
+
 async function loadEpisodes(targetAnimeId) {
 
+  loadZipPackagesDetails(targetAnimeId);
   episodeContainer.innerHTML =
     '<div class="loading">Loading episodes...</div>';
 
