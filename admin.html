@@ -415,6 +415,27 @@ header h1{font-size:15px}
     <button type="button" class="delete-btn" style="padding:9px 14px;font-size:12px" onclick="deleteAllEpisodes()">🗑️ Delete All Episodes</button>
   </div>
   <div id="episodesContainer"></div>
+
+  <div class="quality-box" style="margin-top:18px">
+    <div class="quality-title">📦 ZIP Package Mode — Add Package</div>
+    <p class="small">Normal 480p / 720p / 1080p episodes par iska koi asar nahi padega. ZIP player link aisa hona chahiye jo ZIP ke andar ki video files browse/play kar sake.</p>
+    <label class="small">Package Name</label>
+    <input id="zipPackageName" placeholder="e.g. Season 1 Complete Pack">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="small">Start Episode</label><input id="zipStartEpisode" type="number" min="1" placeholder="1"></div>
+      <div><label class="small">End Episode</label><input id="zipEndEpisode" type="number" min="1" placeholder="12"></div>
+    </div>
+    <label class="small">ZIP Stream Player Link</label>
+    <input id="zipStreamUrl" type="url" placeholder="https://... (ZIP-compatible player page)">
+    <label class="small">ZIP Download Link</label>
+    <input id="zipDownloadUrl" type="url" placeholder="https://... (ZIP file download)">
+    <button type="button" class="primary" style="width:100%;margin-top:8px" onclick="addZipPackage()">➕ Add ZIP Package</button>
+    <div id="zipPackageMessage"></div>
+  </div>
+  <div style="margin-top:16px">
+    <h2 style="font-size:14px">📦 Saved ZIP Packages</h2>
+    <div id="zipPackagesAdminList"><div class="empty">ZIP packages load honge...</div></div>
+  </div>
 </div>
 
 <div id="scheduleForm" class="box" style="display:none">
@@ -1683,11 +1704,67 @@ function bulkHasInput(){
   return paste||rows;
 }
 
+async function addZipPackage(){
+  if(!selectedAnime){alert("Pehle anime select karo.");return;}
+  const name=document.getElementById("zipPackageName").value.trim();
+  const start=Number(document.getElementById("zipStartEpisode").value);
+  const end=Number(document.getElementById("zipEndEpisode").value);
+  const stream=document.getElementById("zipStreamUrl").value.trim();
+  const download=document.getElementById("zipDownloadUrl").value.trim();
+  const message=document.getElementById("zipPackageMessage");
+  if(!name){setMessage(message,"error","Package name enter karo.");return;}
+  if(!Number.isInteger(start)||start<1||!Number.isInteger(end)||end<start){setMessage(message,"error","Episode range sahi enter karo.");return;}
+  if(!isWebUrl(stream)||!isWebUrl(download)){setMessage(message,"error","Links http:// ya https:// se shuru hone chahiye.");return;}
+  if(!stream&&!download){setMessage(message,"error","Stream ya Download link mein se kam se kam ek add karo.");return;}
+  const userId=await getCurrentUserId();
+  if(!userId){setMessage(message,"error","Admin session verify nahi hua. Dobara login karo.");return;}
+  setMessage(message,"info","ZIP package save ho raha hai...");
+  const {error}=await supabaseClient.from("zip_packages").insert([{
+    anime_id:String(selectedAnime.id),anime_title:selectedAnime.title,
+    package_name:name,start_episode:start,end_episode:end,
+    stream_url:stream,download_url:download,created_by:userId
+  }]);
+  if(error){setMessage(message,"error","Save failed: "+error.message);return;}
+  ["zipPackageName","zipStartEpisode","zipEndEpisode","zipStreamUrl","zipDownloadUrl"].forEach(id=>document.getElementById(id).value="");
+  setMessage(message,"success","ZIP package successfully add ho gaya!");
+  loadZipPackagesAdmin();
+}
+
+async function loadZipPackagesAdmin(){
+  const container=document.getElementById("zipPackagesAdminList");
+  if(!container||!selectedAnime)return;
+  container.innerHTML='<div class="empty">ZIP packages load ho rahe hain...</div>';
+  const {data,error}=await supabaseClient.from("zip_packages").select("*").eq("anime_id",String(selectedAnime.id)).order("start_episode",{ascending:true});
+  if(error){container.innerHTML='<div class="empty">ZIP table unavailable: '+escapeHtml(error.message)+'</div>';return;}
+  if(!data?.length){container.innerHTML='<div class="empty">Abhi koi ZIP package add nahi hua.</div>';return;}
+  container.innerHTML="";
+  data.forEach(pkg=>{
+    const card=document.createElement("div");card.className="episode-item";
+    const title=document.createElement("b");title.textContent=pkg.package_name||"ZIP Package";
+    const range=document.createElement("p");range.className="small";range.style.marginTop="5px";range.textContent=`Episodes ${pkg.start_episode}–${pkg.end_episode}`;
+    card.append(title,range);
+    [["Stream",pkg.stream_url],["Download",pkg.download_url]].forEach(([label,url])=>{
+      if(!url)return;
+      const p=document.createElement("p");p.className="link-text";p.style.marginTop="6px";p.textContent=label+": "+url;card.appendChild(p);
+    });
+    const del=document.createElement("button");del.type="button";del.className="delete-btn";del.style.marginTop="10px";del.textContent="🗑️ Delete ZIP Package";
+    del.addEventListener("click",()=>deleteZipPackage(pkg.id));card.appendChild(del);container.appendChild(card);
+  });
+}
+
+async function deleteZipPackage(id){
+  if(!confirm("Is ZIP package ko delete karna hai?"))return;
+  const {error}=await supabaseClient.from("zip_packages").delete().eq("id",id);
+  if(error){alert("Delete failed: "+error.message);return;}
+  loadZipPackagesAdmin();
+}
+
 async function displayEpisodes(){
   if(!selectedAnime)return;
 
   const container=document.getElementById("episodesContainer");
   container.innerHTML='<div class="empty">Loading links...</div>';
+  loadZipPackagesAdmin();
 
   const [epRes,linkRes]=await Promise.all([
     supabaseClient.from("episodes").select("*").eq("anime_id",selectedAnime.id).order("episode_number",{ascending:true}),
@@ -1715,7 +1792,7 @@ async function displayEpisodes(){
   }
 
   if(!data.length){
-    container.innerHTML='<div class="empty">Abhi koi link add nahi hua.</div>';
+    container.innerHTML='<div class="empty">Abhi koi individual episode link add nahi hua.</div>';
     return;
   }
 
