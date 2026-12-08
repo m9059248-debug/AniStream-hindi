@@ -189,6 +189,7 @@ header h1{font-size:15px}
     <button type="button" class="main-tab-btn" id="tabBtnAnalytics" onclick="switchSlot('analytics')">📊 Analytics</button>
     <button type="button" class="main-tab-btn" id="tabBtnComments" onclick="switchSlot('comments')">💬 Comments</button>
     <button type="button" class="main-tab-btn" id="tabBtnPopup" onclick="switchSlot('popup')">📢 Popup</button>
+    <button type="button" class="main-tab-btn" id="tabBtnFanDub" onclick="switchSlot('fanDub')">🎙️ Fan Dub</button>
   </div>    <div id="slotAnime">  <div class="box">
   <h2>🔎 Search Anime (Ultra Auto-Fill)</h2>
   <p class="small" style="margin-bottom:8px">AniList aur MyAnimeList se anime details fetch honge.</p>
@@ -453,7 +454,66 @@ header h1{font-size:15px}
   <div id="scheduleContainer"></div>
 </div>
 
-  </div>    <!-- ANALYTICS -->    <div id="slotAnalytics" style="display:none">
+
+
+  </div>
+
+<div id="slotFanDub" style="display:none">
+  <div class="box">
+    <h2>🎙️ Fan Dub — Add / Edit Anime</h2>
+    <p class="small">Yeh library normal Anime Manager se alag rahegi. Sirf yahan add kiye gaye Fan Dub titles Fan Dub page par dikhenge.</p>
+    <input id="fdEditId" type="hidden">
+    <label class="small">Anime Title *</label>
+    <input id="fdTitle" placeholder="e.g. Naruto Hindi Fan Dub">
+    <label class="small">URL Slug *</label>
+    <input id="fdSlug" placeholder="e.g. naruto-hindi-fan-dub">
+    <label class="small">Poster Thumbnail URL *</label>
+    <input id="fdThumbnail" type="url" placeholder="https://...">
+    <label class="small">Wide Banner URL (optional)</label>
+    <input id="fdBanner" type="url" placeholder="https://...">
+    <label class="small">Description</label>
+    <textarea id="fdDescription" placeholder="Fan dub details..."></textarea>
+    <label class="toggle-row"><input id="fdPublished" type="checkbox" checked> Publish this Fan Dub anime on website</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" type="button" onclick="saveFanDubAnime()">💾 Save Fan Dub Anime</button>
+      <button class="secondary" type="button" onclick="clearFanDubForm()">Clear Form</button>
+    </div>
+    <div id="fdAnimeMessage"></div>
+  </div>
+
+  <div class="box">
+    <h2>📺 Fan Dub Library</h2>
+    <div id="fdAnimeList"><div class="empty">Fan Dub list load ho rahi hai...</div></div>
+  </div>
+
+  <div class="box" id="fdEpisodeBox" style="display:none">
+    <h2 id="fdEpisodeHeading">➕ Add Fan Dub Episode</h2>
+    <p class="small" id="fdSelectedTitle"></p>
+    <input id="fdEpisodeNumber" type="number" min="1" placeholder="Episode Number">
+    <input id="fdEpisodeTitle" placeholder="Episode Title (optional)">
+    <label class="small">Stream / Player URL *</label>
+    <input id="fdStreamUrl" type="url" placeholder="https://...">
+    <label class="small">Download URL (optional)</label>
+    <input id="fdDownloadUrl" type="url" placeholder="https://...">
+    <button class="primary" type="button" onclick="saveFanDubEpisode()">➕ Save Episode</button>
+    <button class="secondary" type="button" onclick="clearFanDubEpisodeForm()">Clear</button>
+    <div id="fdEpisodeMessage"></div>
+    <div id="fdEpisodeList"><div class="empty">Episodes load honge...</div></div>
+  </div>
+
+  <div class="box">
+    <h2>🔓 Fan Dub Smartlink Settings</h2>
+    <p class="small">Smartlink click ke baad local browser mein 2-hour access diya jayega. Adsterra Smartlink click/completion ka verified callback nahi deta, isliye yeh ad-completion verification nahi hai.</p>
+    <label class="small">Adsterra Smartlink URL</label>
+    <input id="fdSmartlink" type="url" value="https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb">
+    <label class="small">Unlock duration (hours)</label>
+    <input id="fdUnlockHours" type="number" min="1" max="24" value="2">
+    <button class="primary" type="button" onclick="saveFanDubSettings()">💾 Save Smartlink Settings</button>
+    <div id="fdSettingsMessage"></div>
+  </div>
+</div>
+
+  <!-- ANALYTICS -->    <div id="slotAnalytics" style="display:none">
     <div class="box">
       <h2>📊 Website & Anime Analytics</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px">
@@ -618,7 +678,8 @@ function switchSlot(slotName){
     anime:document.getElementById("slotAnime"),
     analytics:document.getElementById("slotAnalytics"),
     comments:document.getElementById("slotComments"),
-    popup:document.getElementById("slotPopup")
+    popup:document.getElementById("slotPopup"),
+    fanDub:document.getElementById("slotFanDub")
   };
 
   Object.keys(slots).forEach(key=>{
@@ -629,10 +690,155 @@ function switchSlot(slotName){
   document.getElementById("tabBtnAnalytics").classList.toggle("active",slotName==="analytics");
   document.getElementById("tabBtnComments").classList.toggle("active",slotName==="comments");
   document.getElementById("tabBtnPopup").classList.toggle("active",slotName==="popup");
+  document.getElementById("tabBtnFanDub").classList.toggle("active",slotName==="fanDub");
 
   if(slotName==="analytics")loadAnalytics();
   if(slotName==="comments")loadAdminComments();
   if(slotName==="popup")loadPopupSettings();
+  if(slotName==="fanDub"){loadFanDubAdmin();loadFanDubSettings();}
+}
+
+
+/* ================= FAN DUB MANAGER (SEPARATE TABLES) ================= */
+let selectedFanDubAnime = null;
+
+function fdMessage(id,type,msg){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.className=msg ? "message "+type : "";
+  el.textContent=msg||"";
+}
+function fdSafeUrl(v){
+  try{const u=new URL(String(v||"").trim());return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}
+}
+function clearFanDubForm(){
+  ["fdEditId","fdTitle","fdSlug","fdThumbnail","fdBanner","fdDescription"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("fdPublished").checked=true;
+  fdMessage("fdAnimeMessage","","");
+}
+function clearFanDubEpisodeForm(){
+  ["fdEpisodeNumber","fdEpisodeTitle","fdStreamUrl","fdDownloadUrl"].forEach(id=>document.getElementById(id).value="");
+  fdMessage("fdEpisodeMessage","","");
+}
+async function loadFanDubAdmin(){
+  const box=document.getElementById("fdAnimeList");
+  if(!box)return;
+  box.innerHTML='<div class="empty">Fan Dub load ho raha hai...</div>';
+  const {data,error}=await supabaseClient.from("fan_dub_anime").select("*").order("created_at",{ascending:false});
+  if(error){box.textContent="Fan Dub table error: "+error.message+" — pehle diye gaye SQL ko Supabase mein run karein.";return;}
+  if(!data?.length){box.innerHTML='<div class="empty">Abhi Fan Dub anime add nahi hua.</div>';return;}
+  box.innerHTML="";
+  data.forEach(a=>{
+    const row=document.createElement("div");row.className="anime-item";
+    const img=document.createElement("img");img.className="anime-thumb";img.src=a.thumbnail_url||"";img.alt=a.title||"";
+    const info=document.createElement("div");info.className="anime-info";
+    const h=document.createElement("h3");h.textContent=a.title;
+    const meta=document.createElement("p");meta.className="small";meta.textContent=(a.is_published?"Published":"Draft")+" • "+a.slug;
+    info.append(h,meta);
+    const actions=document.createElement("div");actions.className="library-actions";
+    const edit=document.createElement("button");edit.className="edit-btn";edit.textContent="Edit";edit.onclick=()=>editFanDubAnime(a);
+    const eps=document.createElement("button");eps.className="secondary";eps.textContent="Episodes";eps.onclick=()=>selectFanDubAnime(a);
+    const del=document.createElement("button");del.className="delete-btn";del.textContent="Delete";del.onclick=()=>deleteFanDubAnime(a.id);
+    actions.append(edit,eps,del);row.append(img,info,actions);box.append(row);
+  });
+}
+function editFanDubAnime(a){
+  document.getElementById("fdEditId").value=a.id;
+  document.getElementById("fdTitle").value=a.title||"";
+  document.getElementById("fdSlug").value=a.slug||"";
+  document.getElementById("fdThumbnail").value=a.thumbnail_url||"";
+  document.getElementById("fdBanner").value=a.banner_url||"";
+  document.getElementById("fdDescription").value=a.description||"";
+  document.getElementById("fdPublished").checked=!!a.is_published;
+  document.getElementById("fdAnimeMessage").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveFanDubAnime(){
+  const id=document.getElementById("fdEditId").value;
+  const title=document.getElementById("fdTitle").value.trim();
+  const slug=document.getElementById("fdSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"");
+  const thumbnail_url=fdSafeUrl(document.getElementById("fdThumbnail").value);
+  const bannerRaw=document.getElementById("fdBanner").value.trim();
+  const banner_url=bannerRaw?fdSafeUrl(bannerRaw):null;
+  const description=document.getElementById("fdDescription").value.trim();
+  const is_published=document.getElementById("fdPublished").checked;
+  if(!title||!slug||!thumbnail_url|| (bannerRaw&&!banner_url)){fdMessage("fdAnimeMessage","error","Title, valid slug aur valid thumbnail URL zaroori hain.");return;}
+  const payload={title,slug,thumbnail_url,banner_url,description,is_published};
+  const {error}=id?await supabaseClient.from("fan_dub_anime").update(payload).eq("id",id):await supabaseClient.from("fan_dub_anime").insert(payload);
+  if(error){fdMessage("fdAnimeMessage","error","Save failed: "+error.message);return;}
+  fdMessage("fdAnimeMessage","success","Fan Dub anime save ho gaya.");
+  clearFanDubForm();await loadFanDubAdmin();
+}
+async function deleteFanDubAnime(id){
+  if(!confirm("Is Fan Dub anime aur iske episodes ko delete karna hai?"))return;
+  const {error}=await supabaseClient.from("fan_dub_anime").delete().eq("id",id);
+  if(error){alert("Delete failed: "+error.message);return;}
+  if(selectedFanDubAnime?.id===id){selectedFanDubAnime=null;document.getElementById("fdEpisodeBox").style.display="none";}
+  await loadFanDubAdmin();
+}
+async function selectFanDubAnime(a){
+  selectedFanDubAnime=a;
+  document.getElementById("fdEpisodeBox").style.display="block";
+  document.getElementById("fdSelectedTitle").textContent="Selected: "+a.title;
+  document.getElementById("fdEpisodeBox").scrollIntoView({behavior:"smooth",block:"start"});
+  clearFanDubEpisodeForm();await loadFanDubEpisodes();
+}
+async function loadFanDubEpisodes(){
+  if(!selectedFanDubAnime)return;
+  const box=document.getElementById("fdEpisodeList");
+  box.innerHTML='<div class="empty">Episodes load ho rahe hain...</div>';
+  const {data,error}=await supabaseClient.from("fan_dub_episodes").select("*").eq("anime_id",selectedFanDubAnime.id).order("episode_number",{ascending:true});
+  if(error){box.textContent="Episode error: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="empty">Abhi episodes add nahi hue.</div>';return;}
+  box.innerHTML="";
+  data.forEach(ep=>{
+    const card=document.createElement("div");card.className="episode-item";
+    const title=document.createElement("b");title.textContent="Episode "+ep.episode_number+" — "+(ep.episode_title||"");
+    const url=document.createElement("p");url.className="small";url.textContent=ep.stream_url;
+    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    const edit=document.createElement("button");edit.className="edit-btn";edit.textContent="Edit";edit.onclick=()=>{
+      document.getElementById("fdEpisodeNumber").value=ep.episode_number;
+      document.getElementById("fdEpisodeTitle").value=ep.episode_title||"";
+      document.getElementById("fdStreamUrl").value=ep.stream_url||"";
+      document.getElementById("fdDownloadUrl").value=ep.download_url||"";
+      document.getElementById("fdEpisodeHeading").textContent="✏️ Edit Fan Dub Episode";
+    };
+    const del=document.createElement("button");del.className="delete-btn";del.textContent="Delete";del.onclick=async()=>{
+      if(!confirm("Episode delete karna hai?"))return;
+      const {error}=await supabaseClient.from("fan_dub_episodes").delete().eq("id",ep.id);
+      if(error){alert(error.message);return;}await loadFanDubEpisodes();
+    };
+    actions.append(edit,del);card.append(title,url,actions);box.append(card);
+  });
+}
+async function saveFanDubEpisode(){
+  if(!selectedFanDubAnime){fdMessage("fdEpisodeMessage","error","Pehle Fan Dub anime select karo.");return;}
+  const number=Number(document.getElementById("fdEpisodeNumber").value);
+  const title=document.getElementById("fdEpisodeTitle").value.trim();
+  const stream_url=fdSafeUrl(document.getElementById("fdStreamUrl").value);
+  const downloadRaw=document.getElementById("fdDownloadUrl").value.trim();
+  const download_url=downloadRaw?fdSafeUrl(downloadRaw):null;
+  if(!Number.isInteger(number)||number<1||!stream_url||(downloadRaw&&!download_url)){fdMessage("fdEpisodeMessage","error","Valid episode number aur stream URL zaroori hain.");return;}
+  const payload={anime_id:selectedFanDubAnime.id,episode_number:number,episode_title:title||("Episode "+number),stream_url,download_url};
+  const {data:existing}=await supabaseClient.from("fan_dub_episodes").select("id").eq("anime_id",selectedFanDubAnime.id).eq("episode_number",number).maybeSingle();
+  const result=existing?await supabaseClient.from("fan_dub_episodes").update(payload).eq("id",existing.id):await supabaseClient.from("fan_dub_episodes").insert(payload);
+  if(result.error){fdMessage("fdEpisodeMessage","error","Episode save failed: "+result.error.message);return;}
+  fdMessage("fdEpisodeMessage","success","Episode save ho gaya.");clearFanDubEpisodeForm();document.getElementById("fdEpisodeHeading").textContent="➕ Add Fan Dub Episode";await loadFanDubEpisodes();
+}
+async function loadFanDubSettings(){
+  const {data,error}=await supabaseClient.from("fan_dub_settings").select("*").eq("id",1).maybeSingle();
+  if(error){fdMessage("fdSettingsMessage","error","Settings table unavailable: "+error.message);return;}
+  if(data){
+    document.getElementById("fdSmartlink").value=data.smartlink_url||"";
+    document.getElementById("fdUnlockHours").value=data.unlock_hours||2;
+  }
+}
+async function saveFanDubSettings(){
+  const smartlink_url=fdSafeUrl(document.getElementById("fdSmartlink").value);
+  const unlock_hours=Number(document.getElementById("fdUnlockHours").value);
+  if(!smartlink_url||!Number.isInteger(unlock_hours)||unlock_hours<1||unlock_hours>24){fdMessage("fdSettingsMessage","error","Valid Smartlink URL aur 1–24 hours enter karein.");return;}
+  const {error}=await supabaseClient.from("fan_dub_settings").upsert({id:1,smartlink_url,unlock_hours});
+  if(error){fdMessage("fdSettingsMessage","error","Settings save nahi hui: "+error.message);return;}
+  fdMessage("fdSettingsMessage","success","Fan Dub settings save ho gayi.");
 }
 
 /* Wide thumbnail ka live preview */
