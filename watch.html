@@ -273,30 +273,22 @@ iframe {
   background: #00c77d;  
 }  
   
-#episodeNav .episode-nav {  
-  display: grid;  
-  grid-template-columns: repeat(auto-fill,minmax(46px,1fr));  
-  gap: 5px;  
-}  
-  
-#episodeNav .episode-nav a {  
-  background: #141622;  
-  border: 1px solid var(--line);  
-  border-radius: 6px;  
-  padding: 7px 2px;  
-  color: #d1d5db;  
-  text-align: center;  
-  font-size: 11px;  
-  font-weight: 800;  
-  transition: all .15s ease;  
-}  
-  
-#episodeNav .episode-nav a.active,  
-#episodeNav .episode-nav a:hover {  
-  background: var(--accent);  
-  border-color: var(--accent);  
-  color: #fff;  
-}  
+#episodeNav .episode-nav{display:flex;flex-direction:column;gap:8px}
+#episodeNav .episode-card{display:flex;align-items:center;gap:11px;min-height:76px;padding:8px;background:#0b0d14;border:1px solid var(--line);border-radius:8px;transition:border-color .15s,background .15s}
+#episodeNav .episode-card:hover{border-color:rgba(255,42,109,.55);background:#111522}
+#episodeNav .episode-card.active{border-color:var(--accent);background:rgba(255,42,109,.09)}
+#episodeNav .episode-thumb{width:112px;height:63px;flex:0 0 112px;object-fit:cover;border-radius:5px;background:#1a1d29}
+#episodeNav .episode-thumb-fallback{display:flex;align-items:center;justify-content:center;color:#ff5a89;font-size:20px}
+#episodeNav .episode-card-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+#episodeNav .episode-card-title{font-size:12px;font-weight:800;color:#f5f6fa;line-height:1.35}
+#episodeNav .episode-card-meta{font-size:10px;color:var(--muted);line-height:1.4}
+#episodeNav .episode-card-play{font-size:10px;color:var(--accent);font-weight:800}
+#episodeNav .episode-pagination{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+#episodeNav .episode-pagination button{border:1px solid var(--line);background:#141622;color:#ddd;border-radius:6px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer}
+#episodeNav .episode-pagination button:disabled{opacity:.35;cursor:not-allowed}
+#episodeNav .episode-pagination button.current{background:var(--accent);border-color:var(--accent);color:white}
+#episodeNav .episode-page-label{font-size:10px;color:var(--muted);padding:0 4px}
+@media(max-width:480px){#episodeNav .episode-thumb{width:100px;height:57px;flex-basis:100px}#episodeNav .episode-card{min-height:70px;padding:7px;gap:9px}#episodeNav .episode-card-title{font-size:11px}}  
   
 .message {  
   text-align: center;  
@@ -451,10 +443,6 @@ iframe {
 }  
   
 @media(max-width:480px) {  
-  #episodeNav .episode-nav {  
-    grid-template-columns: repeat(6,1fr);  
-  }  
-  
   .link-buttons {  
     display: grid;  
     grid-template-columns: 1fr;  
@@ -469,17 +457,6 @@ iframe {
     height: 154px;  
   }  
 }  
-/* PLAYER LANGUAGE SWITCHER */
-.player-stage{position:relative}
-.player-lang{position:absolute;top:10px;right:10px;z-index:20;display:none}
-.player-lang.show{display:block}
-.player-lang-btn{background:rgba(8,9,13,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;backdrop-filter:blur(8px)}
-.player-lang-btn:hover{background:var(--accent);border-color:var(--accent)}
-.player-lang-menu{position:absolute;top:36px;right:0;min-width:150px;background:rgba(16,18,26,.97);border:1px solid var(--line);border-radius:10px;padding:5px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.player-lang.open .player-lang-menu{display:block}
-.player-lang-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:transparent;color:#d1d5db;border:0;border-radius:6px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;text-align:left}
-.player-lang-item:hover{background:rgba(255,255,255,.08);color:#fff}
-.player-lang-item.active{background:var(--accent);color:#fff}
 /* NO LONG-PRESS DOWNLOAD ON VIDEO */  
 video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}  
 </style>  </head>  <body>  <header>  
@@ -501,14 +478,8 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   </div>
 
   <div class="video-box">  
-    <div class="player-stage">
-      <div id="videoContainer" class="video-wrapper">  
-        <div class="message">Video load ho raha hai...</div>  
-      </div>
-      <div id="playerLang" class="player-lang">
-        <button id="playerLangBtn" class="player-lang-btn" type="button" aria-haspopup="true" aria-expanded="false">🌐 <span id="playerLangLabel">Language</span> ▾</button>
-        <div id="playerLangMenu" class="player-lang-menu" role="menu"></div>
-      </div>
+    <div id="videoContainer" class="video-wrapper">  
+      <div class="message">Video load ho raha hai...</div>  
     </div>  <div class="info-bar">  
   <h1 id="episodeTitle">Loading...</h1>  
 
@@ -1202,43 +1173,6 @@ async function loadZipPackages(){
 
 /* ---------- EPISODE LOAD ---------- */  
   
-function goToLanguage(rows, language, current){
-  // Same season + same episode number in the new language; otherwise nearest fallback.
-  const target =
-    rows.find(r=>r.language===language&&Number(r.season_number)===Number(current.season_number)&&Number(r.episode_number)===Number(current.episode_number)) ||
-    rows.find(r=>r.language===language&&Number(r.episode_number)===Number(current.episode_number)) ||
-    rows.find(r=>r.language===language&&Number(r.season_number)===Number(current.season_number)) ||
-    rows.find(r=>r.language===language);
-  if(!target||language===current.language)return;
-  location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(target.language)}&season=${target.season_number}&episode=${target.episode_number}`;
-}
-
-function buildPlayerLanguageMenu(rows, current){
-  const box=document.getElementById("playerLang");
-  const btn=document.getElementById("playerLangBtn");
-  const menu=document.getElementById("playerLangMenu");
-  const label=document.getElementById("playerLangLabel");
-  const languages=[...new Set(rows.map(r=>r.language))];
-  if(languages.length<2){box.classList.remove("show");return;}
-  const icon=l=>{const x=String(l).toLowerCase();return x.includes("hindi")?"🇮🇳":x.includes("jap")?"🇯🇵":x.includes("eng")?"🇬🇧":"🌐";};
-  label.textContent=current.language;
-  menu.innerHTML="";
-  languages.forEach(l=>{
-    const item=document.createElement("button");
-    item.type="button";
-    item.className="player-lang-item"+(l===current.language?" active":"");
-    item.setAttribute("role","menuitem");
-    item.innerHTML="<span>"+icon(l)+" "+escapeHtml(l)+"</span>"+(l===current.language?"<span>✓</span>":"");
-    item.onclick=()=>goToLanguage(rows,l,current);
-    menu.appendChild(item);
-  });
-  const setOpen=open=>{box.classList.toggle("open",open);btn.setAttribute("aria-expanded",open?"true":"false");};
-  btn.onclick=e=>{e.stopPropagation();setOpen(!box.classList.contains("open"));};
-  document.addEventListener("click",e=>{if(!box.contains(e.target))setOpen(false);});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")setOpen(false);});
-  box.classList.add("show");
-}
-
 function setLanguageEpisodeSelectors(rows, current){
   const wrap=document.getElementById("languageEpisodeControls");
   const langSelect=document.getElementById("watchLanguageSelect");
@@ -1248,8 +1182,10 @@ function setLanguageEpisodeSelectors(rows, current){
   langSelect.innerHTML=languages.map(l=>`<option value="${escapeHtml(l)}" ${l===language?"selected":""}>${escapeHtml(l)}</option>`).join("");
   const seasons=[...new Set(rows.filter(r=>r.language===language).map(r=>Number(r.season_number)))].sort((a,b)=>a-b);
   seasonSelect.innerHTML=seasons.map(n=>`<option value="${n}" ${n===Number(current.season_number)?"selected":""}>Season ${n}</option>`).join("");
-  langSelect.onchange=()=>goToLanguage(rows,langSelect.value,current);
-  buildPlayerLanguageMenu(rows,current);
+  langSelect.onchange=()=>{
+    const first=rows.find(r=>r.language===langSelect.value);
+    if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(first.language)}&season=${first.season_number}&episode=${first.episode_number}`;
+  };
   seasonSelect.onchange=()=>{
     const first=rows.find(r=>r.language===language&&Number(r.season_number)===Number(seasonSelect.value));
     if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(language)}&season=${first.season_number}&episode=${first.episode_number}`;
@@ -1258,6 +1194,43 @@ function setLanguageEpisodeSelectors(rows, current){
   // Third-party iframe players must support subtitles themselves.
   document.getElementById("watchSubtitleControl").innerHTML="";
   wrap.style.display="block";
+}
+
+function renderEpisodeCards(rows,current,makeUrl,subLabel=""){
+  episodeNav.innerHTML="";
+  if(!rows?.length){episodeNav.innerHTML='<div class="message">Episodes available nahi hain.</div>';return;}
+  const perPage=12;
+  const totalPages=Math.ceil(rows.length/perPage);
+  let page=Math.max(1,Math.min(totalPages,Math.floor((rows.findIndex(r=>String(r.episode_number)===String(current?.episode_number))+0)/perPage)+1));
+  const draw=()=>{
+    const start=(page-1)*perPage;
+    const visible=rows.slice(start,start+perPage);
+    const list=document.createElement("div");list.className="episode-nav";
+    visible.forEach(ep=>{
+      const a=document.createElement("a");a.className="episode-card";a.href=makeUrl(ep);
+      const thumb=ep.thumbnail_url||ep.episode_thumbnail||ep.thumbnail||ep.image_url||ep.poster_url||"";
+      if(thumb){const img=document.createElement("img");img.className="episode-thumb";img.loading="lazy";img.src=thumb;img.alt="";img.onerror=()=>{img.replaceWith(makeThumbFallback());};a.appendChild(img);}
+      else a.appendChild(makeThumbFallback());
+      const info=document.createElement("span");info.className="episode-card-info";
+      const title=document.createElement("span");title.className="episode-card-title";title.textContent=ep.episode_title||`Episode ${ep.episode_number}`;
+      const meta=document.createElement("span");meta.className="episode-card-meta";meta.textContent=`Episode ${ep.episode_number}${subLabel?" • "+subLabel:""}`;
+      const play=document.createElement("span");play.className="episode-card-play";play.textContent=Number(ep.episode_number)===Number(current?.episode_number)?"▶ NOW PLAYING":"▶ PLAY EPISODE";
+      info.append(title,meta,play);a.appendChild(info);
+      if(Number(ep.episode_number)===Number(current?.episode_number))a.classList.add("active");
+      list.appendChild(a);
+    });
+    episodeNav.innerHTML="";episodeNav.appendChild(list);
+    if(totalPages>1){
+      const pager=document.createElement("div");pager.className="episode-pagination";
+      const prev=document.createElement("button");prev.textContent="‹ Prev";prev.disabled=page===1;prev.onclick=()=>{page--;draw();};pager.appendChild(prev);
+      for(let n=1;n<=totalPages;n++){const b=document.createElement("button");b.textContent=n;if(n===page)b.classList.add("current");b.onclick=()=>{page=n;draw();};pager.appendChild(b);}
+      const label=document.createElement("span");label.className="episode-page-label";label.textContent=`Page ${page} / ${totalPages}`;pager.appendChild(label);
+      const next=document.createElement("button");next.textContent="Next ›";next.disabled=page===totalPages;next.onclick=()=>{page++;draw();};pager.appendChild(next);
+      episodeNav.appendChild(pager);
+    }
+  };
+  function makeThumbFallback(){const el=document.createElement("span");el.className="episode-thumb episode-thumb-fallback";el.textContent="▶";return el;}
+  draw();
 }
 
 async function loadLanguageEpisode(){
@@ -1280,11 +1253,8 @@ async function loadLanguageEpisode(){
   loadVideo(converted||fallbackVideoUrl);
   await recordWatchHistory({anime_id:current.anime_id,anime_title:current.anime_title,episode_number:current.episode_number,episode_title:current.episode_title});
   recordAnimeView();
-  const same=all.filter(r=>r.language===current.language&&Number(r.season_number)===Number(current.season_number)).sort((a,b)=>a.episode_number-b.episode_number);
-  episodeNav.innerHTML="";
-  const nav=document.createElement("div");nav.className="episode-nav";
-  same.forEach(ep=>{const a=document.createElement("a");a.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`;a.textContent=ep.episode_number;a.title=ep.episode_title||`Episode ${ep.episode_number}`;if(Number(ep.episode_number)===Number(current.episode_number))a.classList.add("active");nav.appendChild(a);});
-  episodeNav.appendChild(nav);
+  const same=all.filter(r=>r.language===current.language&&Number(r.season_number)===Number(current.season_number)).sort((a,b)=>Number(a.episode_number)-Number(b.episode_number));
+  renderEpisodeCards(same, current, ep=>`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`, `${current.language} • Season ${current.season_number}`);
   return current;
 }
 
@@ -1339,6 +1309,15 @@ async function loadEpisode() {
   
   fallbackVideoUrl = data.video_url || "";  
   
+  // Load the complete episode list for the compact, paginated watch-page navigator.
+  const {data:allEpisodes,error:allEpisodesError}=await supabaseClient
+    .from("episodes").select("*").eq("anime_id",animeId).order("episode_number",{ascending:true});
+  if(!allEpisodesError && allEpisodes?.length){
+    renderEpisodeCards(allEpisodes,data,ep=>`watch.html?id=${encodeURIComponent(animeId)}&episode=${encodeURIComponent(ep.episode_number)}`);
+  }else{
+    episodeNav.innerHTML='<div class="message">Episode list load nahi ho saki.</div>';
+  }
+
   // Save history after a valid episode is loaded.  
   await recordWatchHistory(data);  
   
