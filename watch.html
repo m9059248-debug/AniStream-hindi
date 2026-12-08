@@ -469,6 +469,17 @@ iframe {
     height: 154px;  
   }  
 }  
+/* PLAYER LANGUAGE SWITCHER */
+.player-stage{position:relative}
+.player-lang{position:absolute;top:10px;right:10px;z-index:20;display:none}
+.player-lang.show{display:block}
+.player-lang-btn{background:rgba(8,9,13,.78);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;backdrop-filter:blur(8px)}
+.player-lang-btn:hover{background:var(--accent);border-color:var(--accent)}
+.player-lang-menu{position:absolute;top:36px;right:0;min-width:150px;background:rgba(16,18,26,.97);border:1px solid var(--line);border-radius:10px;padding:5px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.player-lang.open .player-lang-menu{display:block}
+.player-lang-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:transparent;color:#d1d5db;border:0;border-radius:6px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;text-align:left}
+.player-lang-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.player-lang-item.active{background:var(--accent);color:#fff}
 /* NO LONG-PRESS DOWNLOAD ON VIDEO */  
 video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}  
 </style>  </head>  <body>  <header>  
@@ -490,8 +501,14 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   </div>
 
   <div class="video-box">  
-    <div id="videoContainer" class="video-wrapper">  
-      <div class="message">Video load ho raha hai...</div>  
+    <div class="player-stage">
+      <div id="videoContainer" class="video-wrapper">  
+        <div class="message">Video load ho raha hai...</div>  
+      </div>
+      <div id="playerLang" class="player-lang">
+        <button id="playerLangBtn" class="player-lang-btn" type="button" aria-haspopup="true" aria-expanded="false">🌐 <span id="playerLangLabel">Language</span> ▾</button>
+        <div id="playerLangMenu" class="player-lang-menu" role="menu"></div>
+      </div>
     </div>  <div class="info-bar">  
   <h1 id="episodeTitle">Loading...</h1>  
 
@@ -1185,6 +1202,43 @@ async function loadZipPackages(){
 
 /* ---------- EPISODE LOAD ---------- */  
   
+function goToLanguage(rows, language, current){
+  // Same season + same episode number in the new language; otherwise nearest fallback.
+  const target =
+    rows.find(r=>r.language===language&&Number(r.season_number)===Number(current.season_number)&&Number(r.episode_number)===Number(current.episode_number)) ||
+    rows.find(r=>r.language===language&&Number(r.episode_number)===Number(current.episode_number)) ||
+    rows.find(r=>r.language===language&&Number(r.season_number)===Number(current.season_number)) ||
+    rows.find(r=>r.language===language);
+  if(!target||language===current.language)return;
+  location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(target.language)}&season=${target.season_number}&episode=${target.episode_number}`;
+}
+
+function buildPlayerLanguageMenu(rows, current){
+  const box=document.getElementById("playerLang");
+  const btn=document.getElementById("playerLangBtn");
+  const menu=document.getElementById("playerLangMenu");
+  const label=document.getElementById("playerLangLabel");
+  const languages=[...new Set(rows.map(r=>r.language))];
+  if(languages.length<2){box.classList.remove("show");return;}
+  const icon=l=>{const x=String(l).toLowerCase();return x.includes("hindi")?"🇮🇳":x.includes("jap")?"🇯🇵":x.includes("eng")?"🇬🇧":"🌐";};
+  label.textContent=current.language;
+  menu.innerHTML="";
+  languages.forEach(l=>{
+    const item=document.createElement("button");
+    item.type="button";
+    item.className="player-lang-item"+(l===current.language?" active":"");
+    item.setAttribute("role","menuitem");
+    item.innerHTML="<span>"+icon(l)+" "+escapeHtml(l)+"</span>"+(l===current.language?"<span>✓</span>":"");
+    item.onclick=()=>goToLanguage(rows,l,current);
+    menu.appendChild(item);
+  });
+  const setOpen=open=>{box.classList.toggle("open",open);btn.setAttribute("aria-expanded",open?"true":"false");};
+  btn.onclick=e=>{e.stopPropagation();setOpen(!box.classList.contains("open"));};
+  document.addEventListener("click",e=>{if(!box.contains(e.target))setOpen(false);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")setOpen(false);});
+  box.classList.add("show");
+}
+
 function setLanguageEpisodeSelectors(rows, current){
   const wrap=document.getElementById("languageEpisodeControls");
   const langSelect=document.getElementById("watchLanguageSelect");
@@ -1194,10 +1248,8 @@ function setLanguageEpisodeSelectors(rows, current){
   langSelect.innerHTML=languages.map(l=>`<option value="${escapeHtml(l)}" ${l===language?"selected":""}>${escapeHtml(l)}</option>`).join("");
   const seasons=[...new Set(rows.filter(r=>r.language===language).map(r=>Number(r.season_number)))].sort((a,b)=>a-b);
   seasonSelect.innerHTML=seasons.map(n=>`<option value="${n}" ${n===Number(current.season_number)?"selected":""}>Season ${n}</option>`).join("");
-  langSelect.onchange=()=>{
-    const first=rows.find(r=>r.language===langSelect.value);
-    if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(first.language)}&season=${first.season_number}&episode=${first.episode_number}`;
-  };
+  langSelect.onchange=()=>goToLanguage(rows,langSelect.value,current);
+  buildPlayerLanguageMenu(rows,current);
   seasonSelect.onchange=()=>{
     const first=rows.find(r=>r.language===language&&Number(r.season_number)===Number(seasonSelect.value));
     if(first)location.href=`watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(language)}&season=${first.season_number}&episode=${first.episode_number}`;
