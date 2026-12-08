@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#040508">
+<title>Fan Dub Anime | AniStream Hindi</title>
+<meta name="description" content="Explore fan-dub anime episodes on AniStream Hindi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#040508;--surface:#0a0c14;--card:#0d0f1a;--line:rgba(255,255,255,.08);--text:#fff;--muted:#8e94a9;--accent:#ff003c;--accent2:#ff2a5f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:5;background:#08090df2;border-bottom:1px solid var(--line);padding:14px 16px;backdrop-filter:blur(12px)}
+.nav{max-width:1200px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-weight:900}.logo b{color:var(--accent)}
+.nav a:last-child{font-size:12px;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:24px 14px 60px}.hero{padding:26px 20px;border:1px solid #ff003c44;border-radius:14px;background:radial-gradient(circle at top right,#4c071b,#0a0c14 60%);margin-bottom:22px}
+.hero small{color:#ff6485;font-weight:900;letter-spacing:1px}.hero h1{font-size:clamp(25px,5vw,38px);margin:8px 0}.hero p{color:#b2b7c7;font-size:13px;line-height:1.6;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:.2s}.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#111}.info{padding:10px}.title{font-size:12px;font-weight:900;line-height:1.45;min-height:34px}.desc{font-size:10px;color:var(--muted);line-height:1.5;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.watch{display:block;text-align:center;background:#ff003c1c;color:#ff6687;border-radius:5px;padding:8px;margin-top:9px;font-size:11px;font-weight:900}
+.message{padding:24px;text-align:center;color:var(--muted);font-size:13px;grid-column:1/-1}
+.overlay{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}.dialog{width:100%;max-width:420px;background:#0d0f1a;border:1px solid #ff003c66;border-radius:14px;padding:22px;box-shadow:0 15px 50px #000}.dialog h2{margin:0 0 8px;font-size:19px}.dialog p{font-size:12px;line-height:1.6;color:#b7bdcd}.btn{display:block;width:100%;border:0;border-radius:7px;padding:12px;margin-top:10px;background:linear-gradient(135deg,#ff003c,#ff2a5f);color:white;font-weight:900;cursor:pointer;font-size:12px}.btn.secondary{background:#171a28;border:1px solid var(--line)}.hint{font-size:10px!important;color:#858ca2!important}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.info{padding:8px}}
+</style>
+</head>
+<body>
+<header><div class="nav"><a class="logo" href="index.html">🔥 Ani<b>Stream</b></a><a href="index.html">‹ Back to Home</a></div></header>
+<main>
+<section class="hero"><small>ANISTREAM ORIGINALS</small><h1>🎙️ Fan Dub Anime</h1><p>Community fan-dub episodes, collected in one place. Select a title to explore its episodes.</p></section>
+<div id="fanDubGrid" class="grid"><div class="message">Fan Dub anime load ho rahe hain...</div></div>
+</main>
+<div id="unlockOverlay" class="overlay">
+ <div class="dialog">
+  <h2>🔓 Fan Dub Access</h2>
+  <p id="unlockText">Fan Dub access ke liye Smartlink open karein.</p>
+  <button class="btn" id="openSmartlink">Open Ad & Unlock Access</button>
+  <button class="btn secondary" id="continueButton" style="display:none">Continue to Fan Dub</button>
+  <p class="hint">Notice: Smartlink open/click ka matlab ad completion verify hona nahi hai. Is website-only setup mein access click ke baad 2 ghante ke liye diya jata hai; Adsterra completion independently verify nahi hoti.</p>
+  <button class="btn secondary" id="closeUnlock">Cancel</button>
+ </div>
+</div>
+<script>
+"use strict";
+const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const grid=document.getElementById("fanDubGrid");
+const overlay=document.getElementById("unlockOverlay");
+let pendingAnime=null,smartlink="https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb",unlockHours=2;
+const ACCESS_KEY="anistream_fandub_access_until";
+function hasAccess(){return Number(localStorage.getItem(ACCESS_KEY)||0)>Date.now();}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function safeUrl(v){try{const u=new URL(String(v||""));return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}}
+async function loadSettings(){
+ const {data}=await supabaseClient.from("fan_dub_settings").select("smartlink_url,unlock_hours").eq("id",1).maybeSingle();
+ if(data){smartlink=safeUrl(data.smartlink_url)||smartlink;unlockHours=Math.min(24,Math.max(1,Number(data.unlock_hours)||2));}
+}
+function openAnime(a){
+ pendingAnime=a;
+ if(hasAccess()){location.href="fan-dub-watch.html?fid="+encodeURIComponent(a.id);return;}
+ document.getElementById("unlockText").textContent="“"+a.title+"” ke episodes dekhne ke liye Smartlink open karein. Is setup mein access click ke baad "+unlockHours+" ghante ke liye milega.";
+ document.getElementById("continueButton").style.display="none";
+ overlay.style.display="flex";
+}
+async function loadAnime(){
+ const {data,error}=await supabaseClient.from("fan_dub_anime").select("id,title,slug,thumbnail_url,description").eq("is_published",true).order("created_at",{ascending:false});
+ if(error){grid.innerHTML='<div class="message">Fan Dub database setup pending hai. Admin se setup complete karwayein.</div>';return;}
+ if(!data?.length){grid.innerHTML='<div class="message">Abhi koi Fan Dub anime available nahi hai.</div>';return;}
+ grid.innerHTML="";
+ data.forEach(a=>{
+  const card=document.createElement("a");card.className="card";card.href="#";card.addEventListener("click",e=>{e.preventDefault();openAnime(a);});
+  const img=document.createElement("img");img.className="poster";img.loading="lazy";img.src=safeUrl(a.thumbnail_url);img.alt=a.title;
+  const info=document.createElement("div");info.className="info";
+  const title=document.createElement("div");title.className="title";title.textContent=a.title;
+  const desc=document.createElement("div");desc.className="desc";desc.textContent=a.description||"Fan Dub episodes";
+  const btn=document.createElement("span");btn.className="watch";btn.textContent="▶ View Episodes";
+  info.append(title,desc,btn);card.append(img,info);grid.append(card);
+ });
+}
+document.getElementById("openSmartlink").addEventListener("click",()=>{
+ const opened=window.open(smartlink,"_blank");
+ if(!opened){document.getElementById("unlockText").textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";return;}
+ try{opened.opener=null;}catch(e){}
+ const until=Date.now()+unlockHours*60*60*1000;
+ localStorage.setItem(ACCESS_KEY,String(until));
+ document.getElementById("continueButton").style.display="block";
+ document.getElementById("unlockText").textContent="Smartlink new tab mein open hua. Click-based access "+unlockHours+" ghante ke liye unlock ho gaya.";
+});
+document.getElementById("continueButton").addEventListener("click",()=>{
+ if(pendingAnime)location.href="fan-dub-watch.html?fid="+encodeURIComponent(pendingAnime.id);
+});
+document.getElementById("closeUnlock").addEventListener("click",()=>overlay.style.display="none");
+loadSettings().finally(loadAnime);
+</script>
+</body>
+</html>
