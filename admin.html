@@ -1267,10 +1267,12 @@ async function fetchFromAniList(query){
       id:item.id,
       title:{english:item.title?.english||item.title?.romaji||"Unknown Anime"},
       coverImage:{
-        extraLarge:item.coverImage?.extraLarge||item.coverImage?.large||"",
-        large:item.coverImage?.large||""
+        /* Poster ke liye standard portrait cover ko priority; extraLarge fallback hai. */
+        large:item.coverImage?.large||item.coverImage?.extraLarge||"",
+        extraLarge:item.coverImage?.extraLarge||item.coverImage?.large||""
       },
-      bannerImage:item.bannerImage||item.coverImage?.extraLarge||"",
+      /* Banner ko poster se replace/fill mat karo. Banner absent ho to blank rahe. */
+      bannerImage:item.bannerImage||"",
       description:item.description||"",
       genres:Array.isArray(item.genres)?item.genres:[],
       season:item.season||"",
@@ -1311,8 +1313,9 @@ async function fetchFromJikan(query){
       return{
         id:item.mal_id,
         title:{english:item.title_english||item.title||"Unknown Anime"},
-        coverImage:{extraLarge:poster,large:poster},
-        bannerImage:poster,
+        coverImage:{large:poster,extraLarge:poster},
+        /* Jikan poster ko wide banner field mein mat daalo. */
+        bannerImage:"",
         description:item.synopsis||"",
         genres:[...new Set(genres)],
         season:item.season||"",
@@ -1374,7 +1377,7 @@ function createSearchResult(anime,container){
   item.className="search-result";
 
   const image=document.createElement("img");
-  image.src=anime.coverImage?.extraLarge||anime.coverImage?.large||"";
+  image.src=anime.coverImage?.large||anime.coverImage?.extraLarge||"";
   image.alt=getAnimeTitle(anime);
   image.onerror=function(){this.style.display="none";};
 
@@ -1415,14 +1418,16 @@ function createSearchResult(anime,container){
 
 function fillAnimeForm(anime){
   const title=getAnimeTitle(anime);
-  const thumbnail=anime.coverImage?.extraLarge||anime.coverImage?.large||"";
+  /* Database thumbnail_url mein hamesha portrait poster URL save hoga. */
+  const thumbnail=anime.coverImage?.large||anime.coverImage?.extraLarge||"";
   const isMov=String(anime.format).toUpperCase()==="MOVIE";
 
   document.getElementById("animeType").value=isMov?"Movie":"Series";
   document.getElementById("animeId").value=createAnimeId(title);
   document.getElementById("animeTitle").value=title;
   document.getElementById("thumbnail").value=thumbnail;
-  document.getElementById("banner").value=anime.bannerImage||thumbnail;
+  /* Wide banner sirf source ke asli bannerImage se; poster ko banner na banao. */
+  document.getElementById("banner").value=anime.bannerImage||"";
   updateWidePreviews();
   document.getElementById("description").value=cleanDescription(anime.description||"");
 
