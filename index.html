@@ -420,7 +420,7 @@ header{
   border-color:var(--accent);
   box-shadow:0 6px 22px rgba(255,0,60,.28);
 }
-.poster-wrap{position:relative;aspect-ratio:2/3;background:#090a12;overflow:hidden}
+.poster-wrap{position:relative;display:block;aspect-ratio:2/3;background:#090a12;overflow:hidden;cursor:pointer}
 .poster-wrap img{width:100%;height:100%;object-fit:cover;display:block}
 .poster-wrap:after{
   content:"";position:absolute;inset:0;
@@ -1359,8 +1359,10 @@ function createAnimeCard(anime){
   const card=document.createElement("article");
   card.className="anime-card";
 
-  const posterWrap=document.createElement("div");
+  const posterWrap=document.createElement("a");
   posterWrap.className="poster-wrap";
+  posterWrap.href=getAnimeDetailsUrl(anime);
+  posterWrap.setAttribute("aria-label", "View details: "+title);
 
   if(poster){
     const img=document.createElement("img");
@@ -1413,11 +1415,6 @@ function createAnimeCard(anime){
   const actions=document.createElement("div");
   actions.className="card-actions";
 
-  const details=document.createElement("a");
-  details.className="watch-btn";
-  details.href=getAnimeDetailsUrl(anime);
-  details.textContent=isMov?"▶ Movie":"▶ Details";
-
   const likeBtn=document.createElement("button");
   likeBtn.className="like-btn";
   likeBtn.type="button";
@@ -1427,7 +1424,7 @@ function createAnimeCard(anime){
   likeBtn.disabled=likeBusyIds.has(id);
   likeBtn.addEventListener("click",()=>toggleAnimeLike(id));
 
-  actions.append(details,likeBtn);
+  actions.appendChild(likeBtn);
   body.appendChild(actions);
   card.append(posterWrap,body);
   return card;
