@@ -27,81 +27,111 @@ const escapeHtml = value => String(value ?? '')
   .replace(/'/g, '&#39;');
 
 function cleanDescription(value, fallback) {
-  const clean = String(value || fallback)
+  return String(value || fallback)
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
-  return clean.slice(0, 200);
+    .trim()
+    .slice(0, 200);
 }
 
-function absoluteHttpUrl(value, fallback) {
-  const raw = String(value || '').trim();
+function getAbsoluteImageUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+
   try {
-    const parsed = new URL(raw, baseUrl);
-    return /^https?:$/.test(parsed.protocol) ? parsed.href : fallback;
+    // Do not turn a missing/relative storage path into a fake website image URL.
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    if (parsed.username || parsed.password) return '';
+    return parsed.href;
   } catch {
-    return fallback;
+    return '';
   }
 }
 
-function replaceOrAddMeta(html, selectorRegex, replacement) {
-  if (selectorRegex.test(html)) return html.replace(selectorRegex, replacement);
-  return html.replace('</head>', `  ${replacement}\n</head>`);
-}
-
-function applyShareMetadata(template, { title, description, canonical, image }) {
-  let page = template;
-
-  // Remove old share tags first so the generated page has one unambiguous set.
-  page = page.replace(/<meta\s+(?:property|name)=["'](?:og:[^"']+|twitter:[^"']+)["'][^>]*>\s*/gi, '');
-  page = page.replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '');
-
-  page = page.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
-  page = replaceOrAddMeta(
-    page,
-    /<meta\s+name=["']description["'][^>]*>/i,
-    `<meta name="description" content="${escapeHtml(description)}">`
+function setMeta(html, attribute, key, content) {
+  const escaped = escapeHtml(content);
+  const pattern = new RegExp(
+    `<meta\\s+[^>]*${attribute}\\s*=\\s*["']${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*>`,
+    'i'
   );
+  const tag = `<meta ${attribute}="${key}" content="${escaped}">`;
 
-  const shareTags = [
-    '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="AniStream Hindi">',
-    `<meta property="og:url" content="${escapeHtml(canonical)}">`,
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
-    `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:image" content="${escapeHtml(image)}">`,
-    `<meta property="og:image:secure_url" content="${escapeHtml(image)}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
-    `<meta name="twitter:url" content="${escapeHtml(canonical)}">`,
-    `<meta name="twitter:title" content="${escapeHtml(title)}">`,
-    `<meta name="twitter:description" content="${escapeHtml(description)}">`,
-    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
-    `<link rel="canonical" href="${escapeHtml(canonical)}">`
-  ].join('\n  ');
-
-  page = page.replace('</head>', `  ${shareTags}\n</head>`);
-  return page;
+  if (pattern.test(html)) return html.replace(pattern, tag);
+  return html.replace(/<\/head>/i, `  ${tag}\n</head>`);
 }
 
-// Copy the website into dist before generating SEO-friendly anime routes.
-const files = await fs.readdir(root, { withFileTypes: true });
+function setCanonical(html, canonical) {
+  const tag = `<link rel="canonical" href="${escapeHtml(canonical)}">`;
+  const pattern = /<link\s+[^>]*rel=["']canonical["'][^>]*>/i;
+  if (pattern.test(html)) return html.replace(pattern, tag);
+  return html.replace(/<\/head>/i, `  ${tag}\n</head>`);
+}
+
+function buildSharePage(template, data) {
+  let html = template;
+
+  // Remove duplicate Open Graph/Twitter tags and canonical links from the template.
+  html = html.replace(
+    /<meta\s+[^>]*(?:property|name)=["'](?:og:[^"']+|twitter:[^"']+)["'][^>]*>\s*/gi,
+    ''
+  );
+  html = html.replace(/<link\s+[^>]*rel=["']canonical["'][^>]*>\s*/gi, '');
+
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(data.title)}</title>`);
+  html = setMeta(html, 'name', 'description', data.description);
+
+  const tags = [
+    ['property', 'og:type', 'website'],
+    ['property', 'og:site_name', 'AniStream Hindi'],
+    ['property', 'og:url', data.canonical],
+    ['property', 'og:title', data.title],
+    ['property', 'og:description', data.description],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:url', data.canonical],
+    ['name', 'twitter:title', data.title],
+    ['name', 'twitter:description', data.description]
+  ];
+
+  if (data.image) {
+    tags.push(
+      ['property', 'og:image', data.image],
+      ['property', 'og:image:secure_url', data.image],
+      ['property', 'og:image:alt', `${data.animeTitle} anime thumbnail`],
+      ['property', 'og:image:type', 'image/jpeg'],
+      ['name', 'twitter:image', data.image],
+      ['name', 'twitter:image:alt', `${data.animeTitle} anime thumbnail`]
+    );
+  }
+
+  const shareTags = tags
+    .map(([attribute, key, value]) =>
+      `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`
+    )
+    .join('\n  ');
+
+  html = html.replace(/<\/head>/i, `  ${shareTags}\n  ${`<link rel="canonical" href="${escapeHtml(data.canonical)}">`}\n</head>`);
+  return html;
+}
+
+// Build dist from the repository root.
+await fs.rm(dist, { recursive: true, force: true });
 await fs.mkdir(dist, { recursive: true });
 
-for (const entry of files) {
+const entries = await fs.readdir(root, { withFileTypes: true });
+for (const entry of entries) {
   if (['.git', '.github', 'dist', 'node_modules', 'scripts'].includes(entry.name)) continue;
 
-  const src = path.join(root, entry.name);
-  const dst = path.join(dist, entry.name);
+  const source = path.join(root, entry.name);
+  const target = path.join(dist, entry.name);
 
   if (entry.isDirectory()) {
-    await fs.cp(src, dst, { recursive: true });
+    await fs.cp(source, target, { recursive: true });
   } else if (entry.isFile()) {
-    await fs.copyFile(src, dst);
+    await fs.copyFile(source, target);
   }
 }
 
-// thumbnail_url is the anime card/poster image used for each anime's share preview.
-// banner_url is used as a fallback when a poster thumbnail is not available.
 const endpoint =
   `${supabaseUrl.replace(/\/$/, '')}/rest/v1/anime` +
   '?select=anime_id,id,title,description,thumbnail_url,banner_url';
@@ -109,7 +139,8 @@ const endpoint =
 const response = await fetch(endpoint, {
   headers: {
     apikey: supabaseKey,
-    Authorization: `Bearer ${supabaseKey}`
+    Authorization: `Bearer ${supabaseKey}`,
+    Accept: 'application/json'
   }
 });
 
@@ -122,28 +153,31 @@ if (!Array.isArray(animeRows)) {
   throw new Error('Supabase did not return an anime list.');
 }
 
-let detailTemplate;
+let template;
 try {
-  detailTemplate = await fs.readFile(path.join(root, 'anime-details.html'), 'utf8');
+  template = await fs.readFile(path.join(root, 'anime-details.html'), 'utf8');
 } catch {
-  detailTemplate = await fs.readFile(path.join(root, 'anime-details (1).html'), 'utf8');
+  template = await fs.readFile(path.join(root, 'anime-details (1).html'), 'utf8');
+}
+
+if (!/<\/head>/i.test(template)) {
+  throw new Error('anime-details.html is missing the closing </head> tag.');
 }
 
 const seen = new Set();
-const fallbackImage = `${baseUrl}/og-image.jpg`;
-const urls = [`${baseUrl}/`];
+const sitemapUrls = [`${baseUrl}/`];
 let generated = 0;
+let withImages = 0;
+let withoutImages = 0;
 
 for (const anime of animeRows) {
   const id = String(anime.anime_id ?? anime.id ?? '').trim();
   if (!id) continue;
 
+  // Keep the same route-slug rule used by the existing SEO generator.
   let slug = slugify(anime.anime_id || anime.id || anime.title);
   if (seen.has(slug)) slug = `${slug}-${slugify(id)}`;
   seen.add(slug);
-
-  const dir = path.join(dist, 'anime', slug);
-  await fs.mkdir(dir, { recursive: true });
 
   const animeTitle = String(anime.title || 'Anime').trim();
   const title = `${animeTitle} Hindi Dub, Episodes & Details — AniStream Hindi`;
@@ -153,28 +187,55 @@ for (const anime of animeRows) {
   );
 
   const canonical = `${baseUrl}/anime/${slug}/`;
-  const image = absoluteHttpUrl(anime.thumbnail_url || anime.banner_url, fallbackImage);
 
-  // This runs before the detail-page scripts, allowing the existing page code
-  // to load the correct anime from its ID without changing its UI or behavior.
+  // Prefer the same poster thumbnail shown on the Anime Details page.
+  // Use the banner only if thumbnail_url is empty or is not an absolute HTTP(S) URL.
+  const image =
+    getAbsoluteImageUrl(anime.thumbnail_url) ||
+    getAbsoluteImageUrl(anime.banner_url);
+
   const routeScript =
     `<script>window.ANISTREAM_ROUTE_ANIME_ID=${JSON.stringify(id)};</script>`;
 
-  let page = detailTemplate.replace(/<\/head>/i, `${routeScript}\n</head>`);
-  page = applyShareMetadata(page, { title, description, canonical, image });
+  let page = template.replace(/<\/head>/i, `${routeScript}\n</head>`);
+  page = buildSharePage(page, {
+    animeTitle,
+    title,
+    description,
+    canonical,
+    image
+  });
 
-  await fs.writeFile(path.join(dir, 'index.html'), page, 'utf8');
-  urls.push(canonical);
+  const outputDir = path.join(dist, 'anime', slug);
+  await fs.mkdir(outputDir, { recursive: true });
+  await fs.writeFile(path.join(outputDir, 'index.html'), page, 'utf8');
+
+  // Verify the generated HTML actually contains the exact image URL.
+  if (image && page.includes(`content="${escapeHtml(image)}"`)) {
+    withImages++;
+  } else {
+    withoutImages++;
+    console.warn(
+      `[SEO] No usable thumbnail for "${animeTitle}" (anime_id: ${id}). ` +
+      'Check thumbnail_url/banner_url in the anime table; use a public http(s) image URL.'
+    );
+  }
+
+  sitemapUrls.push(canonical);
   generated++;
 }
 
 const xml =
   `<?xml version="1.0" encoding="UTF-8"?>\n` +
   `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `${urls.map(url =>
-    `  <url><loc>${url}</loc><changefreq>weekly</changefreq><priority>${url === `${baseUrl}/` ? '1.0' : '0.8'}</priority></url>`
+  `${sitemapUrls.map(url =>
+    `  <url><loc>${escapeHtml(url)}</loc><changefreq>weekly</changefreq><priority>${url === `${baseUrl}/` ? '1.0' : '0.8'}</priority></url>`
   ).join('\n')}\n` +
   `</urlset>\n`;
 
 await fs.writeFile(path.join(dist, 'sitemap.xml'), xml, 'utf8');
-console.log(`Generated ${generated} anime pages with individual Open Graph thumbnails and ${urls.length} sitemap URLs.`);
+
+console.log(`[SEO] Generated ${generated} anime pages.`);
+console.log(`[SEO] Pages with individual OG thumbnails: ${withImages}`);
+console.log(`[SEO] Pages missing a usable thumbnail: ${withoutImages}`);
+console.log(`[SEO] Sitemap URLs: ${sitemapUrls.length}`);
