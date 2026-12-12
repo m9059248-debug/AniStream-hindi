@@ -16,6 +16,14 @@
 <meta id="ogTitle" property="og:title" content="Anime Details — AniStream Hindi">
 <meta id="ogDescription" property="og:description" content="Explore anime details and episodes on AniStream Hindi.">
 <meta id="ogUrl" property="og:url" content="https://anistreamhindi.in/">
+<meta id="ogImage" property="og:image" content="https://anistreamhindi.in/og-image.jpg">
+<meta property="og:image:secure_url" content="https://anistreamhindi.in/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta id="twitterTitle" name="twitter:title" content="Anime Details — AniStream Hindi">
+<meta id="twitterDescription" name="twitter:description" content="Explore anime details and episodes on AniStream Hindi.">
+<meta id="twitterImage" name="twitter:image" content="https://anistreamhindi.in/og-image.jpg">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1268,6 +1276,14 @@ function renderAnime(anime) {
   document.getElementById("ogTitle")?.setAttribute("content",pageTitle);
   document.getElementById("ogDescription")?.setAttribute("content",pageDescription);
   document.getElementById("ogUrl")?.setAttribute("content",canonical);
+  document.getElementById("twitterTitle")?.setAttribute("content",pageTitle);
+  document.getElementById("twitterDescription")?.setAttribute("content",pageDescription);
+
+  // Prefer the exact thumbnail selected for this anime; use its banner only as fallback.
+  const shareImage = anime.thumbnail_url || anime.banner_url || "https://anistreamhindi.in/og-image.jpg";
+  document.getElementById("ogImage")?.setAttribute("content",shareImage);
+  document.querySelector('meta[property="og:image:secure_url"]')?.setAttribute("content",shareImage);
+  document.getElementById("twitterImage")?.setAttribute("content",shareImage);
 
   animeContainer.innerHTML = `
 
