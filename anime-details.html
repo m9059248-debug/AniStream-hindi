@@ -2,8 +2,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Adsterra Popunder -->
-<script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
@@ -834,6 +832,8 @@ const SUPABASE_URL =
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 
+const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
@@ -1349,7 +1349,7 @@ async function loadZipPackagesDetails(targetAnimeId){
       const range=document.createElement("div");range.style.cssText="font-size:10px;color:#8e94a9;margin-bottom:9px";range.textContent=`Episodes ${pkg.start_episode}–${pkg.end_episode}`;
       const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
       if(pkg.stream_url){const a=document.createElement("a");a.className="share-btn share-main";a.href=pkg.stream_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="▶ Stream ZIP";actions.appendChild(a);}
-      if(pkg.download_url){const a=document.createElement("a");a.className="share-btn copy-btn";a.href=pkg.download_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="⬇ Download ZIP";actions.appendChild(a);}
+      if(pkg.download_url){const a=document.createElement("a");a.className="share-btn copy-btn";a.href=ADSTERRA_SMARTLINK;a.target="_blank";a.rel="noopener noreferrer";a.textContent="⬇ Download ZIP";actions.appendChild(a);}
       card.append(title,range,actions);wrap.appendChild(card);
     });
   }catch(error){console.warn("ZIP packages not available:",error.message);wrap.style.display="none";}
