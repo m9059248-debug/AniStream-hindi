@@ -531,8 +531,7 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
   </section>  </div>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script>  
 const SUPABASE_URL = "https://gmacsiymybvfcxydvkla.supabase.co";  
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
-const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";  
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";  
   
 const supabaseClient = window.supabase.createClient(  
   SUPABASE_URL,  
@@ -1157,10 +1156,7 @@ async function loadZipPackages(){
         actions.appendChild(stream);
       }
       if(pkg.download_url){
-        const download=document.createElement("a");
-        download.className="download-btn";
-        download.href=ADSTERRA_SMARTLINK;download.target="_blank";download.rel="noopener noreferrer";
-        download.textContent="⬇ Download ZIP";
+        const download=createAdGatedDownloadButton(pkg.download_url,"⬇ Download ZIP");
         actions.appendChild(download);
       }
       card.appendChild(actions);
@@ -1417,6 +1413,43 @@ async function loadQualityLinks(animeTitle) {
   }  
 }  
   
+
+/* ---------- AD GATED DOWNLOAD ----------
+   Smartlink completion cannot be verified by the page.
+   First tap opens the ad; return and tap again to download.
+------------------------------------------------ */
+const ADSTERRA_SMARTLINK = 'https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb';
+function createAdGatedDownloadButton(url, label, className="download-btn") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.style.cursor = "pointer";
+  button.dataset.adOpened = "0";
+  button.addEventListener("click", () => {
+    if (button.dataset.adOpened !== "1") {
+      const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
+      if (!adTab) {
+        alert("Ad page popup block ho gaya. Popup allow karke dobara try karein.");
+        return;
+      }
+      try { adTab.opener = null; } catch (_) {}
+      button.dataset.adOpened = "1";
+      button.textContent = "↩ Ad dekhkar yahan wapas aayein — Download Now";
+      return;
+    }
+    const destination = String(url || "").trim();
+    if (!/^https?:\/\//i.test(destination)) {
+      alert("Download link valid nahi hai.");
+      return;
+    }
+    window.open(destination, "_blank", "noopener,noreferrer");
+    button.dataset.adOpened = "0";
+    button.textContent = label;
+  });
+  return button;
+}
+
 /* ---------- QUALITY SELECTOR ---------- */  
   
 async function selectQuality(quality) {  
@@ -1470,14 +1503,9 @@ async function selectQuality(quality) {
   
   if (downloadUrl) {  
   
-    const downloadButton = document.createElement("a");  
-  
-    downloadButton.className = "download-btn";  
-    downloadButton.href = ADSTERRA_SMARTLINK;  
-    downloadButton.target = "_blank";  
-    downloadButton.rel = "noopener noreferrer";  
-    downloadButton.textContent = "⬇ Download (" + quality + ")";  
-  
+    const downloadButton = createAdGatedDownloadButton(
+      downloadUrl, "⬇ Download (" + quality + ")"
+    );
     linkButtons.appendChild(downloadButton);  
   
   }  
