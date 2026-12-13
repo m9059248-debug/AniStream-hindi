@@ -531,7 +531,8 @@ video{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
   </section>  </div>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script>  
 const SUPABASE_URL = "https://gmacsiymybvfcxydvkla.supabase.co";  
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";  
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
+const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";  
   
 const supabaseClient = window.supabase.createClient(  
   SUPABASE_URL,  
@@ -1158,7 +1159,7 @@ async function loadZipPackages(){
       if(pkg.download_url){
         const download=document.createElement("a");
         download.className="download-btn";
-        download.href=pkg.download_url;download.target="_blank";download.rel="noopener noreferrer";
+        download.href=ADSTERRA_SMARTLINK;download.target="_blank";download.rel="noopener noreferrer";
         download.textContent="⬇ Download ZIP";
         actions.appendChild(download);
       }
@@ -1472,7 +1473,7 @@ async function selectQuality(quality) {
     const downloadButton = document.createElement("a");  
   
     downloadButton.className = "download-btn";  
-    downloadButton.href = downloadUrl;  
+    downloadButton.href = ADSTERRA_SMARTLINK;  
     downloadButton.target = "_blank";  
     downloadButton.rel = "noopener noreferrer";  
     downloadButton.textContent = "⬇ Download (" + quality + ")";  
