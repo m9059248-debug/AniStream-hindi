@@ -1419,7 +1419,7 @@ async function loadQualityLinks(animeTitle) {
    Smartlink completion cannot be verified by the page.
    First tap opens the ad; return and tap again to download.
 ------------------------------------------------ */
-const ADSTERRA_SMARTLINK = 'https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb';
+const ADSTERRA_SMARTLINK = 'https://asiafilm.org/4/7378e9c498dac36e0d98aced47ff9a77';
 function createAdGatedDownloadButton(url, label, className="download-btn") {
   const button = document.createElement("button");
   button.type = "button";
@@ -1436,7 +1436,7 @@ function createAdGatedDownloadButton(url, label, className="download-btn") {
       }
       try { adTab.opener = null; } catch (_) {}
       button.dataset.adOpened = "1";
-      button.textContent = "↩ Ad dekhkar yahan wapas aayein — Download Now";
+      button.textContent = "↩ Ad ke baad wapas aayein — Download Now";
       return;
     }
     const destination = String(url || "").trim();
