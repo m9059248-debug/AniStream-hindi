@@ -461,29 +461,38 @@ header h1{font-size:15px}
 
 <div id="slotDownload" style="display:none">
   <div class="box">
-    <h2>⬇ Download Links — Episodes Add / Set</h2>
-    <p class="small">Yahan sirf <b>download links</b> set hote hain. Stream links ko ye touch nahi karta.</p>
-    <label class="small">Quality</label>
-    <select id="dlQuality"><option value="480p">480p</option><option value="720p" selected>720p</option><option value="1080p">1080p</option></select>
-  </div>
-
-  <div class="box">
-    <h2>1️⃣ Ek Anime — Batch Episodes</h2>
+    <h2>⬇ Download Links — Multi Episodes</h2>
+    <p class="small" style="margin-bottom:10px">Yahan sirf <b>download links</b> set hote hain. Stream links ko ye touch nahi karta.</p>
     <input id="dlSearch" placeholder="Anime ka naam search karo..." oninput="dlRenderList()">
-    <div id="dlList" style="max-height:230px;overflow:auto;margin-top:6px"></div>
+    <div id="dlList" style="max-height:200px;overflow:auto;margin-top:6px"></div>
     <div id="dlPicked" class="message info" style="display:none"></div>
-    <label class="small">Start Episode Number</label>
-    <input id="dlStartEp" type="number" min="1" value="1">
-    <label class="small">Download links (ek line mein ek link; pehli line = Start Episode, doosri = agla). Khali line = us episode ko chhod do.</label>
-    <textarea id="dlLinks" style="min-height:170px" placeholder="https://...&#10;https://...&#10;https://..."></textarea>
-    <button class="primary search-btn" id="dlSaveBtn" onclick="dlSaveSingle()">💾 Download Links Save Karo</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div><label class="small">Start Episode Number</label><input id="dlStartEp" type="number" min="1" value="1"></div>
+      <div><label class="small">Kitne Episodes (max 100)</label><input id="dlCount" type="number" min="1" max="100" value="12"></div>
+    </div>
+    <label class="small">Kaun si qualities chahiye? (jitni chahiye sab on rakho, band karne ke liye dobara dabao)</label>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px">
+      <button type="button" id="dlQ480p" class="primary" onclick="dlToggleQ('480p')">480p</button>
+      <button type="button" id="dlQ720p" class="primary" onclick="dlToggleQ('720p')">720p</button>
+      <button type="button" id="dlQ1080p" class="primary" onclick="dlToggleQ('1080p')">1080p</button>
+    </div>
+    <button type="button" class="secondary search-btn" onclick="dlBuildRows()">⚙️ Episode Rows banao</button>
+    <p class="small" style="margin-top:6px">Jis quality ka link nahi hai use khali chhod do. Pehle se maujood episode ka us quality ka download link update hoga.</p>
+    <details style="margin-top:10px">
+      <summary class="small" style="cursor:pointer;font-weight:700">⚡ Fast paste mode (saare links ki list ek saath paste karo)</summary>
+      <p class="small" style="margin:8px 0">Har quality ke liye ek textbox, ek line mein ek link. Pehli line = Start Episode. Khali line = skip.</p>
+      <div id="dlPasteBoxes"></div>
+      <button type="button" class="secondary search-btn" onclick="dlPasteToRows()">⬇ Paste se Rows banao</button>
+    </details>
+    <div id="dlRows" style="margin-top:14px"></div>
+    <button class="primary search-btn" id="dlSaveBtn" onclick="dlSaveSingle()" style="display:none">💾 Download Links Save Karo</button>
     <div id="dlMsg1"></div>
   </div>
 
   <div class="box">
-    <h2>2️⃣ Bahut Saare Anime — Ek Saath</h2>
-    <p class="small">Har line is format mein: <b>Anime Name | Episode Number | Download Link</b><br>Anime ka naam library wale naam se match hona chahiye.</p>
-    <textarea id="dlMulti" style="min-height:200px" placeholder="Solo Leveling | 1 | https://...&#10;Solo Leveling | 2 | https://...&#10;Naruto | 1 | https://..."></textarea>
+    <h2>📚 Bahut Saare Anime — Ek Saath</h2>
+    <p class="small">Har line: <b>Anime Name | Episode | Quality | Download Link</b><br>Quality = 480p / 720p / 1080p. Anime ka naam library wale naam se match hona chahiye.</p>
+    <textarea id="dlMulti" style="min-height:200px" placeholder="Solo Leveling | 1 | 720p | https://...&#10;Solo Leveling | 1 | 1080p | https://...&#10;Naruto | 1 | 480p | https://..."></textarea>
     <button class="primary search-btn" id="dlMultiBtn" onclick="dlSaveMulti()">💾 Sabhi Anime Ke Links Save Karo</button>
     <div id="dlMsg2"></div>
   </div>
@@ -754,28 +763,75 @@ async function dlApply(anime,quality,items,userId){
   }
   return {updated,added:inserts.length};
 }
+const DL_QS=["480p","720p","1080p"];
+const dlQOn=new Set(DL_QS);
+function dlToggleQ(q){
+  if(dlQOn.has(q))dlQOn.delete(q);else dlQOn.add(q);
+  DL_QS.forEach(x=>{document.getElementById("dlQ"+x).className=dlQOn.has(x)?"primary":"secondary";});
+  dlRenderPasteBoxes();
+  if(document.querySelector("#dlRows .dl-in"))dlBuildRows(true);
+}
+function dlRenderPasteBoxes(){
+  const old={};DL_QS.forEach(q=>{const t=document.getElementById("dlPaste_"+q);if(t)old[q]=t.value;});
+  const box=document.getElementById("dlPasteBoxes");box.innerHTML="";
+  DL_QS.filter(q=>dlQOn.has(q)).forEach(q=>{
+    const l=document.createElement("label");l.className="small";l.textContent=q+" Download Links";
+    const t=document.createElement("textarea");t.id="dlPaste_"+q;t.style.minHeight="110px";t.placeholder="https://...\nhttps://...";t.value=old[q]||"";
+    box.appendChild(l);box.appendChild(t);
+  });
+}
+function dlBuildRows(keepValues){
+  const msg=document.getElementById("dlMsg1");
+  const start=parseInt(document.getElementById("dlStartEp").value,10);
+  const count=parseInt(document.getElementById("dlCount").value,10);
+  if(!Number.isInteger(start)||start<1||!Number.isInteger(count)||count<1||count>100){setMessage(msg,"error","Start Episode (1+) aur Kitne Episodes (1 se 100) sahi daalo.");return;}
+  const qs=DL_QS.filter(q=>dlQOn.has(q));
+  if(!qs.length){setMessage(msg,"error","Kam se kam ek quality on rakho.");return;}
+  const saved={};
+  if(keepValues)document.querySelectorAll("#dlRows .dl-in").forEach(i=>{saved[i.dataset.ep+"_"+i.dataset.q]=i.value;});
+  const wrap=document.getElementById("dlRows");wrap.innerHTML="";
+  for(let n=start;n<start+count;n++){
+    const row=document.createElement("div");row.className="episode-item";
+    const h=document.createElement("div");h.style.cssText="font-weight:800;font-size:13px;margin-bottom:6px";h.textContent="Episode "+n;row.appendChild(h);
+    qs.forEach(q=>{
+      const i=document.createElement("input");i.className="dl-in";i.dataset.ep=n;i.dataset.q=q;i.placeholder=q+" Download Link";i.value=saved[n+"_"+q]||"";row.appendChild(i);
+    });
+    wrap.appendChild(row);
+  }
+  document.getElementById("dlSaveBtn").style.display="block";
+  msg.className="";msg.textContent="";
+}
+function dlPasteToRows(){
+  const msg=document.getElementById("dlMsg1");
+  const qs=DL_QS.filter(q=>dlQOn.has(q));
+  const cols={};let max=0;
+  qs.forEach(q=>{const l=dlLines("dlPaste_"+q);while(l.length&&!l[l.length-1])l.pop();cols[q]=l;max=Math.max(max,l.length);});
+  if(!max){setMessage(msg,"error","Fast paste mein koi link nahi mila.");return;}
+  if(max>100){setMessage(msg,"error","Ek baar mein max 100 episodes. Links kam karo.");return;}
+  document.getElementById("dlCount").value=max;
+  dlBuildRows(false);
+  const start=parseInt(document.getElementById("dlStartEp").value,10);
+  document.querySelectorAll("#dlRows .dl-in").forEach(i=>{i.value=(cols[i.dataset.q]||[])[Number(i.dataset.ep)-start]||"";});
+  setMessage(msg,"info","✅ Rows ban gayi ("+max+" episodes). Check karke Save dabao.");
+}
 async function dlSaveSingle(){
   const msg=document.getElementById("dlMsg1"),btn=document.getElementById("dlSaveBtn");
   if(!dlPicked){setMessage(msg,"error","Pehle anime select karo.");return;}
-  const start=parseInt(document.getElementById("dlStartEp").value,10);
-  if(!Number.isInteger(start)||start<1){setMessage(msg,"error","Valid Start Episode Number daalo.");return;}
-  const lines=dlLines("dlLinks");while(lines.length&&!lines[lines.length-1])lines.pop();
-  const items=[];
-  for(let i=0;i<lines.length;i++){
-    if(!lines[i])continue;
-    if(!/^https?:\/\//i.test(lines[i])||!isWebUrl(lines[i])){setMessage(msg,"error","Line "+(i+1)+" ka link http:// ya https:// se shuru hona chahiye.");return;}
-    items.push({episode:start+i,url:lines[i]});
+  const byQ={};let total=0;
+  for(const i of document.querySelectorAll("#dlRows .dl-in")){
+    const v=i.value.trim();if(!v)continue;
+    if(!/^https?:\/\//i.test(v)||!isWebUrl(v)){setMessage(msg,"error","Episode "+i.dataset.ep+" ("+i.dataset.q+") ka link http:// ya https:// se shuru hona chahiye.");return;}
+    (byQ[i.dataset.q]=byQ[i.dataset.q]||[]).push({episode:Number(i.dataset.ep),url:v});total++;
   }
-  if(!items.length){setMessage(msg,"error","Kam se kam ek download link daalo.");return;}
-  const quality=document.getElementById("dlQuality").value;
-  if(!confirm("📦 "+dlPicked.title+" — "+items.length+" episodes ("+quality+") ke download links save karein?"))return;
+  if(!total){setMessage(msg,"error","Kam se kam ek download link daalo.");return;}
+  if(!confirm("📦 "+dlPicked.title+" — "+total+" download links ("+Object.keys(byQ).join(", ")+") save karein?"))return;
   btn.disabled=true;setMessage(msg,"info","⏳ Save ho raha hai...");
   try{
     const userId=await getCurrentUserId();
     if(!userId){setMessage(msg,"error","Admin session verify nahi hua. Dobara login karo.");return;}
-    const r=await dlApply(dlPicked,quality,items,userId);
-    setMessage(msg,"success","✅ Ho gaya! Naye: "+r.added+", update: "+r.updated+".");
-    document.getElementById("dlLinks").value="";
+    let added=0,updated=0;
+    for(const q of Object.keys(byQ)){const r=await dlApply(dlPicked,q,byQ[q],userId);added+=r.added;updated+=r.updated;}
+    setMessage(msg,"success","✅ Ho gaya! Naye: "+added+", update: "+updated+".");
   }catch(err){setMessage(msg,"error","❌ Save failed: "+(err?.message||err));}
   finally{btn.disabled=false;}
 }
@@ -787,20 +843,23 @@ async function dlSaveMulti(){
   dlLines("dlMulti").forEach((line,i)=>{
     if(!line)return;
     const parts=line.split("|").map(x=>x.trim());
-    if(parts.length<3){problems.push("Line "+(i+1)+": format galat hai");return;}
-    const url=parts.slice(2).join("|").trim();
+    if(parts.length<4){problems.push("Line "+(i+1)+": format galat (Anime | Episode | Quality | Link)");return;}
+    const url=parts.slice(3).join("|").trim();
     const ep=parseInt(parts[1],10);
+    const q=parts[2].toLowerCase().replace(/\s/g,"");
     const a=byTitle[parts[0].toLowerCase()];
     if(!a){problems.push("Line "+(i+1)+": anime nahi mila ("+parts[0]+")");return;}
     if(!Number.isInteger(ep)||ep<1){problems.push("Line "+(i+1)+": episode number galat");return;}
+    if(!DL_QS.includes(q)){problems.push("Line "+(i+1)+": quality 480p/720p/1080p honi chahiye");return;}
     if(!/^https?:\/\//i.test(url)){problems.push("Line "+(i+1)+": link galat");return;}
-    (groups[a.title]=groups[a.title]||{anime:a,items:[]}).items.push({episode:ep,url});
+    const g=(groups[a.title]=groups[a.title]||{anime:a,q:{}});
+    (g.q[q]=g.q[q]||[]).push({episode:ep,url});
   });
-  if(problems.length){setMessage(msg,"error","❌ Pehle ye theek karo:\n"+problems.slice(0,10).join("\n")+(problems.length>10?"\n...aur "+(problems.length-10)+" aur":""));msg.style.whiteSpace="pre-wrap";return;}
+  msg.style.whiteSpace="pre-wrap";
+  if(problems.length){setMessage(msg,"error","❌ Pehle ye theek karo:\n"+problems.slice(0,10).join("\n")+(problems.length>10?"\n...aur "+(problems.length-10)+" aur":""));return;}
   const names=Object.keys(groups);
   if(!names.length){setMessage(msg,"error","Kuch bhi daala nahi hai.");return;}
-  const quality=document.getElementById("dlQuality").value;
-  if(!confirm("📦 "+names.length+" anime ke download links ("+quality+") save karein?"))return;
+  if(!confirm("📦 "+names.length+" anime ke download links save karein?"))return;
   btn.disabled=true;
   try{
     const userId=await getCurrentUserId();
@@ -808,14 +867,12 @@ async function dlSaveMulti(){
     let added=0,updated=0,done=0;
     for(const n of names){
       setMessage(msg,"info","⏳ "+(++done)+"/"+names.length+" — "+n);
-      const r=await dlApply(groups[n].anime,quality,groups[n].items,userId);
-      added+=r.added;updated+=r.updated;
+      for(const q of Object.keys(groups[n].q)){const r=await dlApply(groups[n].anime,q,groups[n].q[q],userId);added+=r.added;updated+=r.updated;}
     }
-    msg.style.whiteSpace="";
     setMessage(msg,"success","✅ "+names.length+" anime done. Naye: "+added+", update: "+updated+".");
     document.getElementById("dlMulti").value="";
   }catch(err){setMessage(msg,"error","❌ Save failed: "+(err?.message||err));}
-  finally{btn.disabled=false;}
+  finally{btn.disabled=false;msg.style.whiteSpace="";}
 }
 
 function switchSlot(slotName){
@@ -843,7 +900,7 @@ function switchSlot(slotName){
   if(slotName==="comments")loadAdminComments();
   if(slotName==="popup")loadPopupSettings();
   if(slotName==="fanDub"){loadFanDubAdmin();loadFanDubSettings();}
-  if(slotName==="download")dlLoadAnime();
+  if(slotName==="download"){dlLoadAnime();dlRenderPasteBoxes();}
 }
 
 
