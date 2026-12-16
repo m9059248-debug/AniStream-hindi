@@ -185,6 +185,7 @@ header h1{font-size:15px}
     <button type="button" class="logout" onclick="adminLogout()">Logout</button>
   </div>
 </header>  <div class="container">    <div class="main-nav-tabs">
+    <button type="button" class="main-tab-btn" id="tabBtnDownload" onclick="switchSlot('download')">⬇ Download</button>
     <button type="button" class="main-tab-btn active" id="tabBtnAnime" onclick="switchSlot('anime')">➕ Anime</button>
     <button type="button" class="main-tab-btn" id="tabBtnAnalytics" onclick="switchSlot('analytics')">📊 Analytics</button>
     <button type="button" class="main-tab-btn" id="tabBtnComments" onclick="switchSlot('comments')">💬 Comments</button>
@@ -458,6 +459,35 @@ header h1{font-size:15px}
 
   </div>
 
+<div id="slotDownload" style="display:none">
+  <div class="box">
+    <h2>⬇ Download Links — Episodes Add / Set</h2>
+    <p class="small">Yahan sirf <b>download links</b> set hote hain. Stream links ko ye touch nahi karta.</p>
+    <label class="small">Quality</label>
+    <select id="dlQuality"><option value="480p">480p</option><option value="720p" selected>720p</option><option value="1080p">1080p</option></select>
+  </div>
+
+  <div class="box">
+    <h2>1️⃣ Ek Anime — Batch Episodes</h2>
+    <input id="dlSearch" placeholder="Anime ka naam search karo..." oninput="dlRenderList()">
+    <div id="dlList" style="max-height:230px;overflow:auto;margin-top:6px"></div>
+    <div id="dlPicked" class="message info" style="display:none"></div>
+    <label class="small">Start Episode Number</label>
+    <input id="dlStartEp" type="number" min="1" value="1">
+    <label class="small">Download links (ek line mein ek link; pehli line = Start Episode, doosri = agla). Khali line = us episode ko chhod do.</label>
+    <textarea id="dlLinks" style="min-height:170px" placeholder="https://...&#10;https://...&#10;https://..."></textarea>
+    <button class="primary search-btn" id="dlSaveBtn" onclick="dlSaveSingle()">💾 Download Links Save Karo</button>
+    <div id="dlMsg1"></div>
+  </div>
+
+  <div class="box">
+    <h2>2️⃣ Bahut Saare Anime — Ek Saath</h2>
+    <p class="small">Har line is format mein: <b>Anime Name | Episode Number | Download Link</b><br>Anime ka naam library wale naam se match hona chahiye.</p>
+    <textarea id="dlMulti" style="min-height:200px" placeholder="Solo Leveling | 1 | https://...&#10;Solo Leveling | 2 | https://...&#10;Naruto | 1 | https://..."></textarea>
+    <button class="primary search-btn" id="dlMultiBtn" onclick="dlSaveMulti()">💾 Sabhi Anime Ke Links Save Karo</button>
+    <div id="dlMsg2"></div>
+  </div>
+</div>
 <div id="slotFanDub" style="display:none">
   <div class="box">
     <h2>🎙️ Fan Dub — Add / Edit Anime</h2>
@@ -673,13 +703,129 @@ const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
 
+/* ================= DOWNLOAD SECTION (alag system, purane code ko touch nahi karta) ================= */
+let dlAnimeAll=[],dlPicked=null;
+async function dlLoadAnime(){
+  if(dlAnimeAll.length){dlRenderList();return;}
+  const {data,error}=await supabaseClient.from("anime").select("anime_id,id,title").order("title",{ascending:true});
+  if(error){setMessage(document.getElementById("dlMsg1"),"error","Anime list load nahi hui: "+error.message);return;}
+  dlAnimeAll=data||[];dlRenderList();
+}
+function dlRenderList(){
+  const q=document.getElementById("dlSearch").value.trim().toLowerCase();
+  const box=document.getElementById("dlList");
+  const items=dlAnimeAll.filter(a=>!q||(a.title||"").toLowerCase().includes(q)).slice(0,100);
+  box.innerHTML="";
+  items.forEach(a=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="secondary";b.style.cssText="width:100%;justify-content:flex-start;margin-bottom:5px;text-align:left";
+    b.textContent=a.title;
+    b.onclick=()=>{dlPicked=a;const p=document.getElementById("dlPicked");p.style.display="block";p.textContent="✅ Selected: "+a.title;};
+    box.appendChild(b);
+  });
+  if(!items.length)box.innerHTML='<p class="small">Koi anime nahi mila.</p>';
+}
+function dlLines(id){
+  return document.getElementById(id).value.replace(/\r/g,"").split("\n").map(l=>l.trim());
+}
+/* items: [{anime,episode,url}] same anime ke liye */
+async function dlApply(anime,quality,items,userId){
+  const nums=items.map(i=>i.episode);
+  const {data:eps,error:e1}=await supabaseClient.from("episodes").select("episode_number").eq("anime_id",anime.id).in("episode_number",nums);
+  if(e1)throw e1;
+  const haveEp=new Set((eps||[]).map(e=>Number(e.episode_number)));
+  const newEps=items.filter(i=>!haveEp.has(i.episode)).map(i=>({anime_id:anime.id,anime_title:anime.title,episode_number:i.episode,episode_title:defaultEpisodeTitle(i.episode),video_url:""}));
+  if(newEps.length){const {error}=await supabaseClient.from("episodes").insert(newEps);if(error)throw error;}
+  const {data:links,error:e2}=await supabaseClient.from("episode_links").select("id,episode_number").eq("anime_name",anime.title).eq("quality",quality).in("episode_number",nums);
+  if(e2)throw e2;
+  const linkMap={};(links||[]).forEach(l=>linkMap[Number(l.episode_number)]=l.id);
+  const inserts=[];let updated=0;
+  for(const it of items){
+    if(linkMap[it.episode]){
+      const {error}=await supabaseClient.from("episode_links").update({download_url:it.url}).eq("id",linkMap[it.episode]);
+      if(error)throw error;updated++;
+    }else{
+      inserts.push({anime_name:anime.title,episode_number:it.episode,quality,stream_url:"",download_url:it.url,created_by:userId});
+    }
+  }
+  for(let i=0;i<inserts.length;i+=100){
+    const {error}=await supabaseClient.from("episode_links").insert(inserts.slice(i,i+100));
+    if(error)throw error;
+  }
+  return {updated,added:inserts.length};
+}
+async function dlSaveSingle(){
+  const msg=document.getElementById("dlMsg1"),btn=document.getElementById("dlSaveBtn");
+  if(!dlPicked){setMessage(msg,"error","Pehle anime select karo.");return;}
+  const start=parseInt(document.getElementById("dlStartEp").value,10);
+  if(!Number.isInteger(start)||start<1){setMessage(msg,"error","Valid Start Episode Number daalo.");return;}
+  const lines=dlLines("dlLinks");while(lines.length&&!lines[lines.length-1])lines.pop();
+  const items=[];
+  for(let i=0;i<lines.length;i++){
+    if(!lines[i])continue;
+    if(!/^https?:\/\//i.test(lines[i])||!isWebUrl(lines[i])){setMessage(msg,"error","Line "+(i+1)+" ka link http:// ya https:// se shuru hona chahiye.");return;}
+    items.push({episode:start+i,url:lines[i]});
+  }
+  if(!items.length){setMessage(msg,"error","Kam se kam ek download link daalo.");return;}
+  const quality=document.getElementById("dlQuality").value;
+  if(!confirm("📦 "+dlPicked.title+" — "+items.length+" episodes ("+quality+") ke download links save karein?"))return;
+  btn.disabled=true;setMessage(msg,"info","⏳ Save ho raha hai...");
+  try{
+    const userId=await getCurrentUserId();
+    if(!userId){setMessage(msg,"error","Admin session verify nahi hua. Dobara login karo.");return;}
+    const r=await dlApply(dlPicked,quality,items,userId);
+    setMessage(msg,"success","✅ Ho gaya! Naye: "+r.added+", update: "+r.updated+".");
+    document.getElementById("dlLinks").value="";
+  }catch(err){setMessage(msg,"error","❌ Save failed: "+(err?.message||err));}
+  finally{btn.disabled=false;}
+}
+async function dlSaveMulti(){
+  const msg=document.getElementById("dlMsg2"),btn=document.getElementById("dlMultiBtn");
+  await dlLoadAnime();
+  const byTitle={};dlAnimeAll.forEach(a=>byTitle[(a.title||"").trim().toLowerCase()]=a);
+  const groups={},problems=[];
+  dlLines("dlMulti").forEach((line,i)=>{
+    if(!line)return;
+    const parts=line.split("|").map(x=>x.trim());
+    if(parts.length<3){problems.push("Line "+(i+1)+": format galat hai");return;}
+    const url=parts.slice(2).join("|").trim();
+    const ep=parseInt(parts[1],10);
+    const a=byTitle[parts[0].toLowerCase()];
+    if(!a){problems.push("Line "+(i+1)+": anime nahi mila ("+parts[0]+")");return;}
+    if(!Number.isInteger(ep)||ep<1){problems.push("Line "+(i+1)+": episode number galat");return;}
+    if(!/^https?:\/\//i.test(url)){problems.push("Line "+(i+1)+": link galat");return;}
+    (groups[a.title]=groups[a.title]||{anime:a,items:[]}).items.push({episode:ep,url});
+  });
+  if(problems.length){setMessage(msg,"error","❌ Pehle ye theek karo:\n"+problems.slice(0,10).join("\n")+(problems.length>10?"\n...aur "+(problems.length-10)+" aur":""));msg.style.whiteSpace="pre-wrap";return;}
+  const names=Object.keys(groups);
+  if(!names.length){setMessage(msg,"error","Kuch bhi daala nahi hai.");return;}
+  const quality=document.getElementById("dlQuality").value;
+  if(!confirm("📦 "+names.length+" anime ke download links ("+quality+") save karein?"))return;
+  btn.disabled=true;
+  try{
+    const userId=await getCurrentUserId();
+    if(!userId){setMessage(msg,"error","Admin session verify nahi hua. Dobara login karo.");return;}
+    let added=0,updated=0,done=0;
+    for(const n of names){
+      setMessage(msg,"info","⏳ "+(++done)+"/"+names.length+" — "+n);
+      const r=await dlApply(groups[n].anime,quality,groups[n].items,userId);
+      added+=r.added;updated+=r.updated;
+    }
+    msg.style.whiteSpace="";
+    setMessage(msg,"success","✅ "+names.length+" anime done. Naye: "+added+", update: "+updated+".");
+    document.getElementById("dlMulti").value="";
+  }catch(err){setMessage(msg,"error","❌ Save failed: "+(err?.message||err));}
+  finally{btn.disabled=false;}
+}
+
 function switchSlot(slotName){
   const slots={
     anime:document.getElementById("slotAnime"),
     analytics:document.getElementById("slotAnalytics"),
     comments:document.getElementById("slotComments"),
     popup:document.getElementById("slotPopup"),
-    fanDub:document.getElementById("slotFanDub")
+    fanDub:document.getElementById("slotFanDub"),
+    download:document.getElementById("slotDownload")
   };
 
   Object.keys(slots).forEach(key=>{
@@ -691,11 +837,13 @@ function switchSlot(slotName){
   document.getElementById("tabBtnComments").classList.toggle("active",slotName==="comments");
   document.getElementById("tabBtnPopup").classList.toggle("active",slotName==="popup");
   document.getElementById("tabBtnFanDub").classList.toggle("active",slotName==="fanDub");
+  document.getElementById("tabBtnDownload").classList.toggle("active",slotName==="download");
 
   if(slotName==="analytics")loadAnalytics();
   if(slotName==="comments")loadAdminComments();
   if(slotName==="popup")loadPopupSettings();
   if(slotName==="fanDub"){loadFanDubAdmin();loadFanDubSettings();}
+  if(slotName==="download")dlLoadAnime();
 }
 
 
