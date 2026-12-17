@@ -718,7 +718,7 @@ async function dlLoadAnime(){
   if(dlAnimeAll.length){dlRenderList();return;}
   const {data,error}=await supabaseClient.from("anime").select("anime_id,id,title").order("title",{ascending:true});
   if(error){setMessage(document.getElementById("dlMsg1"),"error","Anime list load nahi hui: "+error.message);return;}
-  dlAnimeAll=data||[];dlRenderList();
+  dlAnimeAll=(data||[]).map(a=>({id:a.anime_id,title:a.title}));dlRenderList();
 }
 function dlRenderList(){
   const q=document.getElementById("dlSearch").value.trim().toLowerCase();
