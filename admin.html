@@ -745,13 +745,13 @@ async function dlApply(anime,quality,items,userId){
   const haveEp=new Set((eps||[]).map(e=>Number(e.episode_number)));
   const newEps=items.filter(i=>!haveEp.has(i.episode)).map(i=>({anime_id:anime.id,anime_title:anime.title,episode_number:i.episode,episode_title:defaultEpisodeTitle(i.episode),video_url:""}));
   if(newEps.length){const {error}=await supabaseClient.from("episodes").insert(newEps);if(error)throw error;}
-  const {data:links,error:e2}=await supabaseClient.from("episode_links").select("id,episode_number").eq("anime_name",anime.title).eq("quality",quality).in("episode_number",nums);
+  const {data:links,error:e2}=await supabaseClient.from("episode_links").select("episode_number").eq("anime_name",anime.title).eq("quality",quality).in("episode_number",nums);
   if(e2)throw e2;
-  const linkMap={};(links||[]).forEach(l=>linkMap[Number(l.episode_number)]=l.id);
+  const linkMap={};(links||[]).forEach(l=>linkMap[Number(l.episode_number)]=true);
   const inserts=[];let updated=0;
   for(const it of items){
     if(linkMap[it.episode]){
-      const {error}=await supabaseClient.from("episode_links").update({download_url:it.url}).eq("id",linkMap[it.episode]);
+      const {error}=await supabaseClient.from("episode_links").update({download_url:it.url}).eq("anime_name",anime.title).eq("quality",quality).eq("episode_number",it.episode);
       if(error)throw error;updated++;
     }else{
       inserts.push({anime_name:anime.title,episode_number:it.episode,quality,stream_url:"",download_url:it.url,created_by:userId});
