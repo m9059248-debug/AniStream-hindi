@@ -2555,6 +2555,7 @@ async function saveBulkEpisodes(episodes,opts){
 
     const existingSet=new Set((existing||[]).map(e=>Number(e.episode_number)));
     const newEpisodes=episodes.filter(ep=>!existingSet.has(ep.number));
+    const existingEpisodes=episodes.filter(ep=>existingSet.has(ep.number));
 
     if(newEpisodes.length){
       const {error}=await supabaseClient.from("episodes").insert(newEpisodes.map(ep=>({
@@ -2564,6 +2565,16 @@ async function saveBulkEpisodes(episodes,opts){
         episode_title:ep.title||defaultEpisodeTitle(ep.number),
         video_url:firstStreamUrl(ep.links)
       })));
+      if(error)throw error;
+    }
+
+    // Existing episode rows ko bhi bulk save ke stream/title se refresh karo.
+    for(const ep of existingEpisodes){
+      const {error}=await supabaseClient.from("episodes").update({
+        anime_title:selectedAnime.title,
+        episode_title:ep.title||defaultEpisodeTitle(ep.number),
+        video_url:firstStreamUrl(ep.links)
+      }).eq("anime_id",selectedAnime.id).eq("episode_number",ep.number);
       if(error)throw error;
     }
 
@@ -2935,6 +2946,12 @@ ${btnText?`<a href="${escapeHtml(btnLink||"#")}" target="_blank" rel="noopener" 
 <button type="button" class="secondary" style="${btnText?"":"flex:1"}">Close</button>
 </div>
 </div>`;
+card.querySelectorAll(".popup-preview-close, .popup-preview-actions button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    card.style.opacity="0.35";
+    setTimeout(()=>{card.style.opacity=isActive?"1":"0.45";},350);
+  });
+});
 }
 
 async function loadPopupSettings(){
@@ -2981,7 +2998,10 @@ const message=document.getElementById("popupMessage").value.trim();
 const image_url=document.getElementById("popupImage").value.trim();
 const button_text=document.getElementById("popupBtnText").value.trim();
 const button_link=document.getElementById("popupBtnLink").value.trim();
-const popup_version=document.getElementById("popupVersion").value.trim()||"v1";
+let popup_version=document.getElementById("popupVersion").value.trim()||"v1";
+// Har publish par naya version set hoga, isliye purane "show once" cache wale users ko bhi update dikhe.
+popup_version=popup_version+"-"+Date.now();
+document.getElementById("popupVersion").value=popup_version;
 
 if(is_active&&(!title||!message)){
 setMessage(statusEl,"error","❌ Popup ON rakhne ke liye kam se kam Title aur Message zaroori hai.");
