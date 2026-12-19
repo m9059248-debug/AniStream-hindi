@@ -128,7 +128,7 @@ button{border:0;padding:10px 16px;border-radius:var(--radius-sm);cursor:pointer;
 .bulk-title{flex:1;min-width:0}
 details.bulk-paste{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:800}
-.wide-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 10px;background:#07080f}
+.wide-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 10px;background:#07080f}
 .wide-preview[hidden]{display:none}
 .q-tabs{display:flex;gap:8px;margin:6px 0 12px}
 .q-tab{flex:1;padding:11px 6px;border-radius:var(--radius-md);border:1px solid var(--line);background:#0d0f1a;color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;box-shadow:none}
@@ -232,10 +232,8 @@ header h1{font-size:15px}
     <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
     <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
     <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
-    <label class="language-option"><input type="checkbox" value="Multi Language"> 🌐 Multi Language</label>
   </div>
-  <input id="addCustomLanguage" placeholder="Other languages (comma-separated), e.g. Korean, Chinese">
-  <p class="language-help">Selected aur custom languages database mein save hongi.</p>
+  <p class="language-help">Selected languages database ke anime.language column mein comma-separated save hongi.</p>
 
   <label class="small">Status</label>
   <select id="status">
@@ -289,10 +287,8 @@ header h1{font-size:15px}
       <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
       <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
       <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
-    <label class="language-option"><input type="checkbox" value="Multi Language"> 🌐 Multi Language</label>
     </div>
-    <input id="editCustomLanguage" placeholder="Other languages (comma-separated), e.g. Korean, Chinese">
-    <p class="language-help">Purani languages automatically select hongi. Custom languages comma se add kar sakte hain.</p>
+    <p class="language-help">Purani single language entry, jaise Hindi, automatically select ho jayegi.</p>
 
     <label class="small">Genre</label>
     <input id="editGenre" placeholder="Genre">
@@ -317,9 +313,6 @@ header h1{font-size:15px}
   <p class="small">Series ke liye episode number daalein. Movie ke liye 1 daal sakte hain.</p>
   <input id="episodeNumber" type="number" min="1" placeholder="Episode Number (Movie ke liye 1)">
   <input id="episodeTitle" placeholder="Title e.g. Full Movie / Episode 1">
-  <label class="small" for="episodeLanguage">Episode Language (sirf isi language ke episodes play honge)</label>
-  <select id="episodeLanguage"></select>
-  <p class="small">Multi Language: ek hi video/player link mein multiple audio tracks hon; viewer player ke audio menu se track choose karega. Source player ko multi-audio support karna zaroori hai.</p>
   <div class="quality-box">
     <div class="quality-title">📱 480p</div>
     <input id="stream480" placeholder="480p Stream Link">
@@ -342,8 +335,6 @@ header h1{font-size:15px}
 <div id="bulkEpisodeForm" class="box" style="display:none">
   <h2>📦 Multi Episodes — एक साथ कई Episodes Add करें</h2>
   <p class="small">Start Episode Number aur Kitne Episodes daalo, "Episode Rows banao" dabao. Har episode ki ek row banegi jisme chuni hui sabhi qualities ke Stream aur Download links ek saath bharne hain.</p>
-  <label class="small" for="bulkEpisodeLanguage">Episode Language</label>
-  <select id="bulkEpisodeLanguage"></select>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
     <div>
       <label class="small">Start Episode Number</label>
@@ -680,7 +671,7 @@ header h1{font-size:15px}
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu","Multi Language"];
+const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
 
@@ -873,7 +864,7 @@ function updateWidePreviews(){
   IMPORTANT: Yahan apna wahi email likho jo Supabase Authentication > Users
   mein admin account ke liye use karoge. Placeholder ko replace karna zaroori hai.
 */
-const ADMIN_EMAIL = "m9059248@gmail.com".toLowerCase();
+const ADMIN_EMAIL = "k99171561@gmail.com".toLowerCase();
 
 function setLoginMessage(type, message){
   const el=document.getElementById("adminLoginMessage");
@@ -1023,27 +1014,23 @@ function escapeHtml(value){
 
 /* LANGUAGE HELPERS */
 function parseLanguages(value){
-  const raw=Array.isArray(value)?value.join(","):String(value||"");
-  if(!raw.trim())return[];
-  return [...new Set(raw.split(/[,|;]/).map(v=>v.trim()).filter(Boolean))];
+  if(Array.isArray(value))return value.map(v=>String(v).trim()).filter(v=>AVAILABLE_LANGUAGES.includes(v));
+  const raw=String(value||"").trim();
+  if(!raw)return[];
+  return [...new Set(raw.split(/[,|;]/).map(v=>v.trim()).filter(v=>AVAILABLE_LANGUAGES.includes(v)))];
 }
 
 function getSelectedLanguages(containerId){
   const container=document.getElementById(containerId);
-  const checked=[...container.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);
-  const customId=containerId==="addLanguageOptions"?"addCustomLanguage":"editCustomLanguage";
-  const custom=parseLanguages(document.getElementById(customId)?.value||"");
-  return [...new Set([...checked,...custom])];
+  return [...container.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value).filter(v=>AVAILABLE_LANGUAGES.includes(v));
 }
 
 function setSelectedLanguages(containerId,value){
   const selected=parseLanguages(value);
   const container=document.getElementById(containerId);
-  container.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=selected.includes(input.value);});
-  const customId=containerId==="addLanguageOptions"?"addCustomLanguage":"editCustomLanguage";
-  const custom=selected.filter(lang=>!AVAILABLE_LANGUAGES.includes(lang));
-  const customInput=document.getElementById(customId);
-  if(customInput)customInput.value=custom.join(", ");
+  container.querySelectorAll('input[type="checkbox"]').forEach(input=>{
+    input.checked=selected.includes(input.value);
+  });
 }
 
 function serializeLanguages(languages){
@@ -1441,8 +1428,8 @@ function fillAnimeForm(anime){
   document.getElementById("animeId").value=createAnimeId(title);
   document.getElementById("animeTitle").value=title;
   document.getElementById("thumbnail").value=thumbnail;
-  /* AniList landscape banner preferred. Agar source banner na de, poster ko foreground poster + blurred wide backdrop ke roop mein use karo. */
-  document.getElementById("banner").value=anime.bannerImage||thumbnail;
+  /* Wide banner sirf source ke asli bannerImage se; poster ko banner na banao. */
+  document.getElementById("banner").value=anime.bannerImage||"";
   updateWidePreviews();
   document.getElementById("description").value=cleanDescription(anime.description||"");
 
@@ -1509,7 +1496,7 @@ async function addAnime(){
 
   setMessage(message,"success","✅ "+title+" add ho gaya!");
 
-  ["animeId","animeTitle","thumbnail","banner","description","genre","season","addCustomLanguage"].forEach(id=>{
+  ["animeId","animeTitle","thumbnail","banner","description","genre","season"].forEach(id=>{
     document.getElementById(id).value="";
   });
   updateWidePreviews();
@@ -1628,7 +1615,6 @@ async function deleteAnime(animeId,title){
   setMessage(message,"info","Anime delete ho raha hai...");
 
   await supabaseClient.from("episode_links").delete().eq("anime_name",title);
-  await supabaseClient.from("language_episodes").delete().eq("anime_id",animeId);
   await supabaseClient.from("episodes").delete().eq("anime_id",animeId);
   await supabaseClient.from("schedule").delete().eq("anime_id",animeId);
 
@@ -1675,17 +1661,6 @@ function showSelectedAnime(){
   ["animeDetails","episodeForm","bulkEpisodeForm","episodeList","scheduleForm","scheduleList"].forEach(id=>{
     document.getElementById(id).style.display="block";
   });
-
-  const episodeLanguageSelect=document.getElementById("episodeLanguage");
-  const availableEpisodeLanguages=parseLanguages(selectedAnime.language);
-  const safeEpisodeLanguages=[...new Set([...(availableEpisodeLanguages.length?availableEpisodeLanguages:["Hindi"]), "Multi Language"])];
-  const previousEpisodeLanguage=episodeLanguageSelect.value;
-  episodeLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang==="Multi Language"?"🎧 Multi Language (single file with multiple audio tracks)":lang)}</option>`).join("");
-  episodeLanguageSelect.value=safeEpisodeLanguages.includes(previousEpisodeLanguage)?previousEpisodeLanguage:(safeEpisodeLanguages.includes("Hindi")?"Hindi":safeEpisodeLanguages[0]);
-  const bulkLanguageSelect=document.getElementById("bulkEpisodeLanguage");
-  const previousBulkLanguage=bulkLanguageSelect.value;
-  bulkLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang==="Multi Language"?"🎧 Multi Language (single file with multiple audio tracks)":lang)}</option>`).join("");
-  bulkLanguageSelect.value=safeEpisodeLanguages.includes(previousBulkLanguage)?previousBulkLanguage:episodeLanguageSelect.value;
 
   const isMov=isMovieRecord(selectedAnime);
   const info=document.getElementById("selectedAnimeInfo");
@@ -1794,7 +1769,6 @@ async function saveAnimeDetails(){
   if(oldTitle&&oldTitle!==title){
     await supabaseClient.from("episode_links").update({anime_name:title}).eq("anime_name",oldTitle);
     await supabaseClient.from("episodes").update({anime_title:title}).eq("anime_id",selectedAnime.id);
-    await supabaseClient.from("language_episodes").update({anime_title:title}).eq("anime_id",selectedAnime.id);
     await supabaseClient.from("schedule").update({anime_title:title}).eq("anime_id",selectedAnime.id);
   }
 
@@ -1869,7 +1843,6 @@ async function addEpisode(){
 
   const episodeNumber=document.getElementById("episodeNumber").value;
   const episodeTitle=document.getElementById("episodeTitle").value.trim();
-  const language=document.getElementById("episodeLanguage").value||"Hindi";
   const message=document.getElementById("episodeMessage");
   const qualityLinks=getQualityInputs();
 
@@ -1877,10 +1850,12 @@ async function addEpisode(){
     setMessage(message,"error","❌ Valid episode number enter karo.");
     return;
   }
-  if(!qualityLinks.some(link=>link.stream_url)){
-    setMessage(message,"error","❌ Kam se kam ek Stream Link zaroori hai.");
+
+  if(!qualityLinks.length){
+    setMessage(message,"error","❌ Kam se kam ek quality ka link add karo.");
     return;
   }
+
   for(const link of qualityLinks){
     if(!isWebUrl(link.stream_url)||!isWebUrl(link.download_url)){
       setMessage(message,"error","❌ Links http:// ya https:// se shuru hone chahiye.");
@@ -1888,80 +1863,48 @@ async function addEpisode(){
     }
   }
 
-  setMessage(message,"info","Episode save ho raha hai...");
+  setMessage(message,"info","Link save ho raha hai...");
+
   const episodeNum=Number(episodeNumber);
   const episodeTitleFinal=episodeTitle||defaultEpisodeTitle(episodeNumber);
   const userId=await getCurrentUserId();
-  if(!userId){
-    setMessage(message,"error","❌ Admin session verify nahi hua. Logout karke dobara login karein.");
-    return;
-  }
-  const seasonMatch=String(selectedAnime.season||"").match(/season\s*(\d+)/i);
-  const seasonNumber=seasonMatch?Number(seasonMatch[1]):1;
-  const primaryStream=(qualityLinks.find(l=>l.quality==="720p"&&l.stream_url)||qualityLinks.find(l=>l.stream_url)||{}).stream_url||"";
 
   try{
-    /* One language + one season + one episode is a unique playable record. */
-    const {data:existingLanguageEpisode,error:checkLanguageError}=await supabaseClient
-      .from("language_episodes").select("id")
-      .eq("anime_id",selectedAnime.id).eq("language",language)
-      .eq("season_number",seasonNumber).eq("episode_number",episodeNum).limit(1);
-    if(checkLanguageError)throw checkLanguageError;
+    const {data:existing,error:existingError}=await supabaseClient.from("episodes").select("id").eq("anime_id",selectedAnime.id).eq("episode_number",episodeNum).limit(1);
+    if(existingError)throw existingError;
 
-    const languageEpisodePayload={
-      anime_id:selectedAnime.id,
-      anime_title:selectedAnime.title,
-      language,
-      season_number:seasonNumber,
-      episode_number:episodeNum,
-      episode_title:episodeTitleFinal,
-      stream_url:primaryStream,
-      created_by:userId
-    };
-    if(existingLanguageEpisode?.length){
-      const {error}=await supabaseClient.from("language_episodes").update(languageEpisodePayload)
-        .eq("anime_id",selectedAnime.id).eq("language",language)
-        .eq("season_number",seasonNumber).eq("episode_number",episodeNum);
-      if(error)throw error;
-    }else{
-      const {error}=await supabaseClient.from("language_episodes").insert([languageEpisodePayload]);
+    if(!existing||!existing.length){
+      const {error}=await supabaseClient.from("episodes").insert([{
+        anime_id:selectedAnime.id,
+        anime_title:selectedAnime.title,
+        episode_number:episodeNum,
+        episode_title:episodeTitleFinal,
+        video_url:firstStreamUrl(qualityLinks)
+      }]);
       if(error)throw error;
     }
 
-    /* Keep legacy Hindi/old-page episode rows compatible, without merging language-specific streams. */
-    if(language==="Hindi"){
-      const {data:existingLegacy,error:legacyCheckError}=await supabaseClient.from("episodes").select("id")
-        .eq("anime_id",selectedAnime.id).eq("episode_number",episodeNum).limit(1);
-      if(legacyCheckError)throw legacyCheckError;
-      const legacyPayload={anime_id:selectedAnime.id,anime_title:selectedAnime.title,episode_number:episodeNum,episode_title:episodeTitleFinal,video_url:primaryStream};
-      if(existingLegacy?.length){
-        const {error}=await supabaseClient.from("episodes").update(legacyPayload).eq("id",existingLegacy[0].id);
-        if(error)throw error;
-      }else{
-        const {error}=await supabaseClient.from("episodes").insert([legacyPayload]);
-        if(error)throw error;
-      }
-    }
+    const toReplace={};
+    qualityLinks.forEach(l=>{toReplace[l.quality]=[episodeNum];});
+    await replaceQualityLinks(toReplace);
 
-    await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title)
-      .eq("episode_number",episodeNum).eq("language",language);
     const rows=qualityLinks.map(link=>({
       anime_name:selectedAnime.title,
       episode_number:episodeNum,
-      language,
       quality:link.quality,
       stream_url:link.stream_url||"",
       download_url:link.download_url||"",
       created_by:userId
     }));
+
     const {error:linksError}=await supabaseClient.from("episode_links").insert(rows);
     if(linksError)throw linksError;
   }catch(error){
-    setMessage(message,"error","❌ Save failed: "+error.message+". Agar language column missing hai to included SQL migration run karein.");
+    setMessage(message,"error","❌ Save failed: "+error.message);
     return;
   }
 
-  setMessage(message,"success","✅ "+language+" episode successfully save ho gaya!");
+  setMessage(message,"success","✅ Links successfully save ho gaye!");
   clearEpisodeForm();
   displayEpisodes();
 }
@@ -2031,42 +1974,67 @@ async function deleteZipPackage(id){
 
 async function displayEpisodes(){
   if(!selectedAnime)return;
+
   const container=document.getElementById("episodesContainer");
   container.innerHTML='<div class="empty">Loading links...</div>';
   loadZipPackagesAdmin();
-  const [languageRes,legacyRes,linkRes]=await Promise.all([
-    supabaseClient.from("language_episodes").select("*").eq("anime_id",selectedAnime.id).order("season_number").order("episode_number"),
+
+  const [epRes,linkRes]=await Promise.all([
     supabaseClient.from("episodes").select("*").eq("anime_id",selectedAnime.id).order("episode_number",{ascending:true}),
     supabaseClient.from("episode_links").select("*").eq("anime_name",selectedAnime.title).order("episode_number",{ascending:true})
   ]);
-  if(languageRes.error&&legacyRes.error){container.innerHTML='<div class="empty">❌ '+escapeHtml(languageRes.error.message||legacyRes.error.message)+'</div>';return;}
-  /* Merge new language_episodes and legacy episodes; never hide older rows
-     just because at least one new-format episode exists. */
-  const languageData=languageRes.data||[];
-  const legacyData=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));
-  const data=[...languageData];
-  legacyData.forEach(ep=>{
-    const exists=data.some(item=>Number(item.episode_number)===Number(ep.episode_number)
-      &&String(item.language||"Hindi")==="Hindi"
-      &&Number(item.season_number||1)===1);
-    if(!exists)data.push(ep);
-  });
-  data.sort((x,y)=>Number(x.season_number||1)-Number(y.season_number||1)
-    ||String(x.language||"Hindi").localeCompare(String(y.language||"Hindi"))
-    ||Number(x.episode_number)-Number(y.episode_number));
+
+  if(epRes.error){
+    container.innerHTML='<div class="empty">❌ '+escapeHtml(epRes.error.message)+'</div>';
+    return;
+  }
+
+  const data=epRes.data||[];
   const linksByEpisode={};
-  (linkRes.data||[]).forEach(link=>{const key=String(link.language||"Hindi")+"::"+Number(link.episode_number);(linksByEpisode[key]=linksByEpisode[key]||[]).push(link);});
+
+  (linkRes.data||[]).forEach(link=>{
+    const key=Number(link.episode_number);
+    (linksByEpisode[key]=linksByEpisode[key]||[]).push(link);
+  });
+
+  /* Agla episode number bulk form mein apne aap bhar do */
   const lastEpisode=data.reduce((max,ep)=>Math.max(max,Number(ep.episode_number)||0),0);
-  if(!bulkHasInput()){document.getElementById("bulkStartEpisode").value=lastEpisode+1;updateBulkSummary();}
-  if(!data.length){container.innerHTML='<div class="empty">Abhi koi individual episode link add nahi hua.</div>';return;}
+  if(!bulkHasInput()){
+    document.getElementById("bulkStartEpisode").value=lastEpisode+1;
+    updateBulkSummary();
+  }
+
+  if(!data.length){
+    container.innerHTML='<div class="empty">Abhi koi individual episode link add nahi hua.</div>';
+    return;
+  }
+
   container.innerHTML="";
+
   data.forEach(ep=>{
-    const div=document.createElement("div");div.className="episode-item";
-    const language=ep.language||"Hindi";
-    const qualityData=(linksByEpisode[language+"::"+Number(ep.episode_number)]||[]).slice().sort((a,b)=>(parseInt(b.quality)||0)-(parseInt(a.quality)||0));
-    const qualityHTML=qualityData.map(link=>`<div class="quality-box"><div class="quality-title">${escapeHtml(link.quality)}</div>${link.stream_url?`<div class="link-box"><div class="link-label">▶ Stream Link</div><div class="link-text">${escapeHtml(link.stream_url)}</div></div>`:""}${link.download_url?`<div class="link-box"><div class="link-label">⬇ Download Link</div><div class="link-text">${escapeHtml(link.download_url)}</div></div>`:""}</div>`).join("");
-    div.innerHTML="<b>"+(isMovieRecord(selectedAnime)?"Movie Link: ":"Episode ")+escapeHtml(String(ep.episode_number))+" <span class='type-badge'>"+escapeHtml(language)+" • Season "+escapeHtml(String(ep.season_number||1))+"</span></b><p style='margin-top:5px;color:#a4a9bd'>"+escapeHtml(ep.episode_title||"")+"</p>"+qualityHTML;
-    const del=document.createElement("button");del.className="delete-btn";del.style.marginTop="10px";del.textContent="🗑️ Delete Episode";del.addEventListener("click",()=>deleteEpisode(ep.id,language,ep.episode_number));div.appendChild(del);container.appendChild(div);
+    const div=document.createElement("div");
+    div.className="episode-item";
+
+    const qualityData=(linksByEpisode[Number(ep.episode_number)]||[]).slice().sort((a,b)=>(parseInt(a.quality)||0)-(parseInt(b.quality)||0));
+
+    const qualityHTML=qualityData.map(link=>`
+      <div class="quality-box">
+        <div class="quality-title">${escapeHtml(link.quality)}</div>
+        ${link.stream_url?`<div class="link-box"><div class="link-label">▶ Stream Link</div><div class="link-text">${escapeHtml(link.stream_url)}</div></div>`:""}
+        ${link.download_url?`<div class="link-box"><div class="link-label">⬇ Download Link</div><div class="link-text">${escapeHtml(link.download_url)}</div></div>`:""}
+      </div>
+    `).join("");
+
+    div.innerHTML="<b>"+(isMovieRecord(selectedAnime)?"Movie Link: ":"Episode ")+escapeHtml(String(ep.episode_number))+"</b><p style='margin-top:5px;color:#a4a9bd'>"+escapeHtml(ep.episode_title||"")+"</p>"+qualityHTML;
+
+    const del=document.createElement("button");
+    del.className="delete-btn";
+    del.style.marginTop="10px";
+    del.textContent="🗑️ Delete Episode";
+    del.addEventListener("click",()=>deleteEpisode(ep.id));
+    div.appendChild(del);
+
+    container.appendChild(div);
   });
 }
 
@@ -2351,57 +2319,80 @@ async function addBulkFromPaste(){
 /* ---------- Dono modes ka common save ---------- */
 async function saveBulkEpisodes(episodes,opts){
   const {message,button,onDone}=opts;
-  if(!episodes.length){setMessage(message,"error","❌ Kam se kam ek episode ka link bharo.");return;}
-  for(const ep of episodes){
-    if(!ep.links.some(link=>link.stream_url)){setMessage(message,"error","❌ Episode "+ep.number+" ke liye kam se kam ek Stream Link zaroori hai.");return;}
-    for(const link of ep.links){if(!isWebUrl(link.stream_url)||!isWebUrl(link.download_url)){setMessage(message,"error","❌ Episode "+ep.number+" ("+link.quality+") ka link http:// ya https:// se shuru hona chahiye.");return;}}
+
+  if(!episodes.length){
+    setMessage(message,"error","❌ Kam se kam ek episode ka link bharo.");
+    return;
   }
-  const language=document.getElementById("bulkEpisodeLanguage").value||"Hindi";
-  const first=episodes[0].number,last=episodes[episodes.length-1].number;
-  if(!confirm("📦 "+episodes.length+" "+language+" episodes (Ep "+first+" se Ep "+last+") '"+selectedAnime.title+"' mein save karein?"))return;
-  button.disabled=true;
-  try{
-    const userId=await getCurrentUserId();
-    if(!userId)throw new Error("Admin session verify nahi hua. Logout karke dobara login karein.");
-    setMessage(message,"info","⏳ Database mein save ho raha hai...");
-    const seasonMatch=String(selectedAnime.season||"").match(/season\s*(\d+)/i);
-    const seasonNumber=seasonMatch?Number(seasonMatch[1]):1;
-    const numbers=episodes.map(ep=>ep.number);
-    const {data:existingLang,error:existingLangError}=await supabaseClient.from("language_episodes").select("episode_number")
-      .eq("anime_id",selectedAnime.id).eq("language",language).eq("season_number",seasonNumber).in("episode_number",numbers);
-    if(existingLangError)throw existingLangError;
-    const existingSet=new Set((existingLang||[]).map(e=>Number(e.episode_number)));
-    const langRows=episodes.map(ep=>({
-      anime_id:selectedAnime.id,anime_title:selectedAnime.title,language,season_number:seasonNumber,
-      episode_number:ep.number,episode_title:ep.title||defaultEpisodeTitle(ep.number),
-      stream_url:(ep.links.find(l=>l.quality==="720p"&&l.stream_url)||ep.links.find(l=>l.stream_url)||{}).stream_url||"",
-      created_by:userId
-    }));
-    for(const row of langRows){
-      let query=supabaseClient.from("language_episodes");
-      if(existingSet.has(Number(row.episode_number))){
-        const {error}=await query.update(row).eq("anime_id",selectedAnime.id).eq("language",language).eq("season_number",seasonNumber).eq("episode_number",row.episode_number);
-        if(error)throw error;
-      }else{
-        const {error}=await query.insert([row]);
-        if(error)throw error;
+
+  for(const ep of episodes){
+    for(const link of ep.links){
+      if(!isWebUrl(link.stream_url)||!isWebUrl(link.download_url)){
+        setMessage(message,"error","❌ Episode "+ep.number+" ("+link.quality+") ka link http:// ya https:// se shuru hona chahiye.");
+        return;
       }
     }
-    if(language==="Hindi"){
-      const {data:legacyRows,error:legacyErr}=await supabaseClient.from("episodes").select("episode_number").eq("anime_id",selectedAnime.id).in("episode_number",numbers);
-      if(legacyErr)throw legacyErr;
-      const legacySet=new Set((legacyRows||[]).map(e=>Number(e.episode_number)));
-      const newLegacy=episodes.filter(ep=>!legacySet.has(ep.number));
-      if(newLegacy.length){const {error}=await supabaseClient.from("episodes").insert(newLegacy.map(ep=>({anime_id:selectedAnime.id,anime_title:selectedAnime.title,episode_number:ep.number,episode_title:ep.title||defaultEpisodeTitle(ep.number),video_url:(ep.links.find(l=>l.quality==="720p"&&l.stream_url)||ep.links.find(l=>l.stream_url)||{}).stream_url||""})));if(error)throw error;}
+  }
+
+  const first=episodes[0].number;
+  const last=episodes[episodes.length-1].number;
+
+  if(!confirm("📦 "+episodes.length+" episodes (Ep "+first+" se Ep "+last+") '"+selectedAnime.title+"' mein save karein?\n\nPehle se maujood episode ke same quality ke links replace ho jayenge."))return;
+
+  button.disabled=true;
+
+  try{
+    const userId=await getCurrentUserId();
+
+    setMessage(message,"info","⏳ Database mein save ho raha hai...");
+
+    const numbers=episodes.map(ep=>ep.number);
+    const {data:existing,error:existingError}=await supabaseClient.from("episodes").select("episode_number").eq("anime_id",selectedAnime.id).in("episode_number",numbers);
+    if(existingError)throw existingError;
+
+    const existingSet=new Set((existing||[]).map(e=>Number(e.episode_number)));
+    const newEpisodes=episodes.filter(ep=>!existingSet.has(ep.number));
+
+    if(newEpisodes.length){
+      const {error}=await supabaseClient.from("episodes").insert(newEpisodes.map(ep=>({
+        anime_id:selectedAnime.id,
+        anime_title:selectedAnime.title,
+        episode_number:ep.number,
+        episode_title:ep.title||defaultEpisodeTitle(ep.number),
+        video_url:firstStreamUrl(ep.links)
+      })));
+      if(error)throw error;
     }
-    await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title).eq("language",language).in("episode_number",numbers);
-    const rows=[];episodes.forEach(ep=>ep.links.forEach(l=>rows.push({anime_name:selectedAnime.title,episode_number:ep.number,language,quality:l.quality,stream_url:l.stream_url||"",download_url:l.download_url||"",created_by:userId})));
-    for(let i=0;i<rows.length;i+=100){const {error}=await supabaseClient.from("episode_links").insert(rows.slice(i,i+100));if(error)throw error;}
+
+    const toReplace={};
+    episodes.forEach(ep=>ep.links.forEach(l=>{
+      (toReplace[l.quality]=toReplace[l.quality]||[]).push(ep.number);
+    }));
+    await replaceQualityLinks(toReplace);
+
+    const rows=[];
+    episodes.forEach(ep=>ep.links.forEach(l=>rows.push({
+      anime_name:selectedAnime.title,
+      episode_number:ep.number,
+      quality:l.quality,
+      stream_url:l.stream_url||"",
+      download_url:l.download_url||"",
+      created_by:userId
+    })));
+
+    for(let i=0;i<rows.length;i+=100){
+      const {error}=await supabaseClient.from("episode_links").insert(rows.slice(i,i+100));
+      if(error)throw error;
+    }
+
     onDone();
-    setMessage(message,"success","✅ "+episodes.length+" "+language+" episodes save ho gaye (Ep "+first+" → Ep "+last+").");
+    setMessage(message,"success","✅ "+episodes.length+" episodes save ho gaye (Ep "+first+" → Ep "+last+"). Naye: "+newEpisodes.length+", update: "+(episodes.length-newEpisodes.length)+".");
     displayEpisodes();
-  }catch(err){setMessage(message,"error","❌ Save failed: "+(err?.message||err)+". SQL migration run hui hai ya nahi check karein.");}
-  finally{button.disabled=false;}
+  }catch(err){
+    setMessage(message,"error","❌ Episode links save failed: "+(err?.message||err)+". Kuch episodes save ho chuke ho sakte hain, niche list check karo.");
+  }finally{
+    button.disabled=false;
+  }
 }
 
 async function getEpisodeLinks(episodeNumber){
@@ -2412,43 +2403,24 @@ async function getEpisodeLinks(episodeNumber){
   return data||[];
 }
 
-async function deleteEpisode(id,language="Hindi",episodeNumber=null){
-  if(!selectedAnime){alert("Pehle anime select karo.");return;}
-  if(!confirm(`Kya Episode ${episodeNumber??""} (${language}) delete karna hai? Is language ke episode aur quality links delete honge.`))return;
-  try{
-    if(episodeNumber!==null && episodeNumber!==undefined){
-      const number=Number(episodeNumber);
-      // Remove language-specific episode row first. A missing table/permission error is surfaced clearly.
-      const {error:languageError}=await supabaseClient.from("language_episodes").delete()
-        .eq("anime_id",selectedAnime.id).eq("language",language).eq("episode_number",number);
-      if(languageError)throw languageError;
-      const {error:linksError}=await supabaseClient.from("episode_links").delete()
-        .eq("anime_name",selectedAnime.title).eq("language",language).eq("episode_number",number);
-      if(linksError)throw linksError;
-      // Keep legacy Hindi rows in sync; don't touch another language's legacy data.
-      if(language==="Hindi"){
-        const {error:legacyError}=await supabaseClient.from("episodes").delete()
-          .eq("anime_id",selectedAnime.id).eq("episode_number",number);
-        if(legacyError)throw legacyError;
-      }
-    }else{
-      const {data:episodeData,error:readError}=await supabaseClient.from("episodes")
-        .select("anime_id,episode_number").eq("id",id).maybeSingle();
-      if(readError)throw readError;
-      if(!episodeData)throw new Error("Episode record nahi mila. List refresh karke dobara try karein.");
-      const {error:linksError}=await supabaseClient.from("episode_links").delete()
-        .eq("anime_name",selectedAnime.title).eq("language",language)
-        .eq("episode_number",Number(episodeData.episode_number));
-      if(linksError)throw linksError;
-      const {error:legacyError}=await supabaseClient.from("episodes").delete().eq("id",id);
-      if(legacyError)throw legacyError;
-    }
-    alert("✅ Episode aur uske related links delete ho gaye.");
-    await displayEpisodes();
-  }catch(err){
-    console.error("Delete episode error:",err);
-    alert("❌ Delete failed: "+(err?.message||String(err))+". Supabase RLS permissions check karein.");
+async function deleteEpisode(id){
+  if(!confirm("Kya tum ise delete karna chahte ho?"))return;
+
+  const {data:episodeData}=await supabaseClient.from("episodes").select("anime_id,episode_number").eq("id",id).maybeSingle();
+
+  if(episodeData){
+    await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title).eq("episode_number",Number(episodeData.episode_number));
   }
+
+  const {error}=await supabaseClient.from("episodes").delete().eq("id",id);
+
+  if(error){
+    alert("❌ Delete failed: "+error.message);
+    return;
+  }
+
+  alert("✅ Successfully deleted!");
+  displayEpisodes();
 }
 
 async function deleteAllEpisodes(){
@@ -2462,8 +2434,6 @@ async function deleteAllEpisodes(){
   try{
     const {error:linkError}=await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title);
     if(linkError)throw linkError;
-    const {error:languageError}=await supabaseClient.from("language_episodes").delete().eq("anime_id",selectedAnime.id);
-    if(languageError)throw languageError;
 
     const {error}=await supabaseClient.from("episodes").delete().eq("anime_id",selectedAnime.id);
     if(error)throw error;
