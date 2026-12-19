@@ -313,7 +313,7 @@ iframe {
   width: 112px;
   height: 63px;
   flex: 0 0 112px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 5px;
   background: #1a1d29;
 }
@@ -581,6 +581,14 @@ video {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* Clear episode numbering and uncropped thumbnails */
+#episodeNav .episode-card{min-height:72px;}
+#episodeNav .episode-thumb{object-fit:contain;background:#090b12;}
+#episodeNav .episode-card-title{font-size:13px;}
+#episodeNav .episode-card-meta{font-size:11px;}
+#episodeNav .episode-card-play{font-size:11px;}
+
 </style>
 </head>
 
@@ -1447,10 +1455,16 @@ async function loadLanguageEpisode() {
   );
 
   if (!current) {
-    // Requested episode may be an older record stored only in the legacy episodes table.
-    // Do not silently play a different episode from language_episodes.
-    return null;
+    current =
+      all.find(r =>
+        r.language === chosenLanguage &&
+        Number(r.episode_number) === Number(episodeNumber)
+      ) ||
+      all.find(r => r.language === chosenLanguage) ||
+      all[0];
   }
+
+  if (!current) return null;
 
   activeLanguageEpisode = current;
 
@@ -1948,52 +1962,78 @@ function renderFallbackButton(safe) {
 
 async function loadEpisodeList() {
   if (!animeId) {
-    episodeNav.innerHTML = '<div class="message" style="color:#ff6b81">Anime ID nahi mili.</div>';
+    episodeNav.innerHTML =
+      '<div class="message" style="color:#ff6b81">Anime ID nahi mili.</div>';
     return;
   }
 
-  // Merge modern language episodes with legacy episode rows, so adding a new row
-  // in either table never hides the episodes already saved in the other table.
-  const [languageResult, legacyResult] = await Promise.all([
-    supabaseClient.from("language_episodes")
-      .select("episode_number,episode_title,language,season_number")
-      .eq("anime_id", animeId).order("season_number", {ascending:true}).order("episode_number", {ascending:true}),
-    supabaseClient.from("episodes")
-      .select("episode_number,episode_title")
-      .eq("anime_id", animeId).order("episode_number", {ascending:true})
-  ]);
+  const {
+    data: languageRows,
+    error: languageRowsError
+  } = await supabaseClient
+    .from("language_episodes")
+    .select("episode_number,episode_title,language,season_number")
+    .eq("anime_id", animeId)
+    .order("season_number", { ascending: true })
+    .order("episode_number", { ascending: true });
 
-  const languageRows = !languageResult.error ? (languageResult.data || []) : [];
-  const legacyRows = !legacyResult.error ? (legacyResult.data || []) : [];
-  const merged = [...languageRows];
-  const seen = new Set(languageRows.map(ep => String(ep.episode_number)));
-  legacyRows.forEach(ep => {
-    if (!seen.has(String(ep.episode_number))) {
-      seen.add(String(ep.episode_number));
-      merged.push({...ep, language:"Hindi", season_number:1, legacy:true});
+  if (!languageRowsError && languageRows?.length) {
+    const lang =
+      requestedLanguage ||
+      (languageRows.some(r => r.language === "Hindi")
+        ? "Hindi"
+        : languageRows[0].language);
+
+    // List all episodes in the selected language across every season.
+    const chosen = languageRows
+      .filter(r => r.language === lang)
+      .sort((a, b) =>
+        (Number(a.season_number) - Number(b.season_number)) ||
+        (Number(a.episode_number) - Number(b.episode_number))
+      );
+
+    if (chosen.length) {
+      const current = chosen.find(ep =>
+        Number(ep.season_number || 1) === Number(requestedSeason || 1) &&
+        Number(ep.episode_number) === Number(episodeNumber)
+      ) || chosen.find(ep => Number(ep.episode_number) === Number(episodeNumber)) || chosen[0];
+
+      renderEpisodeCards(
+        chosen,
+        current,
+        ep =>
+          `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number || 1}&episode=${ep.episode_number}`,
+        lang
+      );
+
+      return;
     }
-  });
+  }
 
-  if (!merged.length) {
-    console.error("Episode list errors:", languageResult.error, legacyResult.error);
-    episodeNav.innerHTML = '<div class="message">Abhi koi episode available nahi hai.</div>';
+  const { data, error } = await supabaseClient
+    .from("episodes")
+    .select("episode_number,episode_title")
+    .eq("anime_id", animeId)
+    .order("episode_number", { ascending: true });
+
+  if (error || !data?.length) {
+    episodeNav.innerHTML =
+      '<div class="message">Abhi koi episode available nahi hai.</div>';
     return;
   }
 
-  merged.sort((a,b) => Number(a.season_number||1)-Number(b.season_number||1) || Number(a.episode_number)-Number(b.episode_number));
-  const current = merged.find(ep =>
-    Number(ep.episode_number) === Number(episodeNumber) &&
-    (!requestedLanguage || ep.language === requestedLanguage) &&
-    (ep.legacy || Number(ep.season_number||1) === Number(requestedSeason||1))
-  ) || merged.find(ep => Number(ep.episode_number) === Number(episodeNumber)) || merged[0];
+  const current = data.find(
+    ep => Number(ep.episode_number) === Number(episodeNumber)
+  ) || data[0];
 
   renderEpisodeCards(
-    merged,
+    data,
     current,
-    ep => ep.legacy
-      ? `watch.html?id=${encodeURIComponent(animeId)}&episode=${encodeURIComponent(ep.episode_number)}`
-      : `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number||1}&episode=${encodeURIComponent(ep.episode_number)}`,
-    "All Episodes"
+    ep =>
+      "watch.html?id=" +
+      encodeURIComponent(animeId) +
+      "&episode=" +
+      encodeURIComponent(ep.episode_number)
   );
 }
 
