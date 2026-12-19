@@ -319,6 +319,7 @@ header h1{font-size:15px}
   <input id="episodeTitle" placeholder="Title e.g. Full Movie / Episode 1">
   <label class="small" for="episodeLanguage">Episode Language (sirf isi language ke episodes play honge)</label>
   <select id="episodeLanguage"></select>
+  <p class="small">Multi Language: ek hi video/player link mein multiple audio tracks hon; viewer player ke audio menu se track choose karega. Source player ko multi-audio support karna zaroori hai.</p>
   <div class="quality-box">
     <div class="quality-title">📱 480p</div>
     <input id="stream480" placeholder="480p Stream Link">
@@ -1677,13 +1678,13 @@ function showSelectedAnime(){
 
   const episodeLanguageSelect=document.getElementById("episodeLanguage");
   const availableEpisodeLanguages=parseLanguages(selectedAnime.language);
-  const safeEpisodeLanguages=availableEpisodeLanguages.length?availableEpisodeLanguages:["Hindi"];
+  const safeEpisodeLanguages=[...new Set([...(availableEpisodeLanguages.length?availableEpisodeLanguages:["Hindi"]), "Multi Language"])];
   const previousEpisodeLanguage=episodeLanguageSelect.value;
-  episodeLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang)}</option>`).join("");
+  episodeLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang==="Multi Language"?"🎧 Multi Language (single file with multiple audio tracks)":lang)}</option>`).join("");
   episodeLanguageSelect.value=safeEpisodeLanguages.includes(previousEpisodeLanguage)?previousEpisodeLanguage:(safeEpisodeLanguages.includes("Hindi")?"Hindi":safeEpisodeLanguages[0]);
   const bulkLanguageSelect=document.getElementById("bulkEpisodeLanguage");
   const previousBulkLanguage=bulkLanguageSelect.value;
-  bulkLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang)}</option>`).join("");
+  bulkLanguageSelect.innerHTML=safeEpisodeLanguages.map(lang=>`<option value="${escapeHtml(lang)}">${escapeHtml(lang==="Multi Language"?"🎧 Multi Language (single file with multiple audio tracks)":lang)}</option>`).join("");
   bulkLanguageSelect.value=safeEpisodeLanguages.includes(previousBulkLanguage)?previousBulkLanguage:episodeLanguageSelect.value;
 
   const isMov=isMovieRecord(selectedAnime);
@@ -1891,6 +1892,10 @@ async function addEpisode(){
   const episodeNum=Number(episodeNumber);
   const episodeTitleFinal=episodeTitle||defaultEpisodeTitle(episodeNumber);
   const userId=await getCurrentUserId();
+  if(!userId){
+    setMessage(message,"error","❌ Admin session verify nahi hua. Logout karke dobara login karein.");
+    return;
+  }
   const seasonMatch=String(selectedAnime.season||"").match(/season\s*(\d+)/i);
   const seasonNumber=seasonMatch?Number(seasonMatch[1]):1;
   const primaryStream=(qualityLinks.find(l=>l.quality==="720p"&&l.stream_url)||qualityLinks.find(l=>l.stream_url)||{}).stream_url||"";
@@ -1910,7 +1915,8 @@ async function addEpisode(){
       season_number:seasonNumber,
       episode_number:episodeNum,
       episode_title:episodeTitleFinal,
-      stream_url:primaryStream
+      stream_url:primaryStream,
+      created_by:userId
     };
     if(existingLanguageEpisode?.length){
       const {error}=await supabaseClient.from("language_episodes").update(languageEpisodePayload)
@@ -2344,6 +2350,7 @@ async function saveBulkEpisodes(episodes,opts){
   button.disabled=true;
   try{
     const userId=await getCurrentUserId();
+    if(!userId)throw new Error("Admin session verify nahi hua. Logout karke dobara login karein.");
     setMessage(message,"info","⏳ Database mein save ho raha hai...");
     const seasonMatch=String(selectedAnime.season||"").match(/season\s*(\d+)/i);
     const seasonNumber=seasonMatch?Number(seasonMatch[1]):1;
@@ -2355,7 +2362,8 @@ async function saveBulkEpisodes(episodes,opts){
     const langRows=episodes.map(ep=>({
       anime_id:selectedAnime.id,anime_title:selectedAnime.title,language,season_number:seasonNumber,
       episode_number:ep.number,episode_title:ep.title||defaultEpisodeTitle(ep.number),
-      stream_url:(ep.links.find(l=>l.quality==="720p"&&l.stream_url)||ep.links.find(l=>l.stream_url)||{}).stream_url||""
+      stream_url:(ep.links.find(l=>l.quality==="720p"&&l.stream_url)||ep.links.find(l=>l.stream_url)||{}).stream_url||"",
+      created_by:userId
     }));
     for(const row of langRows){
       let query=supabaseClient.from("language_episodes");
