@@ -313,7 +313,7 @@ iframe {
   width: 112px;
   height: 63px;
   flex: 0 0 112px;
-  object-fit: contain;
+  object-fit: cover;
   border-radius: 5px;
   background: #1a1d29;
 }
@@ -581,14 +581,15 @@ video {
   -webkit-user-select: none;
   user-select: none;
 }
+</style>
 
-/* Clear episode numbering and uncropped thumbnails */
-#episodeNav .episode-card{min-height:72px;}
-#episodeNav .episode-thumb{object-fit:contain;background:#090b12;}
-#episodeNav .episode-card-title{font-size:13px;}
-#episodeNav .episode-card-meta{font-size:11px;}
-#episodeNav .episode-card-play{font-size:11px;}
-
+<style>
+/* Clear, full-width episode rows on mobile and desktop */
+.episode-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%}
+.episode-card{width:100%;box-sizing:border-box;min-height:68px}
+.episode-thumb{object-fit:contain!important;background:#11131b}
+.episode-card-info{min-width:0}
+.episode-card-title{overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -1548,14 +1549,28 @@ async function loadLanguageEpisode() {
 
   recordAnimeView();
 
-  const same = all
-    .filter(r =>
-      r.language === current.language &&
-      Number(r.season_number) === Number(current.season_number)
-    )
-    .sort((a, b) =>
-      Number(a.episode_number) - Number(b.episode_number)
-    );
+  // Combine language_episodes with legacy episodes so a newer single row
+  // never hides the full older episode list.
+  const { data: legacyRows, error: legacyError } = await supabaseClient
+    .from("episodes").select("*").eq("anime_id", animeId)
+    .order("episode_number", {ascending:true});
+
+  const mergedRows = [];
+  const seenRows = new Set();
+  [...all, ...(legacyRows || [])].forEach(row => {
+    const rowLanguage = String(row.language || current.language || "Hindi");
+    const rowSeason = Number(row.season_number || 1);
+    const rowEpisode = Number(row.episode_number);
+    const key = `${rowSeason}|${rowEpisode}|${rowLanguage.toLowerCase()}`;
+    if (seenRows.has(key)) return;
+    seenRows.add(key);
+    mergedRows.push({...row, language:rowLanguage, season_number:rowSeason});
+  });
+
+  const same = mergedRows
+    .filter(r => String(r.language).toLowerCase() === String(current.language).toLowerCase())
+    .sort((a,b) => Number(a.season_number)-Number(b.season_number) ||
+                    Number(a.episode_number)-Number(b.episode_number));
 
   renderEpisodeCards(
     same,
