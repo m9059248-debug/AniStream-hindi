@@ -232,6 +232,7 @@ header h1{font-size:15px}
     <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
     <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
     <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
+    <label class="language-option"><input type="checkbox" value="Multi Language"> 🌐 Multi Language</label>
   </div>
   <input id="addCustomLanguage" placeholder="Other languages (comma-separated), e.g. Korean, Chinese">
   <p class="language-help">Selected aur custom languages database mein save hongi.</p>
@@ -288,6 +289,7 @@ header h1{font-size:15px}
       <label class="language-option"><input type="checkbox" value="Japanese"> Japanese</label>
       <label class="language-option"><input type="checkbox" value="Tamil"> Tamil</label>
       <label class="language-option"><input type="checkbox" value="Telugu"> Telugu</label>
+    <label class="language-option"><input type="checkbox" value="Multi Language"> 🌐 Multi Language</label>
     </div>
     <input id="editCustomLanguage" placeholder="Other languages (comma-separated), e.g. Korean, Chinese">
     <p class="language-help">Purani languages automatically select hongi. Custom languages comma se add kar sakte hain.</p>
@@ -677,7 +679,7 @@ header h1{font-size:15px}
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu"];
+const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu","Multi Language"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
 
@@ -2391,17 +2393,42 @@ async function getEpisodeLinks(episodeNumber){
 }
 
 async function deleteEpisode(id,language="Hindi",episodeNumber=null){
-  if(!confirm("Kya tum ise delete karna chahte ho?"))return;
-  if(episodeNumber!==null){
-    const {error}=await supabaseClient.from("language_episodes").delete().eq("anime_id",selectedAnime.id).eq("language",language).eq("episode_number",Number(episodeNumber));
-    if(error){alert("❌ Delete failed: "+error.message);return;}
-    await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title).eq("language",language).eq("episode_number",Number(episodeNumber));
-    if(language==="Hindi")await supabaseClient.from("episodes").delete().eq("anime_id",selectedAnime.id).eq("episode_number",Number(episodeNumber));
-  }else{
-    const {data:episodeData}=await supabaseClient.from("episodes").select("anime_id,episode_number").eq("id",id).maybeSingle();
-    if(episodeData){await supabaseClient.from("episode_links").delete().eq("anime_name",selectedAnime.title).eq("episode_number",Number(episodeData.episode_number));const {error}=await supabaseClient.from("episodes").delete().eq("id",id);if(error){alert("❌ Delete failed: "+error.message);return;}}
+  if(!selectedAnime){alert("Pehle anime select karo.");return;}
+  if(!confirm(`Kya Episode ${episodeNumber??""} (${language}) delete karna hai? Is language ke episode aur quality links delete honge.`))return;
+  try{
+    if(episodeNumber!==null && episodeNumber!==undefined){
+      const number=Number(episodeNumber);
+      // Remove language-specific episode row first. A missing table/permission error is surfaced clearly.
+      const {error:languageError}=await supabaseClient.from("language_episodes").delete()
+        .eq("anime_id",selectedAnime.id).eq("language",language).eq("episode_number",number);
+      if(languageError)throw languageError;
+      const {error:linksError}=await supabaseClient.from("episode_links").delete()
+        .eq("anime_name",selectedAnime.title).eq("language",language).eq("episode_number",number);
+      if(linksError)throw linksError;
+      // Keep legacy Hindi rows in sync; don't touch another language's legacy data.
+      if(language==="Hindi"){
+        const {error:legacyError}=await supabaseClient.from("episodes").delete()
+          .eq("anime_id",selectedAnime.id).eq("episode_number",number);
+        if(legacyError)throw legacyError;
+      }
+    }else{
+      const {data:episodeData,error:readError}=await supabaseClient.from("episodes")
+        .select("anime_id,episode_number").eq("id",id).maybeSingle();
+      if(readError)throw readError;
+      if(!episodeData)throw new Error("Episode record nahi mila. List refresh karke dobara try karein.");
+      const {error:linksError}=await supabaseClient.from("episode_links").delete()
+        .eq("anime_name",selectedAnime.title).eq("language",language)
+        .eq("episode_number",Number(episodeData.episode_number));
+      if(linksError)throw linksError;
+      const {error:legacyError}=await supabaseClient.from("episodes").delete().eq("id",id);
+      if(legacyError)throw legacyError;
+    }
+    alert("✅ Episode aur uske related links delete ho gaye.");
+    await displayEpisodes();
+  }catch(err){
+    console.error("Delete episode error:",err);
+    alert("❌ Delete failed: "+(err?.message||String(err))+". Supabase RLS permissions check karein.");
   }
-  alert("✅ Successfully deleted!");displayEpisodes();
 }
 
 async function deleteAllEpisodes(){
