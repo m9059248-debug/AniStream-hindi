@@ -1361,66 +1361,52 @@ async function loadZipPackagesDetails(targetAnimeId){
 =================================== */
 
 async function loadEpisodes(targetAnimeId) {
-
   loadZipPackagesDetails(targetAnimeId);
-  episodeContainer.innerHTML =
-    '<div class="loading">Loading episodes...</div>';
+  episodeContainer.innerHTML = '<div class="loading">Loading episodes...</div>';
 
-  const {data:languageData,error:languageError}=await supabaseClient
-    .from("language_episodes").select("language,season_number,episode_number,episode_title")
-    .eq("anime_id",targetAnimeId).order("language").order("season_number").order("episode_number");
+  // Fetch BOTH current language_episodes and older episodes records.
+  const [langResult, legacyResult] = await Promise.all([
+    supabaseClient.from("language_episodes")
+      .select("language,season_number,episode_number,episode_title")
+      .eq("anime_id", targetAnimeId)
+      .order("season_number").order("episode_number"),
+    supabaseClient.from("episodes")
+      .select("episode_number,episode_title")
+      .eq("anime_id", targetAnimeId)
+      .order("episode_number", {ascending:true})
+  ]);
 
-  if(!languageError && languageData?.length){
-    episodeContainer.innerHTML="";
-    const groups={};
-    languageData.forEach(ep=>{const key=ep.language+" • Season "+ep.season_number;(groups[key]=groups[key]||[]).push(ep);});
-    Object.entries(groups).forEach(([label,episodes])=>{
-      const heading=document.createElement("h3");heading.textContent=label;heading.style.cssText="margin:14px 0 8px;color:#ff527d;font-size:14px";episodeContainer.appendChild(heading);
-      const list=document.createElement("div");list.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
-      episodes.forEach(ep=>{const a=document.createElement("a");a.className="episode-btn";a.href=`/watch.html?id=${encodeURIComponent(targetAnimeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`;a.innerHTML=`<span class="ep-num">EPISODE ${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">▶ ${escapeHtml(ep.language)}</span>`;list.appendChild(a);});
-      episodeContainer.appendChild(list);
-    });
-    return;
-  }
+  const languageRows = !langResult.error ? (langResult.data || []) : [];
+  const legacyRows = !legacyResult.error ? (legacyResult.data || []) : [];
+  // Keep language-specific records when episode number overlaps; append legacy-only episodes.
+  const merged = [...languageRows];
+  const seen = new Set(languageRows.map(ep => String(ep.episode_number)));
+  legacyRows.forEach(ep => {
+    if (!seen.has(String(ep.episode_number))) {
+      seen.add(String(ep.episode_number));
+      merged.push({...ep, language:"Hindi", season_number:1, legacy:true});
+    }
+  });
 
-  const {data,error} = await supabaseClient
-    .from("episodes")
-    .select("*")
-    .eq("anime_id",targetAnimeId)
-    .order("episode_number",{ascending:true});
-
-  if (error || !data || data.length === 0) {
-
-    console.error("Episode error:",error);
-
-    episodeContainer.innerHTML =
-      '<div class="empty">Abhi koi episode available nahi hai.</div>';
-
+  if (!merged.length) {
+    console.error("Episode loading errors:", langResult.error, legacyResult.error);
+    episodeContainer.innerHTML = '<div class="empty">Abhi koi episode available nahi hai.</div>';
     return;
   }
 
   episodeContainer.innerHTML = "";
-
-  data.forEach(episode => {
-
-    const a = document.createElement("a");
-
-    a.className = "episode-btn";
-
-    a.href =
-      `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(episode.episode_number)}`;
-
-    a.innerHTML = `
-      <span class="ep-num">
-        EPISODE ${escapeHtml(String(episode.episode_number))}
-      </span>
-
-      <span class="ep-tag">▶ Play Now</span>
-    `;
-
-    episodeContainer.appendChild(a);
-
+  merged.sort((a,b) => Number(a.season_number||1)-Number(b.season_number||1) || Number(a.episode_number)-Number(b.episode_number));
+  const list=document.createElement("div");
+  list.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+  merged.forEach(ep => {
+    const a=document.createElement("a"); a.className="episode-btn";
+    a.href=ep.legacy
+      ? `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}`
+      : `/watch.html?id=${encodeURIComponent(targetAnimeId)}&language=${encodeURIComponent(ep.language)}&season=${Number(ep.season_number||1)}&episode=${encodeURIComponent(ep.episode_number)}`;
+    a.innerHTML=`<span class="ep-num">EPISODE ${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">▶ ${escapeHtml(ep.language||"Play Now")}</span>`;
+    list.appendChild(a);
   });
+  episodeContainer.appendChild(list);
 }
 
 /* ===================================
