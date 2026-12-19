@@ -1337,7 +1337,7 @@ function renderEpisodeCards(rows, current, makeUrl, subLabel = "") {
 
       // Season removed from episode card metadata.
       meta.textContent =
-        `Episode ${ep.episode_number}${subLabel ? " • " + subLabel : ""}`;
+        `Episode ${ep.episode_number}${Number(ep.season_number || 1) > 1 ? " • S" + ep.season_number : ""}${subLabel ? " • " + subLabel : ""}`;
 
       const play = document.createElement("span");
       play.className = "episode-card-play";
@@ -1350,8 +1350,8 @@ function renderEpisodeCards(rows, current, makeUrl, subLabel = "") {
       a.appendChild(info);
 
       if (
-        Number(ep.episode_number) ===
-        Number(current?.episode_number)
+        Number(ep.episode_number) === Number(current?.episode_number) &&
+        Number(ep.season_number || 1) === Number(current?.season_number || 1)
       ) {
         a.classList.add("active");
       }
@@ -1976,27 +1976,25 @@ async function loadEpisodeList() {
         ? "Hindi"
         : languageRows[0].language);
 
-    const season = requestedSeason || 1;
-
-    const same = languageRows.filter(r =>
-      r.language === lang &&
-      Number(r.season_number) === season
-    );
-
-    const chosen = same.length
-      ? same
-      : languageRows.filter(r => r.language === lang);
+    // List all episodes in the selected language across every season.
+    const chosen = languageRows
+      .filter(r => r.language === lang)
+      .sort((a, b) =>
+        (Number(a.season_number) - Number(b.season_number)) ||
+        (Number(a.episode_number) - Number(b.episode_number))
+      );
 
     if (chosen.length) {
-      const current = chosen.find(
-        ep => Number(ep.episode_number) === Number(episodeNumber)
-      ) || chosen[0];
+      const current = chosen.find(ep =>
+        Number(ep.season_number || 1) === Number(requestedSeason || 1) &&
+        Number(ep.episode_number) === Number(episodeNumber)
+      ) || chosen.find(ep => Number(ep.episode_number) === Number(episodeNumber)) || chosen[0];
 
       renderEpisodeCards(
         chosen,
         current,
         ep =>
-          `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`,
+          `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number || 1}&episode=${ep.episode_number}`,
         lang
       );
 
