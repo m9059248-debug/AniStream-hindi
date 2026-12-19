@@ -1363,14 +1363,14 @@ function renderLanguageEpisodeList() {
   );
 
   if (!episodes.length) {
-    episodeContainer.innerHTML = '<div class="empty">Is language aur season ke episodes available nahi hain.</div>';
+    episodeContainer.innerHTML = '<div class="empty">Is language ke episodes available nahi hain.</div>';
     return;
   }
 
   episodes.forEach(episode => {
     const a = document.createElement("a");
     a.className = "episode-btn";
-    a.href = `/watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(selectedEpisodeLanguage)}&season=${encodeURIComponent(selectedEpisodeSeason)}&episode=${encodeURIComponent(episode.episode_number)}`;
+    a.href = `/watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(selectedEpisodeLanguage)}&season=${encodeURIComponent(episode.season_number || 1)}&episode=${encodeURIComponent(episode.episode_number)}`;
     const seasonLabel = Number(episode.season_number) > 1 ? ` • S${escapeHtml(String(episode.season_number))}` : "";
     a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(episode.episode_number))}${seasonLabel}</span><span class="ep-tag">▶ Play Now</span>`;
     episodeContainer.appendChild(a);
@@ -1397,8 +1397,7 @@ async function loadEpisodes(targetAnimeId) {
   if (!languageResult.error && languageResult.data?.length) {
     languageEpisodeRows = languageResult.data;
     const languageSelect = document.getElementById("episodeLanguageSelect");
-      languageSelect.onchange = () => { selectedEpisodeLanguage = languageSelect.value; selectedEpisodeSeason = ""; renderLanguageEpisodeList(); };
-    seasonSelect.onchange = () => { selectedEpisodeSeason = seasonSelect.value; renderLanguageEpisodeList(); };
+      languageSelect.onchange = () => { selectedEpisodeLanguage = languageSelect.value; renderLanguageEpisodeList(); };
     renderLanguageEpisodeList();
     return;
   }
