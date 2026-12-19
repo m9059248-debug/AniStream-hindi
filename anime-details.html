@@ -763,8 +763,7 @@ header{
     <div id="episodeLanguageControls" class="episode-language-controls" style="display:none;">
       <label for="episodeLanguageSelect">Audio Language</label>
       <select id="episodeLanguageSelect" class="episode-select" aria-label="Select audio language"></select>
-      <label for="episodeSeasonSelect">Season</label>
-      <select id="episodeSeasonSelect" class="episode-select" aria-label="Select season"></select>
+
     </div>
     <div id="episodeContainer" class="episodes">
       <div class="loading">Episodes load ho rahe hain...</div>
@@ -1338,7 +1337,6 @@ let legacyEpisodeRows = [];
 function renderLanguageEpisodeList() {
   const controls = document.getElementById("episodeLanguageControls");
   const languageSelect = document.getElementById("episodeLanguageSelect");
-  const seasonSelect = document.getElementById("episodeSeasonSelect");
 
   if (!languageEpisodeRows.length) return;
 
@@ -1354,19 +1352,15 @@ function renderLanguageEpisodeList() {
   ).join("");
 
   const languageRows = languageEpisodeRows.filter(row => String(row.language || "").trim() === selectedEpisodeLanguage);
-  const seasons = [...new Set(languageRows.map(row => Number(row.season_number) || 1))].sort((a,b) => a-b);
-  if (!seasons.includes(Number(selectedEpisodeSeason))) selectedEpisodeSeason = String(seasons[0] ?? 1);
-
-  seasonSelect.innerHTML = seasons.map(season =>
-    `<option value="${season}" ${String(season) === String(selectedEpisodeSeason) ? "selected" : ""}>Season ${season}</option>`
-  ).join("");
 
   controls.style.display = "flex";
   episodeContainer.innerHTML = "";
 
-  const episodes = languageRows
-    .filter(row => (Number(row.season_number) || 1) === Number(selectedEpisodeSeason))
-    .sort((a,b) => Number(a.episode_number) - Number(b.episode_number));
+  // Show every episode for this language across all seasons; no Season dropdown filter.
+  const episodes = languageRows.sort((a,b) =>
+    (Number(a.season_number) - Number(b.season_number)) ||
+    (Number(a.episode_number) - Number(b.episode_number))
+  );
 
   if (!episodes.length) {
     episodeContainer.innerHTML = '<div class="empty">Is language aur season ke episodes available nahi hain.</div>';
@@ -1377,7 +1371,8 @@ function renderLanguageEpisodeList() {
     const a = document.createElement("a");
     a.className = "episode-btn";
     a.href = `/watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(selectedEpisodeLanguage)}&season=${encodeURIComponent(selectedEpisodeSeason)}&episode=${encodeURIComponent(episode.episode_number)}`;
-    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(episode.episode_number))}</span><span class="ep-tag">▶ Play Now</span>`;
+    const seasonLabel = Number(episode.season_number) > 1 ? ` • S${escapeHtml(String(episode.season_number))}` : "";
+    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(episode.episode_number))}${seasonLabel}</span><span class="ep-tag">▶ Play Now</span>`;
     episodeContainer.appendChild(a);
   });
 }
@@ -1402,8 +1397,7 @@ async function loadEpisodes(targetAnimeId) {
   if (!languageResult.error && languageResult.data?.length) {
     languageEpisodeRows = languageResult.data;
     const languageSelect = document.getElementById("episodeLanguageSelect");
-    const seasonSelect = document.getElementById("episodeSeasonSelect");
-    languageSelect.onchange = () => { selectedEpisodeLanguage = languageSelect.value; selectedEpisodeSeason = ""; renderLanguageEpisodeList(); };
+      languageSelect.onchange = () => { selectedEpisodeLanguage = languageSelect.value; selectedEpisodeSeason = ""; renderLanguageEpisodeList(); };
     seasonSelect.onchange = () => { selectedEpisodeSeason = seasonSelect.value; renderLanguageEpisodeList(); };
     renderLanguageEpisodeList();
     return;
@@ -1428,7 +1422,8 @@ async function loadEpisodes(targetAnimeId) {
     const a = document.createElement("a");
     a.className = "episode-btn";
     a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(episode.episode_number)}`;
-    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(episode.episode_number))}</span><span class="ep-tag">▶ Play Now</span>`;
+    const seasonLabel = Number(episode.season_number) > 1 ? ` • S${escapeHtml(String(episode.season_number))}` : "";
+    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(episode.episode_number))}${seasonLabel}</span><span class="ep-tag">▶ Play Now</span>`;
     episodeContainer.appendChild(a);
   });
 }
