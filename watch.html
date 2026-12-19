@@ -1246,9 +1246,33 @@ async function loadLanguageEpisode(){
   episodeMeta.textContent=`${current.anime_title||animeId} • ${current.language} • Season ${current.season_number} • Ep ${current.episode_number}`;
   document.title=`${current.anime_title||"Anime"} - ${current.language} - Ep ${current.episode_number}`;
   fallbackVideoUrl=current.stream_url||"";
-  if(!fallbackVideoUrl){showError("Is episode ka stream URL nahi mila.");return current;}
-  const converted=await convertLink(fallbackVideoUrl);
-  loadVideo(converted||fallbackVideoUrl);
+  qualityLinks=[];
+  qualityButtons.innerHTML="";
+  linkButtons.innerHTML="";
+  const {data:languageQualityRows,error:languageQualityError}=await supabaseClient
+    .from("episode_links").select("*")
+    .eq("anime_name",current.anime_title||"")
+    .eq("episode_number",Number(current.episode_number))
+    .eq("language",current.language);
+  if(languageQualityError)console.warn("Language quality links unavailable:",languageQualityError.message);
+  const qualityOrder={"1080p":1,"720p":2,"480p":3};
+  qualityLinks=(languageQualityRows||[]).filter(row=>row.stream_url).sort((a,b)=>(qualityOrder[a.quality]||99)-(qualityOrder[b.quality]||99));
+  if(qualityLinks.length){
+    qualityLinks.forEach(link=>{
+      const button=document.createElement("button");
+      button.className="quality-btn";button.type="button";button.textContent=link.quality;
+      button.onclick=()=>selectQuality(link.quality);
+      qualityButtons.appendChild(button);
+    });
+    const preferred=qualityLinks.find(link=>link.quality==="720p")||qualityLinks[0];
+    await selectQuality(preferred.quality);
+  }else if(fallbackVideoUrl){
+    const converted=await convertLink(fallbackVideoUrl);
+    loadVideo(converted||fallbackVideoUrl);
+    updateStatusDisplay();
+  }else{
+    showError("Is episode ka stream URL nahi mila.");return current;
+  }
   await recordWatchHistory({anime_id:current.anime_id,anime_title:current.anime_title,episode_number:current.episode_number,episode_title:current.episode_title});
   recordAnimeView();
   const same=all.filter(r=>r.language===current.language&&Number(r.season_number)===Number(current.season_number)).sort((a,b)=>Number(a.episode_number)-Number(b.episode_number));
