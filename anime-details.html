@@ -1286,12 +1286,13 @@ function renderAnime(anime) {
   document.querySelector('meta[property="og:image:secure_url"]')?.setAttribute("content",shareImage);
   document.getElementById("twitterImage")?.setAttribute("content",shareImage);
 
+  const displayBannerUrl = anime.banner_url || anime.thumbnail_url || "";
   animeContainer.innerHTML = `
 
-    <div class="hero${anime.banner_url ? " has-thumb" : ""}">
+    <div class="hero${displayBannerUrl ? " has-thumb" : ""}">
 
-      ${anime.banner_url
-        ? `<div class="hero-thumb"><img class="hero-thumb-bg" src="${escapeHtml(anime.banner_url)}" alt="" aria-hidden="true"><img class="hero-thumb-img" src="${escapeHtml(anime.banner_url)}" alt="${escapeHtml(anime.title)}" onerror="this.closest('.hero').classList.remove('has-thumb');this.parentElement.remove()"></div>`
+      ${displayBannerUrl
+        ? `<div class="hero-thumb"><img class="hero-thumb-bg" src="${escapeHtml(displayBannerUrl)}" alt="" aria-hidden="true"><img class="hero-thumb-img" src="${escapeHtml(displayBannerUrl)}" alt="${escapeHtml(anime.title)}" onerror="this.closest('.hero').classList.remove('has-thumb');this.parentElement.remove()"></div>`
         : '<div class="hero-overlay"></div>'}
 
       <div class="hero-content">
