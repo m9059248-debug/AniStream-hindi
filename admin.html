@@ -2040,8 +2040,20 @@ async function displayEpisodes(){
     supabaseClient.from("episode_links").select("*").eq("anime_name",selectedAnime.title).order("episode_number",{ascending:true})
   ]);
   if(languageRes.error&&legacyRes.error){container.innerHTML='<div class="empty">❌ '+escapeHtml(languageRes.error.message||legacyRes.error.message)+'</div>';return;}
-  let data=languageRes.data||[];
-  if(!data.length){data=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));}
+  /* Merge new language_episodes and legacy episodes; never hide older rows
+     just because at least one new-format episode exists. */
+  const languageData=languageRes.data||[];
+  const legacyData=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));
+  const data=[...languageData];
+  legacyData.forEach(ep=>{
+    const exists=data.some(item=>Number(item.episode_number)===Number(ep.episode_number)
+      &&String(item.language||"Hindi")==="Hindi"
+      &&Number(item.season_number||1)===1);
+    if(!exists)data.push(ep);
+  });
+  data.sort((x,y)=>Number(x.season_number||1)-Number(y.season_number||1)
+    ||String(x.language||"Hindi").localeCompare(String(y.language||"Hindi"))
+    ||Number(x.episode_number)-Number(y.episode_number));
   const linksByEpisode={};
   (linkRes.data||[]).forEach(link=>{const key=String(link.language||"Hindi")+"::"+Number(link.episode_number);(linksByEpisode[key]=linksByEpisode[key]||[]).push(link);});
   const lastEpisode=data.reduce((max,ep)=>Math.max(max,Number(ep.episode_number)||0),0);
