@@ -721,6 +721,18 @@ header{
 .hero-thumb-img{object-fit:contain!important;background:#08090d}
 .episode-grid{grid-template-columns:minmax(0,1fr)!important}
 .episode-grid .episode-btn{width:100%;box-sizing:border-box}
+
+/* FIX 1: Episodes ek ke neeche ek (1, 2, 3, 4...) */
+.episodes{display:block!important}
+.episode-grid{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important}
+.episode-grid .episode-btn{width:100%!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;text-align:left!important}
+.episode-btn .ep-num{white-space:nowrap!important}
+.episode-btn .ep-tag{white-space:nowrap!important}
+
+/* FIX 2: Bada thumbnail poora dikhe, na cut ho na side me black patti */
+.hero-thumb{aspect-ratio:auto!important;max-height:none!important;height:auto!important}
+.hero-thumb-bg{display:none!important}
+.hero-thumb-img{width:100%!important;height:auto!important;object-fit:contain!important;display:block!important}
 </style>
 </head>
 
