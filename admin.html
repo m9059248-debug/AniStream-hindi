@@ -2027,8 +2027,20 @@ async function displayEpisodes(){
     supabaseClient.from("episode_links").select("*").eq("anime_name",selectedAnime.title).order("episode_number",{ascending:true})
   ]);
   if(languageRes.error&&legacyRes.error){container.innerHTML='<div class="empty">❌ '+escapeHtml(languageRes.error.message||legacyRes.error.message)+'</div>';return;}
-  let data=languageRes.data||[];
-  if(!data.length){data=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));}
+  // Merge new language_episodes rows with older legacy episodes.
+  // Previously, if even one new-language row existed, the legacy list was ignored,
+  // making all older episodes appear to vanish after adding a new episode.
+  const languageData=languageRes.data||[];
+  const legacyData=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));
+  const data=[...languageData];
+  const seenHindiEpisodes=new Set(languageData
+    .filter(ep=>(ep.language||"Hindi").toLowerCase()==="hindi")
+    .map(ep=>`${Number(ep.episode_number)}::${Number(ep.season_number||1)}`));
+  legacyData.forEach(ep=>{
+    const key=`${Number(ep.episode_number)}::${Number(ep.season_number||1)}`;
+    if(!seenHindiEpisodes.has(key))data.push(ep);
+  });
+  data.sort((a,b)=>(Number(a.season_number||1)-Number(b.season_number||1)) || (Number(a.episode_number)-Number(b.episode_number)));
   const linksByEpisode={};
   (linkRes.data||[]).forEach(link=>{const key=String(link.language||"Hindi")+"::"+Number(link.episode_number);(linksByEpisode[key]=linksByEpisode[key]||[]).push(link);});
   const lastEpisode=data.reduce((max,ep)=>Math.max(max,Number(ep.episode_number)||0),0);
