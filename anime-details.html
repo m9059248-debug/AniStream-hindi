@@ -756,26 +756,44 @@ header{
 </style>
 
 
-/* Episode tiles: side-by-side grid, 12 per page */
-#episodeContainer.episodes{display:block!important}
+<style>
+/* Episode tiles: horizontal grid, exactly 12 episodes per page */
+#episodeContainer.episodes{
+  display:block!important;
+  width:100%!important;
+}
 #episodeContainer .episode-grid{
- display:grid!important;
- grid-template-columns:repeat(auto-fill,minmax(54px,60px))!important;
- justify-content:start!important;align-items:start!important;gap:8px!important;
- width:100%!important;
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  justify-content:start!important;
+  align-items:start!important;
+  gap:8px!important;
+  width:100%!important;
 }
 #episodeContainer .episode-grid .episode-btn{
- width:60px!important;min-height:58px!important;box-sizing:border-box!important;
- display:flex!important;flex-direction:column!important;justify-content:center!important;
- align-items:center!important;text-align:center!important;padding:8px 4px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:58px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  align-items:center!important;
+  text-align:center!important;
+  padding:8px 4px!important;
+  margin:0!important;
 }
 #episodeContainer .ep-num{font-size:12px!important;font-weight:800!important}
 #episodeContainer .ep-tag{font-size:8px!important;margin-top:3px!important;white-space:nowrap!important}
-.episode-pagination{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
-.ep-page-btn{background:#151a27;color:#fff;border:1px solid #ff2a5f;border-radius:6px;padding:9px 14px;font-weight:700}
-.ep-page-btn:disabled{opacity:.4}
-.ep-page-label{font-size:11px;color:#aaa}
-@media(max-width:480px){#episodeContainer .episode-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}#episodeContainer .episode-grid .episode-btn{width:100%!important;min-height:54px!important}}
+.episode-pagination{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;flex-wrap:wrap!important;margin-top:14px!important}
+.ep-page-btn{background:#151a27!important;color:#fff!important;border:1px solid #ff2a5f!important;border-radius:6px!important;padding:9px 14px!important;font-weight:700!important}
+.ep-page-btn:disabled{opacity:.4!important}
+.ep-page-label{font-size:11px!important;color:#aaa!important}
+@media(max-width:480px){
+ #episodeContainer .episode-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}
+ #episodeContainer .episode-grid .episode-btn{min-height:54px!important}
+}
+</style>
 
 </head>
 
