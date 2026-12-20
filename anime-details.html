@@ -718,16 +718,38 @@ header{
 </style>
 
 <style>
-/* Details episodes: compact numbered tiles like the supplied reference.
-   Keep the existing hero/banner and all database/link logic untouched. */
 .hero-thumb-img{object-fit:contain!important;background:#08090d}
-.episodes{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))!important;gap:8px!important;width:100%!important}
-.episode-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))!important;gap:8px!important;width:100%!important}
-.episode-grid .episode-btn{width:100%!important;min-height:52px!important;padding:8px 5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;border-radius:7px!important}
-.episode-btn .ep-num{font-size:12px!important;white-space:nowrap!important}
-.episode-btn .ep-tag{font-size:9px!important;margin-top:3px!important;white-space:nowrap!important}
-@media(max-width:480px){.episode-grid,.episodes{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}.episode-grid .episode-btn{min-height:48px!important;padding:6px 2px!important}.episode-btn .ep-num{font-size:11px!important}}
-/* Preserve full-width existing banner image */
+.episode-grid{grid-template-columns:minmax(0,1fr)!important}
+.episode-grid .episode-btn{width:100%;box-sizing:border-box}
+
+/* FIX: Details page episode buttons in compact numbered tile grid */
+.episode-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(52px,60px))!important;
+  justify-content:start!important;
+  align-items:start!important;
+  gap:8px!important;
+  width:100%!important;
+}
+.episode-grid .episode-btn{
+  width:60px!important;
+  min-width:0!important;
+  min-height:58px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  align-items:center!important;
+  text-align:center!important;
+  padding:8px 4px!important;
+}
+.episode-btn .ep-num,.episode-btn .ep-tag{white-space:nowrap!important}
+@media(max-width:480px){
+  .episode-grid{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))!important;gap:7px!important}
+  .episode-grid .episode-btn{width:100%!important;min-height:54px!important}
+}
+
+/* FIX 2: Bada thumbnail poora dikhe, na cut ho na side me black patti */
 .hero-thumb{aspect-ratio:auto!important;max-height:none!important;height:auto!important}
 .hero-thumb-bg{display:none!important}
 .hero-thumb-img{width:100%!important;height:auto!important;object-fit:contain!important;display:block!important}
@@ -1412,7 +1434,7 @@ async function loadEpisodes(targetAnimeId) {
   episodeContainer.innerHTML = "";
   const list = document.createElement("div");
   list.className = "episode-grid";
-  list.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;width:100%";
+  list.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);gap:8px";
 
   merged.forEach(ep => {
     const a = document.createElement("a");
@@ -1420,8 +1442,8 @@ async function loadEpisodes(targetAnimeId) {
     const lang = ep.language || "Hindi";
     const season = Number(ep.season_number || 1);
     a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
-    a.style.cssText = "width:100%;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 5px;box-sizing:border-box";
-    a.innerHTML = `<span class="ep-num">${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">${escapeHtml(lang)}${season > 1 ? " • S"+season : ""}</span>`;
+    a.style.cssText = "width:100%;min-height:58px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;padding:12px 16px;box-sizing:border-box";
+    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">▶ ${escapeHtml(lang)}${season > 1 ? " • S"+season : ""}</span>`;
     list.appendChild(a);
   });
   episodeContainer.appendChild(list);
