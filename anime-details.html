@@ -754,6 +754,29 @@ header{
 .hero-thumb-bg{display:none!important}
 .hero-thumb-img{width:100%!important;height:auto!important;object-fit:contain!important;display:block!important}
 </style>
+
+
+/* Episode tiles: side-by-side grid, 12 per page */
+#episodeContainer.episodes{display:block!important}
+#episodeContainer .episode-grid{
+ display:grid!important;
+ grid-template-columns:repeat(auto-fill,minmax(54px,60px))!important;
+ justify-content:start!important;align-items:start!important;gap:8px!important;
+ width:100%!important;
+}
+#episodeContainer .episode-grid .episode-btn{
+ width:60px!important;min-height:58px!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ align-items:center!important;text-align:center!important;padding:8px 4px!important;
+}
+#episodeContainer .ep-num{font-size:12px!important;font-weight:800!important}
+#episodeContainer .ep-tag{font-size:8px!important;margin-top:3px!important;white-space:nowrap!important}
+.episode-pagination{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ep-page-btn{background:#151a27;color:#fff;border:1px solid #ff2a5f;border-radius:6px;padding:9px 14px;font-weight:700}
+.ep-page-btn:disabled{opacity:.4}
+.ep-page-label{font-size:11px;color:#aaa}
+@media(max-width:480px){#episodeContainer .episode-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}#episodeContainer .episode-grid .episode-btn{width:100%!important;min-height:54px!important}}
+
 </head>
 
 <body>
@@ -1432,21 +1455,39 @@ async function loadEpisodes(targetAnimeId) {
   }
 
   episodeContainer.innerHTML = "";
+  const pageSize = 12;
+  let currentPage = 1;
+  const totalPages = Math.ceil(merged.length / pageSize);
+
   const list = document.createElement("div");
   list.className = "episode-grid";
-  list.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);gap:8px";
 
-  merged.forEach(ep => {
-    const a = document.createElement("a");
-    a.className = "episode-btn";
-    const lang = ep.language || "Hindi";
-    const season = Number(ep.season_number || 1);
-    a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
-    a.style.cssText = "width:100%;min-height:58px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;padding:12px 16px;box-sizing:border-box";
-    a.innerHTML = `<span class="ep-num">EPISODE ${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">▶ ${escapeHtml(lang)}${season > 1 ? " • S"+season : ""}</span>`;
-    list.appendChild(a);
-  });
+  const pager = document.createElement("div");
+  pager.className = "episode-pagination";
+
+  function renderEpisodePage() {
+    list.innerHTML = "";
+    const first = (currentPage - 1) * pageSize;
+    merged.slice(first, first + pageSize).forEach(ep => {
+      const a = document.createElement("a");
+      a.className = "episode-btn";
+      const lang = ep.language || "Hindi";
+      const season = Number(ep.season_number || 1);
+      a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
+      a.innerHTML = `<span class="ep-num">${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">${escapeHtml(lang)}${season > 1 ? " • S"+season : ""}</span>`;
+      list.appendChild(a);
+    });
+    pager.innerHTML = `
+      <button type="button" class="ep-page-btn" ${currentPage===1?"disabled":""}>‹ Previous</button>
+      <span class="ep-page-label">Page ${currentPage} / ${totalPages} · ${merged.length} Episodes</span>
+      <button type="button" class="ep-page-btn" ${currentPage===totalPages?"disabled":""}>Next ›</button>`;
+    pager.querySelectorAll("button")[0].onclick = () => { if(currentPage>1){currentPage--;renderEpisodePage();}};
+    pager.querySelectorAll("button")[1].onclick = () => { if(currentPage<totalPages){currentPage++;renderEpisodePage();}};
+  }
+
   episodeContainer.appendChild(list);
+  episodeContainer.appendChild(pager);
+  renderEpisodePage();
 }
 
 /* ===================================
