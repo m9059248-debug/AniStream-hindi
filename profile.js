@@ -145,6 +145,84 @@ async function renderAvatar(user) {
   }
 }
 
+
+/* ==========================================
+   PROFILE COVER - SUPABASE STORAGE
+   Uses the existing avatars bucket, in a separate cover path.
+========================================== */
+
+async function renderCover(user) {
+  const hero = el("profileHero");
+  if (!hero) return;
+  const path = user?.user_metadata?.cover_path;
+  if (!path) {
+    hero.style.backgroundImage = "";
+    return;
+  }
+  const { data, error } = await db.storage.from("avatars").createSignedUrl(path, 3600);
+  if (!error && data?.signedUrl) {
+    hero.style.backgroundImage =
+      'linear-gradient(0deg,rgba(4,5,8,.42),rgba(4,5,8,.08)),url("' + data.signedUrl + '")';
+    hero.style.backgroundSize = "cover";
+    hero.style.backgroundPosition = "center";
+  }
+}
+
+async function uploadCover(event) {
+  if (!currentUser) return msg("Please login first.", "error");
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    event.target.value = "";
+    return msg("Select a valid image.", "error");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    event.target.value = "";
+    return msg("Cover photo must be under 5 MB.", "error");
+  }
+  try {
+    msg("Uploading cover photo...", "info");
+    const oldPath = currentUser.user_metadata?.cover_path;
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    const path = `${currentUser.id}/cover-${Date.now()}.${ext}`;
+    const { error: uploadError } = await db.storage.from("avatars").upload(path, file, {
+      contentType: file.type,
+      upsert: false
+    });
+    if (uploadError) throw uploadError;
+    const { data, error } = await db.auth.updateUser({ data: { cover_path: path } });
+    if (error) {
+      await db.storage.from("avatars").remove([path]);
+      throw error;
+    }
+    currentUser = data.user;
+    if (oldPath) await db.storage.from("avatars").remove([oldPath]);
+    await renderCover(currentUser);
+    msg("Profile background photo saved to your account!", "success");
+  } catch (error) {
+    msg("Cover upload failed: " + error.message, "error");
+  } finally {
+    event.target.value = "";
+  }
+}
+
+async function removeCover() {
+  if (!currentUser) return msg("Please login first.", "error");
+  const path = currentUser.user_metadata?.cover_path;
+  if (!path) return msg("No cover photo uploaded.", "info");
+  if (!confirm("Remove your profile background photo?")) return;
+  try {
+    const { data, error } = await db.auth.updateUser({ data: { cover_path: null } });
+    if (error) throw error;
+    currentUser = data.user;
+    await db.storage.from("avatars").remove([path]);
+    await renderCover(currentUser);
+    msg("Profile cover removed.", "success");
+  } catch (error) {
+    msg("Could not remove cover: " + error.message, "error");
+  }
+}
+
 /* ==========================================
    LOAD PROFILE
 ========================================== */
@@ -186,6 +264,7 @@ async function loadProfile(user) {
   }
 
   await renderAvatar(user);
+  await renderCover(user);
 
   // Load user's anime history
   await loadWatchHistory(user.id);
@@ -821,8 +900,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     el("saveProfileBtn")?.addEventListener("click", saveProfile);
     el("logoutBtn")?.addEventListener("click", logoutUser);
 
-    // Avatar
+    // Avatar and cover photo
     el("avatarInput")?.addEventListener("change", uploadPhoto);
+    el("coverInput")?.addEventListener("change", uploadCover);
+    el("removeCoverBtn")?.addEventListener("click", removeCover);
 
     el("deleteAvatarBtn")?.addEventListener("click", removePhoto);
 
