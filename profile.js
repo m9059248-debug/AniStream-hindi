@@ -14,6 +14,9 @@ const db = window.supabase.createClient(
 
 let currentUser = null;
 let historyRequest = 0;
+let historyRecords = [];
+let historyPage = 1;
+const HISTORY_PER_PAGE = 18;
 
 const el = (...ids) => {
   for (const id of ids) {
@@ -145,12 +148,9 @@ async function renderAvatar(user) {
   }
 }
 
-
 /* ==========================================
-   PROFILE COVER - SUPABASE STORAGE
-   Uses the existing avatars bucket, in a separate cover path.
+   PROFILE COVER BACKGROUND
 ========================================== */
-
 async function renderCover(user) {
   const hero = el("profileHero");
   if (!hero) return;
@@ -159,12 +159,17 @@ async function renderCover(user) {
     hero.style.backgroundImage = "";
     return;
   }
-  const { data, error } = await db.storage.from("avatars").createSignedUrl(path, 3600);
-  if (!error && data?.signedUrl) {
-    hero.style.backgroundImage =
-      'linear-gradient(0deg,rgba(4,5,8,.42),rgba(4,5,8,.08)),url("' + data.signedUrl + '")';
-    hero.style.backgroundSize = "cover";
-    hero.style.backgroundPosition = "center";
+  try {
+    const { data, error } = await db.storage.from("avatars").createSignedUrl(path, 3600);
+    if (error) throw error;
+    if (data?.signedUrl) {
+      hero.style.backgroundImage = `linear-gradient(180deg,rgba(5,7,12,.15),rgba(5,7,12,.78)),url("${data.signedUrl}")`;
+      hero.style.backgroundSize = "cover";
+      hero.style.backgroundPosition = "center";
+    }
+  } catch (error) {
+    console.error("Cover render error:", error);
+    hero.style.backgroundImage = "";
   }
 }
 
@@ -172,55 +177,38 @@ async function uploadCover(event) {
   if (!currentUser) return msg("Please login first.", "error");
   const file = event.target.files?.[0];
   if (!file) return;
-  if (!file.type.startsWith("image/")) {
-    event.target.value = "";
-    return msg("Select a valid image.", "error");
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    event.target.value = "";
-    return msg("Cover photo must be under 5 MB.", "error");
-  }
+  if (!file.type.startsWith("image/")) { event.target.value = ""; return msg("Select a valid image file.", "error"); }
+  if (file.size > 5 * 1024 * 1024) { event.target.value = ""; return msg("Cover image must be under 5 MB.", "error"); }
+  const oldPath = currentUser.user_metadata?.cover_path;
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${currentUser.id}/cover-${Date.now()}.${ext}`;
   try {
-    msg("Uploading cover photo...", "info");
-    const oldPath = currentUser.user_metadata?.cover_path;
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const path = `${currentUser.id}/cover-${Date.now()}.${ext}`;
-    const { error: uploadError } = await db.storage.from("avatars").upload(path, file, {
-      contentType: file.type,
-      upsert: false
-    });
+    msg("Uploading cover background...", "info");
+    const { error: uploadError } = await db.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: false });
     if (uploadError) throw uploadError;
     const { data, error } = await db.auth.updateUser({ data: { cover_path: path } });
-    if (error) {
-      await db.storage.from("avatars").remove([path]);
-      throw error;
-    }
+    if (error) { await db.storage.from("avatars").remove([path]); throw error; }
     currentUser = data.user;
-    if (oldPath) await db.storage.from("avatars").remove([oldPath]);
     await renderCover(currentUser);
-    msg("Profile background photo saved to your account!", "success");
-  } catch (error) {
-    msg("Cover upload failed: " + error.message, "error");
-  } finally {
-    event.target.value = "";
-  }
+    if (oldPath) await db.storage.from("avatars").remove([oldPath]);
+    msg("Cover background updated!", "success");
+  } catch (error) { msg("Cover upload failed: " + error.message, "error"); }
+  event.target.value = "";
 }
 
 async function removeCover() {
-  if (!currentUser) return msg("Please login first.", "error");
+  if (!currentUser) return;
   const path = currentUser.user_metadata?.cover_path;
-  if (!path) return msg("No cover photo uploaded.", "info");
-  if (!confirm("Remove your profile background photo?")) return;
+  if (!path) return msg("No cover background uploaded yet.", "info");
+  if (!confirm("Remove your cover background?")) return;
   try {
     const { data, error } = await db.auth.updateUser({ data: { cover_path: null } });
     if (error) throw error;
     currentUser = data.user;
     await db.storage.from("avatars").remove([path]);
     await renderCover(currentUser);
-    msg("Profile cover removed.", "success");
-  } catch (error) {
-    msg("Could not remove cover: " + error.message, "error");
-  }
+    msg("Cover background removed.", "success");
+  } catch (error) { msg("Could not remove cover: " + error.message, "error"); }
 }
 
 /* ==========================================
@@ -621,6 +609,8 @@ function clearHistory() {
   const loading = el("historyLoading");
 
   if (list) list.replaceChildren();
+  historyRecords = []; historyPage = 1;
+  const pagination = el("historyPagination"); if (pagination) pagination.replaceChildren();
   if (count) count.textContent = "0 Anime";
   if (empty) empty.hidden = true;
   if (loading) loading.hidden = true;
@@ -695,7 +685,11 @@ function renderWatchHistory(records) {
       records.length + (records.length === 1 ? " Anime" : " Anime");
   }
 
-  records.forEach((anime) => {
+  historyRecords = records;
+  const totalPages = Math.max(1, Math.ceil(records.length / HISTORY_PER_PAGE));
+  historyPage = Math.min(Math.max(1, historyPage), totalPages);
+  const start = (historyPage - 1) * HISTORY_PER_PAGE;
+  records.slice(start, start + HISTORY_PER_PAGE).forEach((anime) => {
     const card = document.createElement("article");
     card.className = "history-card";
 
@@ -766,6 +760,25 @@ function renderWatchHistory(records) {
 
     list.appendChild(card);
   });
+
+  renderHistoryPagination(records.length);
+}
+
+function renderHistoryPagination(total) {
+  const box = el("historyPagination");
+  if (!box) return;
+  box.replaceChildren();
+  const pages = Math.ceil(total / HISTORY_PER_PAGE);
+  if (pages <= 1) return;
+  const makeButton = (label, page, disabled = false, active = false) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.disabled = disabled;
+    if (active) b.classList.add("active");
+    b.addEventListener("click", () => { historyPage = page; renderWatchHistory(historyRecords); el("watchHistoryPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    box.appendChild(b);
+  };
+  makeButton("‹ Prev", historyPage - 1, historyPage === 1);
+  for (let p = 1; p <= pages; p++) makeButton(String(p), p, false, p === historyPage);
+  makeButton("Next ›", historyPage + 1, historyPage === pages);
 }
 
 /* ==========================================
@@ -900,12 +913,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     el("saveProfileBtn")?.addEventListener("click", saveProfile);
     el("logoutBtn")?.addEventListener("click", logoutUser);
 
-    // Avatar and cover photo
+    // Avatar
     el("avatarInput")?.addEventListener("change", uploadPhoto);
-    el("coverInput")?.addEventListener("change", uploadCover);
-    el("removeCoverBtn")?.addEventListener("click", removeCover);
 
     el("deleteAvatarBtn")?.addEventListener("click", removePhoto);
+    el("coverInput")?.addEventListener("change", uploadCover);
+    el("removeCoverBtn")?.addEventListener("click", removeCover);
 
     // Get current session
     const { data, error } = await db.auth.getSession();
