@@ -235,7 +235,7 @@ position:absolute;top:12px;right:12px;z-index:3;width:40px;height:40px;
 display:grid;place-items:center;border-radius:11px;cursor:pointer;
 background:rgba(10,12,20,.7);border:1px solid var(--line);color:#fff
 }
-.hero-edit svg{width:19px;height:19px}
+.hero-edit svg{width:19px;height:19px}\n.hero-cover-input{display:none}\n.hero-cover-remove{position:absolute;top:12px;right:60px;z-index:3;padding:10px 12px;border-radius:10px;background:rgba(10,12,20,.75);border:1px solid var(--line);color:#fff;font-size:10px;font-weight:800;cursor:pointer}\n.hero[style*=\"background-image\"]{background-size:cover!important;background-position:center!important}\n.history-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n.history-card{display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden}\n.history-poster{width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}\n.history-info{width:100%;gap:5px}\n.history-info h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:30px}\n.history-watch{width:100%;margin-top:4px}\n.history-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin-top:16px}\n.history-pagination button{background:#151a28;color:#ddd;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer}\n.history-pagination button.active{background:linear-gradient(135deg,var(--red),var(--red2));border-color:transparent;color:#fff}\n.history-pagination button:disabled{opacity:.35;cursor:not-allowed}\n@media(max-width:480px){.history-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.history-card{padding:6px}.history-poster{width:100%;height:auto;aspect-ratio:2/3}.history-info h3{font-size:10px}.history-episode{font-size:9px}.history-watch{font-size:9px;padding:7px 4px}.hero-cover-remove{right:58px;padding:8px;font-size:9px}}
 .identity{
 position:relative;z-index:2;display:flex;align-items:center;gap:16px;
 margin:-62px 6px 0
@@ -483,7 +483,7 @@ body{padding:15px 10px 35px}
 Loading your anime history...
 </div>
 
-<div id="historyList" class="history-list"></div>
+<div id="historyList" class="history-list"></div>\n<div id="historyPagination" class="history-pagination" aria-label="Watch history pages"></div>
 
 <div id="historyEmpty" class="history-empty" hidden>
 <div class="empty-icon">🍿</div>
@@ -531,6 +531,33 @@ var u=j&&(j.user||(j.currentSession&&j.currentSession.user));if(u&&u.id)return u
 return '—'}
 function toggleEdit(){var b=$('editBox');if(b)b.hidden=!b.hidden}
 ['editToggle','editToggle2'].forEach(function(id){var b=$(id);if(b)b.addEventListener('click',toggleEdit)});
+// Profile cover image: saved locally per signed-in user/browser.
+var coverKey=function(){return 'anistream-profile-cover-'+userId()};
+var hero=$('profileHero'),coverInput=$('coverInput'),removeCover=$('removeCoverBtn');
+function applyCover(src){if(hero){hero.style.backgroundImage=src?'linear-gradient(0deg,rgba(4,5,8,.42),rgba(4,5,8,.08)),url("'+src+'")':'';hero.style.backgroundSize='cover';hero.style.backgroundPosition='center';}}
+try{var savedCover=localStorage.getItem(coverKey());if(savedCover)applyCover(savedCover);}catch(e){}
+if(coverInput)coverInput.addEventListener('change',function(){
+var f=coverInput.files&&coverInput.files[0];if(!f)return;
+if(!f.type.match(/^image\\//)){alert('Please select an image.');return;}
+if(f.size>3*1024*1024){alert('Cover photo 3 MB se chhoti honi chahiye.');coverInput.value='';return;}
+var reader=new FileReader();reader.onload=function(){try{localStorage.setItem(coverKey(),reader.result);applyCover(reader.result);}catch(e){alert('Photo save nahi ho saki. Chhoti image try karein.');}};reader.readAsDataURL(f);
+});
+if(removeCover)removeCover.addEventListener('click',function(){try{localStorage.removeItem(coverKey());}catch(e){}applyCover('');if(coverInput)coverInput.value='';});
+// Show watch history in poster grid, with 18 items per page.
+var historyPage=1,historyPerPage=18;
+function paginateHistory(){
+var list=$('historyList'),nav=$('historyPagination');if(!list||!nav)return;
+var cards=Array.prototype.slice.call(list.children).filter(function(x){return x.classList.contains('history-card');});
+var pages=Math.max(1,Math.ceil(cards.length/historyPerPage));historyPage=Math.min(historyPage,pages);
+cards.forEach(function(card,i){card.style.display=(i>=(historyPage-1)*historyPerPage&&i<historyPage*historyPerPage)?'':'none';});
+nav.innerHTML='';
+if(pages<=1)return;
+function add(label,page,disabled,active){var b=document.createElement('button');b.textContent=label;b.disabled=!!disabled;if(active)b.className='active';b.addEventListener('click',function(){historyPage=page;paginateHistory();var h=$('watchHistoryPanel');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});});nav.appendChild(b);}
+add('‹ Prev',Math.max(1,historyPage-1),historyPage===1,false);
+for(var n=1;n<=pages;n++)add(String(n),n,false,n===historyPage);
+add('Next ›',Math.min(pages,historyPage+1),historyPage===pages,false);
+}
+var historyList=$('historyList');if(historyList){new MutationObserver(function(){historyPage=1;paginateHistory();}).observe(historyList,{childList:true});paginateHistory();}
 var g=$('goHistory');if(g)g.addEventListener('click',function(){
 var h=$('watchHistoryPanel');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})});
 var sv=$('saveProfileBtn');if(sv)sv.addEventListener('click',function(){
