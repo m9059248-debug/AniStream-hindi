@@ -282,9 +282,10 @@ iframe {
 }
 
 #episodeNav .episode-nav {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(58px,1fr));
   gap: 8px;
+  width: 100%;
 }
 
 #episodeNav .episode-card {
@@ -590,6 +591,18 @@ video {
 .episode-thumb{object-fit:contain!important;background:#11131b}
 .episode-card-info{min-width:0}
 .episode-card-title{overflow-wrap:anywhere}
+
+/* Episode selector: compact numbered tiles (1, 2, 3...) instead of tall full-width rows. */
+#episodeNav .episode-nav{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))!important;gap:8px!important;width:100%!important}
+#episodeNav .episode-card{min-height:52px!important;height:auto!important;padding:7px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;text-align:center!important;border-radius:7px!important}
+#episodeNav .episode-thumb{display:none!important}
+#episodeNav .episode-card-info{width:100%!important;align-items:center!important;gap:2px!important}
+#episodeNav .episode-card-title{font-size:12px!important;font-weight:900!important;line-height:1.2!important;white-space:nowrap!important}
+#episodeNav .episode-card-meta{font-size:9px!important;line-height:1.2!important}
+#episodeNav .episode-card-play{display:none!important}
+#episodeNav .episode-card.active{background:var(--accent)!important;border-color:var(--accent)!important}
+#episodeNav .episode-card.active .episode-card-title,#episodeNav .episode-card.active .episode-card-meta{color:#fff!important}
+@media(max-width:480px){#episodeNav .episode-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}#episodeNav .episode-card{min-height:48px!important;padding:5px 2px!important}#episodeNav .episode-card-title{font-size:11px!important}}
 </style>
 </head>
 
@@ -1339,7 +1352,7 @@ function renderEpisodeCards(rows, current, makeUrl, subLabel = "") {
       const title = document.createElement("span");
       title.className = "episode-card-title";
       title.textContent =
-        ep.episode_title || `Episode ${ep.episode_number}`;
+        `EP ${String(ep.episode_number).padStart(2, "0")}`;
 
       const meta = document.createElement("span");
       meta.className = "episode-card-meta";
