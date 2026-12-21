@@ -1915,8 +1915,11 @@ async function addEpisode(){
       if(error)throw error;
     }
 
-    /* Keep legacy Hindi/old-page episode rows compatible, without merging language-specific streams. */
-    if(language==="Hindi"){
+    /* Legacy episodes table has no season_number column.
+       Keep it in sync only for Season 1 / default season; saving later seasons
+       there creates a false Season 1 row and makes the same episode appear twice
+       on pages that merge legacy episodes with season-aware language_episodes. */
+    if(language==="Hindi" && seasonNumber===1){
       const {data:existingLegacy,error:legacyCheckError}=await supabaseClient.from("episodes").select("id")
         .eq("anime_id",selectedAnime.id).eq("episode_number",episodeNum).limit(1);
       if(legacyCheckError)throw legacyCheckError;
@@ -2031,7 +2034,9 @@ async function displayEpisodes(){
   // Previously, if even one new-language row existed, the legacy list was ignored,
   // making all older episodes appear to vanish after adding a new episode.
   const languageData=languageRes.data||[];
-  const legacyData=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:1}));
+  const selectedSeasonMatch=String(selectedAnime.season||"").match(/season\\s*(\\d+)/i);
+  const selectedSeasonNumber=selectedSeasonMatch?Number(selectedSeasonMatch[1]):1;
+  const legacyData=(legacyRes.data||[]).map(ep=>({...ep,language:"Hindi",season_number:selectedSeasonNumber}));
   const data=[...languageData];
   const seenHindiEpisodes=new Set(languageData
     .filter(ep=>(ep.language||"Hindi").toLowerCase()==="hindi")
