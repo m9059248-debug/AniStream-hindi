@@ -1885,15 +1885,25 @@ function loadVideo(url) {
 
   const parsed = new URL(safe);
   const path = parsed.pathname.toLowerCase();
+  const host = parsed.hostname.toLowerCase();
 
-  const isEmbedHost =
-    safe.includes("drive.google.com") ||
-    safe.includes("dood") ||
-    safe.includes("streamtape") ||
-    safe.includes("filemoon") ||
-    safe.includes("mega.nz") ||
-    safe.includes("streamwish") ||
-    safe.includes("player.abyssplayer.com");
+  const embedDomains = [
+    "drive.google.com",
+    "mega.nz",
+    "player.abyssplayer.com"
+  ];
+
+  const isEmbedDomain = embedDomains.some(
+    domain => host === domain || host.endsWith("." + domain)
+  );
+
+  const isEmbedProviderHost =
+    host.includes("dood") ||
+    host.includes("streamtape") ||
+    host.includes("filemoon") ||
+    host.includes("streamwish");
+
+  const isEmbedHost = isEmbedDomain || isEmbedProviderHost;
 
   const isBotStream =
     path.includes("/" + ROUTE_PREFIX.toLowerCase() + "/dl/") ||
