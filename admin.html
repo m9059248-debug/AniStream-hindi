@@ -1316,6 +1316,21 @@ async function fetchFromKitsu(query){
     });
   }finally{clearTimeout(timer);}
 }
+function animeTitleMatchesQuery(anime, query){
+  const q=norm(query);
+  const qWords=q.split(/\\s+/).filter(w=>w.length>1);
+  const titleFields=[
+    anime.title?.english,anime.title?.romaji,anime.title?.native,
+    anime.title?.canonical,anime.title?.synonyms,
+    ...(Array.isArray(anime.titles)?anime.titles:[]),
+    ...(Array.isArray(anime.synonyms)?anime.synonyms:[])
+  ].flat().filter(Boolean).map(norm);
+  if(!titleFields.length)titleFields.push(norm(getAnimeTitle(anime)));
+  // Exact/phrase title match first; otherwise require all meaningful search words.
+  return titleFields.some(t=>t===q||t.includes(q)||q.includes(t)) ||
+    titleFields.some(t=>qWords.length>=2&&qWords.every(w=>t.split(/\\s+/).includes(w)));
+}
+
 async function searchAnime(){
   const query=document.getElementById("animeSearchInput").value.trim();
   const results=document.getElementById("searchResults"),message=document.getElementById("searchMessage");
@@ -1333,14 +1348,16 @@ async function searchAnime(){
     if(result.status==="fulfilled")list.push(...result.value);
     else failed.push(sources[i][0]);
   });
+  // Prevent unrelated fuzzy API suggestions from being displayed as matches.
+  const matched=list.filter(anime=>animeTitleMatchesQuery(anime,query));
   const seen=new Set();
-  list=list.filter(anime=>{
-    const title=getAnimeTitle(anime).toLowerCase().replace(/[^a-z0-9]/g,"");
+  list=matched.filter(anime=>{
+    const title=norm(getAnimeTitle(anime)).replace(/\\s+/g,"");
     if(!title||seen.has(title))return false;
     seen.add(title);return true;
   });
   if(!list.length){
-    setMessage(message,"error","❌ Teeno API se result nahi mila. Spelling ya internet check karein. ("+failed.join(", ")+")");
+    setMessage(message,"error","❌ Is title ka matching anime nahi mila. APIs ne unrelated results diye the, unhe hide kar diya. Spelling ya alternate title try karein. ("+failed.join(", ")+")");
     return;
   }
   setMessage(message,"success","✅ "+list.length+" unique results mile • Sources: "+(3-failed.length)+"/3 API");
