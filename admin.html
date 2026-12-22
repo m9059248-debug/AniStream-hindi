@@ -128,7 +128,7 @@ button{border:0;padding:10px 16px;border-radius:var(--radius-sm);cursor:pointer;
 .bulk-title{flex:1;min-width:0}
 details.bulk-paste{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:800}
-.wide-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 10px;background:#07080f}
+.wide-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 10px;background:#07080f}
 .wide-preview[hidden]{display:none}
 .q-tabs{display:flex;gap:8px;margin:6px 0 12px}
 .q-tab{flex:1;padding:11px 6px;border-radius:var(--radius-md);border:1px solid var(--line);background:#0d0f1a;color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;box-shadow:none}
@@ -191,8 +191,8 @@ header h1{font-size:15px}
     <button type="button" class="main-tab-btn" id="tabBtnPopup" onclick="switchSlot('popup')">📢 Popup</button>
     <button type="button" class="main-tab-btn" id="tabBtnFanDub" onclick="switchSlot('fanDub')">🎙️ Fan Dub</button>
   </div>    <div id="slotAnime">  <div class="box">
-  <h2>🔎 Search Anime (Ultra Auto-Fill)</h2>
-  <p class="small" style="margin-bottom:8px">3 APIs: AniList, MyAnimeList (Jikan) aur Kitsu. Results merge honge; Poster aur Wide Banner alag fill honge.</p>
+  <h2>🔎 Search Anime (MyAnimeList Database)</h2>
+  <p class="small" style="margin-bottom:8px">Single Anime database: MyAnimeList via Jikan API. Fast title search, anime poster aur details auto-fill.</p>
   <input id="animeSearchInput" placeholder="Anime name search karo... e.g. Solo Leveling, Demon Slayer, Naruto">
   <button class="primary search-btn" onclick="searchAnime()">🔎 Search Anime</button>
   <div id="searchMessage"></div>
@@ -1252,30 +1252,7 @@ async function loadAnalyticsExtra(){
   }
 }
 
-/* MULTI-API ANIME SEARCH: AniList + Jikan + Kitsu */
-async function fetchFromAniList(query){
-  const queryBody=`query ($search:String){Page(page:1,perPage:15){media(search:$search,type:ANIME,sort:SEARCH_MATCH){id title{english romaji native} coverImage{extraLarge large} bannerImage description(asHtml:false) genres season seasonYear status format}}}`;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),9000);
-  try{
-    const res=await fetch("https://graphql.anilist.co",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({query:queryBody,variables:{search:query}}),
-      signal:controller.signal
-    });
-    if(!res.ok)throw new Error("AniList HTTP "+res.status);
-    const json=await res.json();
-    return(json.data?.Page?.media||[]).map(item=>({
-      source:"AniList",sourceId:item.id,
-      title:{english:item.title?.english||item.title?.romaji||item.title?.native||"Unknown Anime"},
-      coverImage:{large:item.coverImage?.large||item.coverImage?.extraLarge||"",extraLarge:item.coverImage?.extraLarge||item.coverImage?.large||""},
-      bannerImage:item.bannerImage||"",description:item.description||"",
-      genres:Array.isArray(item.genres)?item.genres:[],season:item.season||"",
-      seasonYear:item.seasonYear||"",status:item.status||"Ongoing",format:item.format||"TV"
-    }));
-  }finally{clearTimeout(timer);}
-}
+/* Single database search: MyAnimeList via Jikan API */
 async function fetchFromJikan(query){
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),9000);
   try{
@@ -1292,27 +1269,6 @@ async function fetchFromJikan(query){
         description:item.synopsis||"",genres:[...new Set(genres)],
         season:item.season||"",seasonYear:item.year||(item.aired?.from?item.aired.from.slice(0,4):""),
         status:item.status==="Finished Airing"?"FINISHED":"Ongoing",format:item.type?item.type.toUpperCase():"TV"};
-    });
-  }finally{clearTimeout(timer);}
-}
-async function fetchFromKitsu(query){
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),9000);
-  try{
-    const url="https://kitsu.io/api/edge/anime?filter[text]="+encodeURIComponent(query)+"&page[limit]=15";
-    const res=await fetch(url,{headers:{"Accept":"application/vnd.api+json"},signal:controller.signal});
-    if(!res.ok)throw new Error("Kitsu HTTP "+res.status);
-    const json=await res.json();
-    return(json.data||[]).map(item=>{
-      const a=item.attributes||{},poster=a.posterImage||{},cover=a.coverImage||{};
-      const genres=Array.isArray(a.genres)?a.genres:[];
-      const title=a.titles?.en||a.titles?.en_jp||a.canonicalTitle||"Unknown Anime";
-      const subtype=String(a.subtype||"TV").toUpperCase();
-      return{source:"Kitsu",sourceId:item.id,title:{english:title},
-        coverImage:{large:poster.large||poster.medium||poster.small||"",extraLarge:poster.large||poster.medium||poster.small||""},
-        bannerImage:cover.large||cover.original||"",description:a.synopsis||"",
-        genres,season:a.season||"",seasonYear:a.startDate?String(a.startDate).slice(0,4):"",
-        status:a.status==="finished"?"FINISHED":a.status==="upcoming"?"NOT_YET_RELEASED":"Ongoing",
-        format:subtype==="MOVIE"?"MOVIE":subtype};
     });
   }finally{clearTimeout(timer);}
 }
@@ -1338,54 +1294,25 @@ async function searchAnime(){
   if(!query){setMessage(message,"error","❌ Anime name enter karo.");return;}
   const requestId=++animeSearchRequestId;
   results.innerHTML="";
-  setMessage(message,"info","⚡ Fast Search: pehla matching API result turant dikhaya jayega, baaki sources background mein load honge...");
-  const sources=[
-    ["AniList",fetchFromAniList],
-    ["Jikan / MyAnimeList",fetchFromJikan],
-    ["Kitsu",fetchFromKitsu]
-  ];
-  const shown=new Set();
-  let successful=0,failed=0,finished=0,firstShown=false;
-  function addResults(sourceName,items){
+  setMessage(message,"info","⚡ MyAnimeList database (Jikan) se fast search ho raha hai...");
+  try{
+    const items=await fetchFromJikan(query);
     if(requestId!==animeSearchRequestId)return;
-    const matched=(items||[]).filter(anime=>animeTitleMatchesQuery(anime,query));
-    let added=0;
-    matched.forEach(anime=>{
+    const matched=items.filter(anime=>animeTitleMatchesQuery(anime,query));
+    const seen=new Set();
+    const unique=matched.filter(anime=>{
       const title=norm(getAnimeTitle(anime)).replace(/\s+/g,"");
-      if(!title||shown.has(title))return;
-      shown.add(title);createSearchResult(anime,results);added++;
+      if(!title||seen.has(title))return false;
+      seen.add(title);return true;
     });
-    if(added)firstShown=true;
-    return added;
-  }
-  // APIs run in parallel, but results are rendered as soon as each source responds.
-  const jobs=sources.map(async([name,fetcher])=>{
-    try{
-      const items=await fetcher(query);
-      if(requestId!==animeSearchRequestId)return;
-      successful++;
-      const added=addResults(name,items);
-      finished++;
-      if(results.children.length){
-        setMessage(message,"success","⚡ "+shown.size+" matching results • "+successful+"/3 APIs responded"+(finished<3?" • More results loading…":""));
-      }else if(finished===3){
-        setMessage(message,"error","❌ Exact / close title match nahi mila. Alternate title ya spelling try karein.");
-      }else{
-        setMessage(message,"info","⏳ API response mil gaya, title matching check ho raha hai…");
-      }
-    }catch(err){
-      if(requestId!==animeSearchRequestId)return;
-      failed++;finished++;
-      if(finished===3&&!results.children.length){
-        setMessage(message,"error","❌ Matching anime nahi mila ya API unavailable hain. Spelling / alternate title try karein.");
-      }else if(results.children.length){
-        setMessage(message,"success","⚡ "+shown.size+" matching results • "+successful+"/3 APIs responded");
-      }
+    if(!unique.length){
+      setMessage(message,"error","❌ Is title ka matching anime MyAnimeList database mein nahi mila. English / Japanese alternate title try karein.");
+      return;
     }
-  });
-  await Promise.allSettled(jobs);
-  if(requestId===animeSearchRequestId&&results.children.length){
-    setMessage(message,"success","✅ "+shown.size+" matching results • "+successful+"/3 APIs completed"+(failed?" • "+failed+" API failed":""));
+    unique.forEach(anime=>createSearchResult(anime,results));
+    setMessage(message,"success","✅ "+unique.length+" matching anime • Single database: MyAnimeList (Jikan)");
+  }catch(err){
+    if(requestId===animeSearchRequestId)setMessage(message,"error","❌ MyAnimeList API abhi slow ya unavailable hai. Thodi der baad retry karein.");
   }
 }
 function createSearchResult(anime,container){
@@ -1444,7 +1371,7 @@ function fillAnimeForm(anime){
   document.getElementById("thumbnail").value=thumbnail;
   /* AniList landscape banner preferred. Agar source banner na de, poster ko foreground poster + blurred wide backdrop ke roop mein use karo. */
   /* Banner field only receives a real wide image supplied by the API; portrait poster stays in Thumbnail. */
-  document.getElementById("banner").value=anime.bannerImage||"";
+  document.getElementById("banner").value=anime.bannerImage||thumbnail;
   updateWidePreviews();
   document.getElementById("description").value=cleanDescription(anime.description||"");
 
