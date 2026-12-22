@@ -1331,37 +1331,62 @@ function animeTitleMatchesQuery(anime, query){
     titleFields.some(t=>qWords.length>=2&&qWords.every(w=>t.split(/\\s+/).includes(w)));
 }
 
+let animeSearchRequestId=0;
 async function searchAnime(){
   const query=document.getElementById("animeSearchInput").value.trim();
   const results=document.getElementById("searchResults"),message=document.getElementById("searchMessage");
   if(!query){setMessage(message,"error","❌ Anime name enter karo.");return;}
-  setMessage(message,"info","🔎 AniList, Jikan aur Kitsu par ek saath search ho raha hai...");
+  const requestId=++animeSearchRequestId;
   results.innerHTML="";
+  setMessage(message,"info","⚡ Fast Search: pehla matching API result turant dikhaya jayega, baaki sources background mein load honge...");
   const sources=[
-    ["AniList",fetchFromAniList(query)],
-    ["Jikan / MyAnimeList",fetchFromJikan(query)],
-    ["Kitsu",fetchFromKitsu(query)]
+    ["AniList",fetchFromAniList],
+    ["Jikan / MyAnimeList",fetchFromJikan],
+    ["Kitsu",fetchFromKitsu]
   ];
-  const settled=await Promise.allSettled(sources.map(x=>x[1]));
-  let list=[],failed=[];
-  settled.forEach((result,i)=>{
-    if(result.status==="fulfilled")list.push(...result.value);
-    else failed.push(sources[i][0]);
-  });
-  // Prevent unrelated fuzzy API suggestions from being displayed as matches.
-  const matched=list.filter(anime=>animeTitleMatchesQuery(anime,query));
-  const seen=new Set();
-  list=matched.filter(anime=>{
-    const title=norm(getAnimeTitle(anime)).replace(/\\s+/g,"");
-    if(!title||seen.has(title))return false;
-    seen.add(title);return true;
-  });
-  if(!list.length){
-    setMessage(message,"error","❌ Is title ka matching anime nahi mila. APIs ne unrelated results diye the, unhe hide kar diya. Spelling ya alternate title try karein. ("+failed.join(", ")+")");
-    return;
+  const shown=new Set();
+  let successful=0,failed=0,finished=0,firstShown=false;
+  function addResults(sourceName,items){
+    if(requestId!==animeSearchRequestId)return;
+    const matched=(items||[]).filter(anime=>animeTitleMatchesQuery(anime,query));
+    let added=0;
+    matched.forEach(anime=>{
+      const title=norm(getAnimeTitle(anime)).replace(/\s+/g,"");
+      if(!title||shown.has(title))return;
+      shown.add(title);createSearchResult(anime,results);added++;
+    });
+    if(added)firstShown=true;
+    return added;
   }
-  setMessage(message,"success","✅ "+list.length+" unique results mile • Sources: "+(3-failed.length)+"/3 API");
-  list.forEach(anime=>createSearchResult(anime,results));
+  // APIs run in parallel, but results are rendered as soon as each source responds.
+  const jobs=sources.map(async([name,fetcher])=>{
+    try{
+      const items=await fetcher(query);
+      if(requestId!==animeSearchRequestId)return;
+      successful++;
+      const added=addResults(name,items);
+      finished++;
+      if(results.children.length){
+        setMessage(message,"success","⚡ "+shown.size+" matching results • "+successful+"/3 APIs responded"+(finished<3?" • More results loading…":""));
+      }else if(finished===3){
+        setMessage(message,"error","❌ Exact / close title match nahi mila. Alternate title ya spelling try karein.");
+      }else{
+        setMessage(message,"info","⏳ API response mil gaya, title matching check ho raha hai…");
+      }
+    }catch(err){
+      if(requestId!==animeSearchRequestId)return;
+      failed++;finished++;
+      if(finished===3&&!results.children.length){
+        setMessage(message,"error","❌ Matching anime nahi mila ya API unavailable hain. Spelling / alternate title try karein.");
+      }else if(results.children.length){
+        setMessage(message,"success","⚡ "+shown.size+" matching results • "+successful+"/3 APIs responded");
+      }
+    }
+  });
+  await Promise.allSettled(jobs);
+  if(requestId===animeSearchRequestId&&results.children.length){
+    setMessage(message,"success","✅ "+shown.size+" matching results • "+successful+"/3 APIs completed"+(failed?" • "+failed+" API failed":""));
+  }
 }
 function createSearchResult(anime,container){
   const item=document.createElement("div");
