@@ -604,6 +604,18 @@ video {
 #episodeNav .episode-card.active .episode-card-title,#episodeNav .episode-card.active .episode-card-meta{color:#fff!important}
 @media(max-width:480px){#episodeNav .episode-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}#episodeNav .episode-card{min-height:48px!important;padding:5px 2px!important}#episodeNav .episode-card-title{font-size:11px!important}}
 </style>
+<style id="anistream-glass-ui">
+/* AniStream Full Glass UI refresh - admin and index intentionally excluded */
+:root{--glass-bg:rgba(16,18,30,.58);--glass-panel:rgba(24,25,42,.56);--glass-border:rgba(255,255,255,.15);--glass-shadow:0 12px 36px rgba(0,0,0,.32);--glass-blur:blur(16px)}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(255,0,60,.13),transparent 36%),radial-gradient(ellipse at 90% 25%,rgba(99,55,180,.12),transparent 34%),#07080d!important}
+header,nav,.navbar,.topbar,.header,.hero,.hero-card,.banner,.search-box,.search-wrap,.filter-box,.filter-panel,.telegram-card,.telegram-banner,.section,.card,.anime-card,.episode-card,.episode-item,.modal,.popup,.profile-card,.login-card,.auth-card,.player-wrap,.video-container,.comment-box,.comment-item,.tab-bar,.tabs,.chip,.genre-chip,.language-chip,select,input,textarea,button,.btn,a.btn{backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}
+header,nav,.navbar,.topbar,.header,.hero,.hero-card,.banner,.search-box,.search-wrap,.filter-box,.filter-panel,.telegram-card,.telegram-banner,.section,.card,.anime-card,.episode-card,.episode-item,.modal,.popup,.profile-card,.login-card,.auth-card,.player-wrap,.video-container,.comment-box,.comment-item,.tabs{background:rgba(15,17,29,.58)!important;border:1px solid var(--glass-border)!important;box-shadow:var(--glass-shadow);border-radius:18px}
+button,.btn,a.btn,.chip,.genre-chip,.language-chip{border:1px solid rgba(255,255,255,.18)!important;border-radius:12px!important;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+button:hover,.btn:hover,a.btn:hover,.chip:hover,.genre-chip:hover,.language-chip:hover{border-color:rgba(255,35,85,.55)!important;transform:translateY(-1px)}
+input,textarea,select{background:rgba(9,11,19,.62)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:13px!important;color:#f5f6fa!important}
+img{border-radius:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 
 <body>
