@@ -327,6 +327,45 @@ body{padding:15px 10px 35px}
 .history-poster{width:70px;height:96px}
 }
 </style>
+<style id="auth-ui">
+body:not(.logged-in) .heading{display:none}
+body:not(.logged-in){background:radial-gradient(circle at 25% 15%,#fff,transparent 55%),linear-gradient(180deg,#efece9,#e4e0dd)!important}
+body:not(.logged-in) header,body:not(.logged-in) header a:not(span){color:#111!important}
+#authPanel{max-width:380px;margin:20px auto;padding:26px 24px;border-radius:28px;color:#17171a;background:linear-gradient(155deg,#faf8f6,#eeebe8 65%,#e8e5e2);border:1px solid rgba(0,0,0,.08);box-shadow:12px 14px 30px rgba(150,140,135,.55),-10px -12px 26px #fff,inset 0 1px 1px #fff;backdrop-filter:none}
+#authPanel.shake{animation:au-shake .4s}
+@keyframes au-shake{20%,60%{translate:-9px}40%,80%{translate:9px}}
+#authPanel .au-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+#authPanel .au-brand{font:700 10px monospace;letter-spacing:.16em;color:#444;white-space:nowrap}
+#authPanel .au-brand::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#e50938;box-shadow:0 0 0 3px rgba(229,9,56,.16)}
+#authPanel .tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;padding:3px;border:0;border-radius:99px;background:#e6e2df;box-shadow:inset 2px 3px 6px rgba(150,140,135,.55),inset -2px -2px 5px #fff}
+#authPanel .tabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:99px;background:linear-gradient(160deg,#fff,#eeebe8);box-shadow:2px 2px 6px rgba(150,140,135,.55);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+#authPanel.up .tabs::before{transform:translateX(100%)}
+#authPanel .tabs button{position:relative;background:none!important;border:0;box-shadow:none!important;color:#666!important;padding:7px 12px;font-size:11px;white-space:nowrap}
+#authPanel .tabs button.active{color:#111!important}
+#authPanel .au-dial{position:relative;width:70px;height:70px;margin:0 auto 12px;border-radius:50%;background:#e9e6e3;box-shadow:5px 6px 12px rgba(150,140,135,.5),-5px -5px 10px #fff,inset 2px 2px 5px rgba(150,140,135,.35);display:grid;place-items:center}
+#authPanel .au-cap{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(155deg,#fff,#e8e5e2);box-shadow:3px 4px 8px rgba(150,140,135,.5),-2px -2px 6px #fff}
+#authPanel .au-dots{position:absolute;inset:0;transition:transform .32s cubic-bezier(.22,1,.36,1)}
+#authPanel .au-dots i{position:absolute;top:6px;left:33px;width:4px;height:4px;border-radius:50%;background:#bbb5b0;transform-origin:2px 29px}
+#authPanel .au-dots i.on{background:#e50938;box-shadow:0 0 6px rgba(229,9,56,.7)}
+#authPanel h2{margin:0 0 4px;text-align:center;font-size:21px;color:#111}
+#authPanel .au-sub{margin:0 0 18px;text-align:center;font-size:12px;color:#555}
+#authPanel .field{margin:0 0 13px}
+#authPanel label{display:block;margin:0 0 6px;font-size:11px;font-weight:700;color:#45454a}
+#authPanel input{width:100%;height:44px;padding:0 14px;border:1px solid transparent;border-radius:13px;background:#e6e2df!important;color:#111!important;box-shadow:inset 3px 4px 7px rgba(150,140,135,.5),inset -3px -3px 6px #fff}
+#authPanel input:focus{border-color:rgba(229,9,56,.6);outline:0}
+#authPanel .au-wrap{position:relative}
+#authPanel .au-wrap input{padding-right:46px}
+#authPanel .au-eye{position:absolute;right:4px;top:0;height:44px;padding:0 10px;background:none;border:0;color:#666;cursor:pointer}
+#authPanel .primary,#authPanel .google{width:100%;height:46px;border-radius:14px;border:1px solid #fff;background:linear-gradient(155deg,#faf8f6,#e8e5e2)!important;color:#111!important;font-weight:800;box-shadow:6px 7px 16px rgba(150,140,135,.5),-6px -6px 12px #fff}
+#authPanel .primary{margin-top:8px}
+#authPanel .primary::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:50%;background:#e50938}
+#authPanel .primary:active,#authPanel .google:active{box-shadow:inset 3px 4px 8px rgba(150,140,135,.55)}
+#authPanel .forgot{color:#c4072f}
+#authPanel .or{color:#777}
+#auDone{position:fixed;inset:0;z-index:999;display:grid;place-items:center;align-content:center;gap:12px;background:#eeebe8;color:#111;font:800 20px system-ui}
+#auDone b{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#e50938;font-size:32px;box-shadow:6px 7px 16px rgba(150,140,135,.5),-6px -6px 12px #fff}
+@media(prefers-reduced-motion:reduce){#authPanel,#authPanel *{animation:none!important;transition:none!important}}
+</style>
 </head>
 
 <body>
@@ -349,10 +388,14 @@ body{padding:15px 10px 35px}
 <!-- LOGIN / SIGNUP -->
 <section id="authPanel" class="panel">
 
+<div class="au-top"><span class="au-brand">ANISTREAM</span>
 <div class="tabs">
 <button type="button" id="loginTab" class="active">Login</button>
-<button type="button" id="signupTab">Create Account</button>
-</div>
+<button type="button" id="signupTab">Sign Up</button>
+</div></div>
+<div class="au-dial" aria-hidden="true"><div class="au-dots"></div><span class="au-cap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>
+<h2 id="auTitle">Welcome back.</h2>
+<p class="au-sub" id="auSub">Login to continue watching.</p>
 
 <form id="loginForm">
 <div class="field">
@@ -383,6 +426,11 @@ body{padding:15px 10px 35px}
 <div class="field">
 <label for="signupPassword">Password (minimum 8 characters)</label>
 <input id="signupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Create password" required>
+</div>
+
+<div class="field">
+<label for="signupConfirm">Confirm password</label>
+<input id="signupConfirm" type="password" autocomplete="new-password" placeholder="Re-enter password" required>
 </div>
 
 <button class="primary" id="signupButton" type="submit">Create Account</button>
@@ -568,5 +616,44 @@ setInterval(sync,600);sync();
 </script>
 
 
+<script>
+(function(){
+var panel=document.getElementById('authPanel'),tab=document.getElementById('signupTab'),dots=panel.querySelector('.au-dots');
+for(var i=0;i<8;i++){var d=document.createElement('i');d.style.transform='rotate('+i*45+'deg)';dots.appendChild(d)}
+function v(id){return document.getElementById(id).value}
+function dial(){
+var up=tab.classList.contains('active'),p=up?'signup':'login';
+var em=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v(p+'Email').trim()),pw=v(p+'Password').length>=(up?8:6);
+var on=up?((v('signupName').trim().length>1)+em+pw)*8/3:(em+pw)*4;
+on=Math.round(on);
+[].forEach.call(dots.children,function(d,i){d.classList.toggle('on',i<on)});
+dots.style.transform='rotate('+on*11+'deg)';
+panel.classList.toggle('up',up);
+document.getElementById('auTitle').textContent=up?'Create your key.':'Welcome back.';
+document.getElementById('auSub').textContent=up?'Make your AniStream account in seconds.':'Login to continue watching.';
+}
+panel.addEventListener('input',dial);
+new MutationObserver(dial).observe(tab,{attributes:true,attributeFilter:['class']});
+['loginPassword','signupPassword','signupConfirm'].forEach(function(id){
+var input=document.getElementById(id),w=document.createElement('div'),b=document.createElement('button');
+w.className='au-wrap';input.parentNode.insertBefore(w,input);w.appendChild(input);
+b.type='button';b.className='au-eye';b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';b.setAttribute('aria-label','Show password');
+b.onclick=function(){var show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-label',show?'Hide password':'Show password');b.style.opacity=show?.5:1};
+w.appendChild(b)});
+dial();
+function shake(){panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake')}
+var tried=0,box=document.getElementById('profileMessage');
+document.addEventListener('submit',function(e){
+if(!panel.contains(e.target))return;
+if(e.target.id==='signupForm'&&v('signupPassword')!==v('signupConfirm')){
+e.preventDefault();e.stopImmediatePropagation();box.textContent='Passwords do not match.';box.className='profile-message show error';shake();return}
+tried=Date.now()},true);
+panel.addEventListener('invalid',shake,true);
+new MutationObserver(function(){if(/error/.test(box.className))shake()}).observe(box,{attributes:true,childList:true});
+new MutationObserver(function(){
+if(panel.hidden&&tried&&Date.now()-tried<15000){tried=0;var d=document.createElement('div');d.id='auDone';d.innerHTML='<b>✓</b>Unlocked';document.body.appendChild(d);setTimeout(function(){d.remove()},1200)}
+}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 </body>
 </html>
