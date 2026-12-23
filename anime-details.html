@@ -795,6 +795,18 @@ header{
 }
 </style>
 
+<style id="anistream-glass-ui">
+/* AniStream Full Glass UI refresh - admin and index intentionally excluded */
+:root{--glass-bg:rgba(16,18,30,.58);--glass-panel:rgba(24,25,42,.56);--glass-border:rgba(255,255,255,.15);--glass-shadow:0 12px 36px rgba(0,0,0,.32);--glass-blur:blur(16px)}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(255,0,60,.13),transparent 36%),radial-gradient(ellipse at 90% 25%,rgba(99,55,180,.12),transparent 34%),#07080d!important}
+header,nav,.navbar,.topbar,.header,.hero,.hero-card,.banner,.search-box,.search-wrap,.filter-box,.filter-panel,.telegram-card,.telegram-banner,.section,.card,.anime-card,.episode-card,.episode-item,.modal,.popup,.profile-card,.login-card,.auth-card,.player-wrap,.video-container,.comment-box,.comment-item,.tab-bar,.tabs,.chip,.genre-chip,.language-chip,select,input,textarea,button,.btn,a.btn{backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}
+header,nav,.navbar,.topbar,.header,.hero,.hero-card,.banner,.search-box,.search-wrap,.filter-box,.filter-panel,.telegram-card,.telegram-banner,.section,.card,.anime-card,.episode-card,.episode-item,.modal,.popup,.profile-card,.login-card,.auth-card,.player-wrap,.video-container,.comment-box,.comment-item,.tabs{background:rgba(15,17,29,.58)!important;border:1px solid var(--glass-border)!important;box-shadow:var(--glass-shadow);border-radius:18px}
+button,.btn,a.btn,.chip,.genre-chip,.language-chip{border:1px solid rgba(255,255,255,.18)!important;border-radius:12px!important;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+button:hover,.btn:hover,a.btn:hover,.chip:hover,.genre-chip:hover,.language-chip:hover{border-color:rgba(255,35,85,.55)!important;transform:translateY(-1px)}
+input,textarea,select{background:rgba(9,11,19,.62)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:13px!important;color:#f5f6fa!important}
+img{border-radius:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 
 <body>
@@ -817,17 +829,11 @@ header{
     <div class="loading">Anime details load ho rahe hain...</div>
   </div>
 
-  <div class="share-box">
-    <div class="share-title">📤 Share Anime</div>
-
-    <div class="share-buttons">
-      <button class="share-btn share-main" onclick="shareAnime()">📤 Share</button>
-      <button class="share-btn copy-btn" onclick="copyAnimeLink()">📋 Copy Link</button>
-      <a id="whatsappShare" class="share-btn whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer">🟢 WhatsApp</a>
-      <a id="telegramShare" class="share-btn telegram-btn" href="#" target="_blank" rel="noopener noreferrer">✈️ Telegram</a>
-    </div>
-
+  <div class="details-action-row glass-details-actions">
+    <button class="share-btn share-main glass-action-share" onclick="shareAnime()" aria-label="Share anime">↗ Share</button>
+    <button class="share-btn glass-action-watch" onclick="document.getElementById('episodeContainer')?.scrollIntoView({behavior:'smooth',block:'start'})">▶ Watch Episode</button>
     <div id="shareMessage" class="share-message">Link copied successfully!</div>
+    <div hidden><a id="whatsappShare"></a><a id="telegramShare"></a></div>
   </div>
 
   <div class="section">
@@ -2470,5 +2476,14 @@ loadAnime();
 
 </script>
 
+
+<style>
+.glass-details-actions{display:flex;align-items:center;gap:9px;margin:12px 0 16px;flex-wrap:wrap}
+.glass-action-share,.glass-action-watch{min-height:38px;padding:8px 14px!important;font-size:12px!important;font-weight:800!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;box-shadow:0 5px 18px rgba(0,0,0,.22)}
+.glass-action-share{background:rgba(255,0,60,.2)!important;border-color:rgba(255,45,90,.38)!important}
+.glass-action-watch{font-size:12px!important}
+.glass-details-actions #shareMessage{width:100%;margin:0}
+#episodeContainer{scroll-margin-top:90px}
+</style>
 </body>
 </html>
