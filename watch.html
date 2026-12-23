@@ -659,7 +659,7 @@ img{border-radius:12px}
         <span class="audio-label">🌐 Audio:</span>
 
         <div id="languageTags" class="lang-tags">
-          <span class="lang-pill">🇮🇳 Hindi</span>
+          <span class="lang-pill">🌐 …</span>
         </div>
       </div>
     </div>
@@ -1027,11 +1027,19 @@ async function recordAnimeView() {
 async function loadAnimeLanguage() {
   if (!animeId) return;
 
-  const { data, error } = await supabaseClient
+  let { data, error } = await supabaseClient
     .from("anime")
     .select("language")
-    .or(`anime_id.eq.${animeId},id.eq.${animeId}`)
+    .eq("anime_id", String(animeId))
     .maybeSingle();
+
+  if (!data) {
+    ({ data, error } = await supabaseClient
+      .from("anime")
+      .select("language")
+      .eq("id", animeId)
+      .maybeSingle());
+  }
 
   if (error) {
     console.warn("Language loading error:", error.message);
