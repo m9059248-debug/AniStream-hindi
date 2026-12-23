@@ -1498,7 +1498,7 @@ async function loadEpisodes(targetAnimeId) {
       const lang = ep.language || "Hindi";
       const season = Number(ep.season_number || 1);
       a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
-      a.innerHTML = `<span class="ep-num">${escapeHtml(String(ep.episode_number))}</span><span class="ep-tag">${escapeHtml(lang)}${season > 1 ? " • S"+season : ""}</span>`;
+      a.innerHTML = `<span class="ep-num">EP ${escapeHtml(String(ep.episode_number).padStart(2,"0"))}</span>`;
       list.appendChild(a);
     });
     pager.innerHTML = `
