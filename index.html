@@ -668,6 +668,129 @@ footer{
 .bottom-nav a.near em{opacity:1;transform:translate(-50%,0)}
 }
 </style>
+
+<!-- AniStream Glassy UI Upgrade: preserves existing bottom navigation and site logic -->
+<style id="anistream-glassy-upgrade">
+:root{
+ --glass-panel:rgba(20,22,35,.62);
+ --glass-soft:rgba(255,255,255,.065);
+ --glass-line:rgba(255,255,255,.16);
+ --glass-blur:blur(18px) saturate(145%);
+}
+body{
+ background:
+ radial-gradient(ellipse at 12% 8%,rgba(117,40,150,.18),transparent 34%),
+ radial-gradient(ellipse at 92% 22%,rgba(255,0,60,.16),transparent 38%),
+ radial-gradient(ellipse at 55% 80%,rgba(45,70,160,.12),transparent 40%),
+ #05060b;
+}
+header{
+ background:rgba(8,9,16,.68)!important;
+ border:1px solid rgba(255,255,255,.11)!important;
+ border-bottom-color:rgba(255,0,60,.28)!important;
+ backdrop-filter:var(--glass-blur)!important;
+ -webkit-backdrop-filter:var(--glass-blur)!important;
+ box-shadow:0 10px 35px rgba(0,0,0,.22);
+}
+.nav{max-width:1360px}
+.logo-badge,.profile-nav,.nav-links a,.hero-badge,.hero-meta span,
+.btn-secondary,.genre-chip,.see-all,.join-btn,.search-row input,
+.search-row button,.telegram-banner,.anime-card,.section-title,
+.pagination button,.announcement-box,.announcement-info,.toast{
+ backdrop-filter:var(--glass-blur);
+ -webkit-backdrop-filter:var(--glass-blur);
+}
+.nav-links a{
+ padding:9px 12px;border-radius:999px;
+ border:1px solid transparent;transition:all .22s ease;
+}
+.nav-links a:hover,.nav-links a.active{
+ background:rgba(255,255,255,.075);
+ border-color:rgba(255,255,255,.15);
+ color:#fff;box-shadow:0 0 18px rgba(255,0,60,.12);
+}
+.profile-nav{
+ background:rgba(255,0,60,.12)!important;
+ border:1px solid rgba(255,100,140,.32)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 20px rgba(255,0,60,.12);
+}
+.hero{
+ margin:14px auto 0;max-width:1360px;width:calc(100% - 28px);
+ border:1px solid rgba(255,255,255,.19)!important;
+ border-radius:24px;box-shadow:0 16px 55px rgba(0,0,0,.3),0 0 28px rgba(255,0,60,.12);
+ background-color:rgba(18,19,30,.6);
+}
+.hero:before{
+ background:linear-gradient(90deg,rgba(4,5,8,.91) 0%,rgba(4,5,8,.7) 45%,rgba(4,5,8,.16) 100%),
+ linear-gradient(0deg,rgba(4,5,8,.75),transparent 55%);
+}
+.hero-content{padding:42px 28px}
+.hero-badge{background:rgba(255,0,60,.2);border-color:rgba(255,90,130,.42)}
+.btn{border-radius:999px;border:1px solid rgba(255,255,255,.13)}
+.btn-primary{box-shadow:0 5px 24px rgba(255,0,60,.35),inset 0 1px rgba(255,255,255,.22)}
+.btn-secondary{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
+.container{max-width:1360px}
+.section{margin-top:24px}
+.section-title{border-left:3px solid #ff174b;padding:8px 12px;border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(255,0,60,.11),rgba(255,255,255,.025),transparent)}
+.genre-list{gap:9px}
+.genre-chip{
+ background:rgba(255,255,255,.075)!important;
+ border:1px solid rgba(255,255,255,.16)!important;
+ border-radius:999px!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08);
+ transition:transform .2s ease,background .2s ease;
+}
+.genre-chip:hover,.genre-chip.active{
+ background:rgba(255,0,60,.2)!important;
+ border-color:rgba(255,65,110,.5)!important;
+ box-shadow:0 0 18px rgba(255,0,60,.12),inset 0 1px rgba(255,255,255,.12);
+}
+.telegram-banner{
+ background:linear-gradient(110deg,rgba(255,0,60,.19),rgba(30,35,58,.64))!important;
+ border:1px solid rgba(255,255,255,.17)!important;
+ border-radius:20px!important;
+ box-shadow:0 12px 35px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12);
+}
+.join-btn{border:1px solid rgba(255,255,255,.16);border-radius:999px}
+.anime-card{
+ overflow:hidden;border-radius:16px!important;
+ border:1px solid rgba(255,255,255,.18)!important;
+ background:rgba(20,22,34,.68)!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.1);
+ transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.anime-card:hover{
+ transform:translateY(-4px);
+ border-color:rgba(255,55,105,.55)!important;
+ box-shadow:0 14px 30px rgba(0,0,0,.3),0 0 22px rgba(255,0,60,.16);
+}
+.search-row input{
+ background:rgba(255,255,255,.07)!important;
+ border:1px solid rgba(255,255,255,.17)!important;
+ border-radius:999px!important;box-shadow:inset 0 1px rgba(255,255,255,.08);
+}
+.search-row button,.see-all{
+ border:1px solid rgba(255,255,255,.16);border-radius:999px;
+}
+.announcement-overlay{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.announcement-box{
+ background:rgba(13,15,26,.84)!important;
+ border:1px solid rgba(255,255,255,.18)!important;
+ border-radius:22px!important;
+ box-shadow:0 25px 70px rgba(0,0,0,.55),0 0 28px rgba(255,0,60,.12);
+}
+.announcement-info{background:rgba(255,255,255,.055)!important;border-color:rgba(255,255,255,.14)!important}
+.toast{background:rgba(20,22,35,.86)!important;border:1px solid rgba(255,255,255,.16)}
+@media(max-width:720px){
+ .hero{width:calc(100% - 16px);margin-top:8px;border-radius:18px;min-height:270px}
+ .hero-content{padding:25px 12px 45px}
+ .container{padding-left:8px;padding-right:8px}
+ .anime-card{border-radius:12px!important}
+ .telegram-banner{border-radius:16px!important}
+}
+/* Bottom navigation intentionally left unchanged per request. */
+</style>
+
 </head>
 
 <body>
