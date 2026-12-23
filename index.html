@@ -284,7 +284,7 @@ header{
 
 .search-row{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 150px 150px;
+  grid-template-columns:minmax(0,1fr);
   gap:8px;
   margin-bottom:12px;
 }
@@ -788,6 +788,31 @@ header{
  .anime-card{border-radius:12px!important}
  .telegram-banner{border-radius:16px!important}
 }
+/* Performance + mobile hero refinements */
+/* Dropdowns removed from the visible homepage; hidden controls remain for compatibility with existing filtering code. */
+#languageSelect,#genreSelect{display:none!important}
+.search-row{grid-template-columns:minmax(0,1fr)!important;margin-bottom:10px}
+/* Keep glass styling but avoid expensive blur on every anime tile/chip. */
+:root{--glass-blur:blur(8px) saturate(120%)}
+.anime-card,.genre-chip,.section-title,.pagination button,.toast{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.anime-card{will-change:auto;transition:border-color .16s ease,box-shadow .16s ease}
+.anime-card:hover{transform:none}
+.btn,.nav-links a,.hero-arrow,.hero-dot{transition:color .15s ease,background-color .15s ease,border-color .15s ease}
+.hero{background-repeat:no-repeat;background-position:center;background-size:cover}
+@media(max-width:720px){
+ .hero{min-height:390px!important;align-items:flex-start;background-position:center top!important;background-size:100% auto!important;background-repeat:no-repeat!important;background-color:#080811!important}
+ .hero:before{background:linear-gradient(180deg,rgba(4,5,8,.18) 0%,rgba(4,5,8,.55) 36%,rgba(4,5,8,.96) 78%,#05060b 100%)!important}
+ .hero-content{padding:clamp(150px,48vw,210px) 14px 58px!important}
+ .hero h1{font-size:clamp(22px,6vw,29px);line-height:1.12}
+ .hero p{font-size:12px;max-width:100%}
+ .hero-meta{gap:5px;margin-top:10px}
+ .hero-meta span{font-size:10px;padding:4px 7px}
+ .hero-buttons{margin-top:12px}
+ .hero-controls{right:10px;bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* Bottom navigation intentionally left unchanged per request. */
 </style>
 
