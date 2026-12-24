@@ -1107,9 +1107,10 @@ function renderAnalyticsDashboard(data){
   const set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v;};
   set("filteredViews",fv.length);set("filteredVisitors",new Set(fvis.map(v=>String(v.visitor_id||v.id||"unknown"))).size);set("filteredLikes",fl.length);set("filteredComments",fc.length);
   const map={};animes.forEach(a=>{const id=String(a.anime_id||a.id);map[id]={title:a.title||"Untitled",isMovie:isMovieRecord(a),views:0,likes:0,comments:0};});
-  fv.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].views++;});
-  fl.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].likes++;});
-  fc.forEach(r=>{const id=String(r.anime_id);if(map[id])map[id].comments++;});
+  const keyMap={...map};animes.forEach(a=>{keyMap[String(a.id)]=map[String(a.anime_id||a.id)];});
+  fv.forEach(r=>{const x=keyMap[String(r.anime_id)];if(x)x.views++;});
+  fl.forEach(r=>{const x=keyMap[String(r.anime_id)];if(x)x.likes++;});
+  fc.forEach(r=>{const x=keyMap[String(r.anime_id)];if(x)x.comments++;});
   const ranked=Object.values(map);
   renderRankList("topAnimeList",ranked.slice().sort((a,b)=>b.views-a.views),"views");
   renderRankList("topLikedList",ranked.slice().sort((a,b)=>b.likes-a.likes),"likes");
@@ -1119,15 +1120,30 @@ function renderAnalyticsDashboard(data){
   if(peak){const top=hours.map((count,h)=>({count,h})).filter(x=>x.count).sort((a,b)=>b.count-a.count).slice(0,5);peak.innerHTML=hasTime&&top.length?top.map(x=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ffffff12"><span>${String(x.h).padStart(2,"0")}:00 – ${String((x.h+1)%24).padStart(2,"0")}:00</span><b style="color:#00e676">${x.count} activity</b></div>`).join(""):'<div class="small">Timestamp records available nahi hain.</div>';}
   const tbody=document.getElementById("analyticsTableBody");if(tbody){tbody.innerHTML="";ranked.sort((a,b)=>b.views-a.views).forEach(x=>{const tr=document.createElement("tr");tr.innerHTML=`<td style="font-weight:700;color:#fff">${escapeHtml(x.title)}</td><td style="color:#aaa">${x.isMovie?"🎬 Movie":"📺 Series"}</td><td style="color:#ff003c;font-weight:800">👁️ ${x.views}</td><td style="color:#ff5e82;font-weight:800">❤️ ${x.likes}</td><td style="color:#229ed9;font-weight:800">💬 ${x.comments}</td>`;tbody.appendChild(tr);});if(!ranked.length)tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:15px;color:#888">Koi anime report available nahi hai.</td></tr>';}
 }
+/* Supabase ek baar mein limited rows (default 1000) deta hai, isliye page by page sab lao */
+async function fetchAllRows(table,columns="*"){
+  let all=[],ordered=true;
+  while(true){
+    let q=supabaseClient.from(table).select(columns);
+    if(ordered)q=q.order("id");
+    const {data,error}=await q.range(all.length,all.length+999);
+    if(error){
+      if(ordered&&!all.length){ordered=false;continue;}
+      return{data:null,error};
+    }
+    if(!data.length)return{data:all,error:null};
+    all=all.concat(data);
+  }
+}
 async function loadAnalytics(){
   loadAnalyticsExtra();
   try{
     const [animeRes,viewsRes,likesRes,commentsRes,visitorsRes]=await Promise.all([
       supabaseClient.from("anime").select("anime_id,id,title,season,genre"),
-      supabaseClient.from("anime_views").select("*"),
-      supabaseClient.from("anime_likes").select("*"),
-      supabaseClient.from("anime_comments").select("*"),
-      supabaseClient.from("site_visitors").select("*")
+      fetchAllRows("anime_views"),
+      fetchAllRows("anime_likes"),
+      fetchAllRows("anime_comments"),
+      fetchAllRows("site_visitors")
     ]);
     for(const r of [animeRes,viewsRes,likesRes,commentsRes,visitorsRes])if(r.error)throw r.error;
     const data={animes:animeRes.data||[],views:viewsRes.data||[],likes:likesRes.data||[],comments:commentsRes.data||[],visitors:visitorsRes.data||[]};
@@ -1147,9 +1163,9 @@ async function loadAnalytics(){
 function exportAnalyticsCSV(){
   if(!analyticsCache){alert("Pehle Analytics load karein.");return;}
   const {animes,views,likes,comments}=analyticsCache;
-  const count=(rows,id)=>rows.filter(r=>String(r.anime_id)===String(id)&&analyticsInRange(r)).length;
+  const count=(rows,a)=>rows.filter(r=>[String(a.anime_id||a.id),String(a.id)].includes(String(r.anime_id))&&analyticsInRange(r)).length;
   const rows=[["Anime Title","Type","Views","Likes","Comments"]];
-  animes.forEach(a=>{const id=a.anime_id||a.id;rows.push([a.title||"",isMovieRecord(a)?"Movie":"Series",count(views,id),count(likes,id),count(comments,id)]);});
+  animes.forEach(a=>{rows.push([a.title||"",isMovieRecord(a)?"Movie":"Series",count(views,a),count(likes,a),count(comments,a)]);});
   const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="anistream-analytics-"+analyticsRange+".csv";a.click();URL.revokeObjectURL(url);
 }
@@ -1180,13 +1196,13 @@ async function loadAnalyticsExtra(){
   try{
     let profiles=null,profErr="";
     for(const t of ["profiles","users","user_profiles"]){
-      const r=await supabaseClient.from(t).select("*");
+      const r=await fetchAllRows(t);
       if(!r.error){profiles=r.data||[];break;}
       profErr=r.error.message;
     }
     const [viewsRes,visitorsRes,animeRes]=await Promise.all([
-      supabaseClient.from("anime_views").select("*"),
-      supabaseClient.from("site_visitors").select("*"),
+      fetchAllRows("anime_views"),
+      fetchAllRows("site_visitors"),
       supabaseClient.from("anime").select("anime_id,id,title")
     ]);
 
@@ -1230,7 +1246,7 @@ async function loadAnalyticsExtra(){
 
     // Recent views
     const titleMap={};
-    (animeRes.data||[]).forEach(a=>{titleMap[String(a.anime_id||a.id)]=a.title;});
+    (animeRes.data||[]).forEach(a=>{titleMap[String(a.id)]=a.title;titleMap[String(a.anime_id||a.id)]=a.title;});
     const views=(viewsRes.data||[]).slice().sort((a,b)=>analyticsTime(b)-analyticsTime(a)).slice(0,100);
     const nameMap={};
     profiles.forEach(u=>{
@@ -1543,7 +1559,7 @@ async function loadAnimeLibrary(){
 
 function setLibraryFilter(type,btn){
   libraryFilter=type;
-  document.querySelectorAll(".filter-tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".filter-tab:not([data-range])").forEach(t=>t.classList.remove("active"));
   btn.classList.add("active");
   applyLibraryFilter();
 }
@@ -2058,8 +2074,86 @@ async function displayEpisodes(){
     const qualityData=(linksByEpisode[language+"::"+Number(ep.episode_number)]||[]).slice().sort((a,b)=>(parseInt(b.quality)||0)-(parseInt(a.quality)||0));
     const qualityHTML=qualityData.map(link=>`<div class="quality-box"><div class="quality-title">${escapeHtml(link.quality)}</div>${link.stream_url?`<div class="link-box"><div class="link-label">▶ Stream Link</div><div class="link-text">${escapeHtml(link.stream_url)}</div></div>`:""}${link.download_url?`<div class="link-box"><div class="link-label">⬇ Download Link</div><div class="link-text">${escapeHtml(link.download_url)}</div></div>`:""}</div>`).join("");
     div.innerHTML="<b>"+(isMovieRecord(selectedAnime)?"Movie Link: ":"Episode ")+escapeHtml(String(ep.episode_number))+" <span class='type-badge'>"+escapeHtml(language)+" • Season "+escapeHtml(String(ep.season_number||1))+"</span></b><p style='margin-top:5px;color:#a4a9bd'>"+escapeHtml(ep.episode_title||"")+"</p>"+qualityHTML;
-    const del=document.createElement("button");del.className="delete-btn";del.style.marginTop="10px";del.textContent="🗑️ Delete Episode";del.addEventListener("click",()=>deleteEpisode(ep.id,language,ep.episode_number));div.appendChild(del);container.appendChild(div);
+    const del=document.createElement("button");del.className="delete-btn";del.style.marginTop="10px";del.textContent="🗑️ Delete Episode";del.addEventListener("click",()=>deleteEpisode(ep.id,language,ep.episode_number));const edit=document.createElement("button");edit.type="button";edit.className="edit-btn";edit.style.cssText="margin-top:10px;margin-right:8px";edit.textContent="✏️ Edit Links";edit.addEventListener("click",()=>openEpisodeEditor(div,ep,qualityData));div.appendChild(edit);div.appendChild(del);container.appendChild(div);
   });
+}
+
+/* ================= EPISODE EDIT ================= */
+function openEpisodeEditor(card,ep,links){
+  const old=card.querySelector(".episode-editor");
+  if(old){old.remove();return;}
+  const box=document.createElement("div");
+  box.className="quality-box episode-editor";
+  const addInput=(label,value)=>{
+    const l=document.createElement("label");l.className="small";l.textContent=label;
+    const i=document.createElement("input");i.value=value||"";
+    box.append(l,i);return i;
+  };
+  const titleInput=addInput("Episode Title",ep.episode_title);
+  const fields=BULK_QUALITIES.map(q=>{
+    const found=links.find(l=>l.quality===q)||{};
+    /* Purane episode jinke quality links nahi hain, unka main link 720p mein dikhega */
+    const fallback=!links.length&&q==="720p"?(ep.stream_url||ep.video_url):"";
+    return{quality:q,stream:addInput(q+" Stream Link",found.stream_url||fallback),download:addInput(q+" Download Link",found.download_url)};
+  });
+  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="💾 Save Changes";save.style.marginRight="8px";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel";
+  const message=document.createElement("div");
+  cancel.onclick=()=>box.remove();
+  save.onclick=()=>saveEpisodeEdit(ep,titleInput.value.trim(),fields,save,message);
+  box.append(save,cancel,message);
+  card.appendChild(box);
+}
+
+async function saveEpisodeEdit(ep,title,fields,button,message){
+  const anime=selectedAnime;
+  const links=fields.map(f=>({quality:f.quality,stream_url:f.stream.value.trim(),download_url:f.download.value.trim()})).filter(l=>l.stream_url||l.download_url);
+  if(!links.some(l=>l.stream_url)){setMessage(message,"error","❌ Kam se kam ek Stream Link zaroori hai.");return;}
+  if(links.some(l=>!isWebUrl(l.stream_url)||!isWebUrl(l.download_url))){setMessage(message,"error","❌ Links http:// ya https:// se shuru hone chahiye.");return;}
+  button.disabled=true;
+  setMessage(message,"info","⏳ Save ho raha hai...");
+  try{
+    const userId=await getCurrentUserId();
+    if(!userId)throw new Error("Admin session verify nahi hua. Dobara login karein.");
+    const number=Number(ep.episode_number);
+    const language=ep.language||"Hindi";
+    const match=String(anime.season||"").match(/season\s*(\d+)/i);
+    const season="video_url" in ep?(match?Number(match[1]):1):Number(ep.season_number||1);
+    const episode_title=title||defaultEpisodeTitle(number);
+    const stream_url=(links.find(l=>l.quality==="720p"&&l.stream_url)||links.find(l=>l.stream_url)).stream_url;
+
+    const row={anime_id:anime.id,anime_title:anime.title,language,season_number:season,episode_number:number,episode_title,stream_url,created_by:userId};
+    const where=q=>q.eq("anime_id",anime.id).eq("language",language).eq("season_number",season).eq("episode_number",number);
+    const found=await where(supabaseClient.from("language_episodes").select("id"));
+    if(found.error)throw found.error;
+    const res=found.data.length
+      ?await where(supabaseClient.from("language_episodes").update(row)).select("id")
+      :await supabaseClient.from("language_episodes").insert([row]).select("id");
+    if(res.error)throw res.error;
+    if(!res.data?.length)throw new Error("Update nahi hua. Supabase RLS UPDATE permission check karein.");
+
+    if(language==="Hindi"){
+      const r=await supabaseClient.from("episodes").update({episode_title,video_url:stream_url}).eq("anime_id",anime.id).eq("episode_number",number);
+      if(r.error)throw r.error;
+    }
+
+    const linkWhere=q=>q.eq("anime_name",anime.title).eq("language",language).eq("episode_number",number).in("quality",BULK_QUALITIES);
+    const before=await linkWhere(supabaseClient.from("episode_links").select("*"));
+    if(before.error)throw before.error;
+    const removed=await linkWhere(supabaseClient.from("episode_links").delete());
+    if(removed.error)throw removed.error;
+    const added=await supabaseClient.from("episode_links").insert(links.map(l=>({anime_name:anime.title,episode_number:number,language,...l,created_by:userId})));
+    if(added.error){
+      /* Naye links save na ho to purane wapas daal do */
+      if(before.data.length)await supabaseClient.from("episode_links").insert(before.data);
+      throw added.error;
+    }
+    alert("✅ Episode "+number+" update ho gaya!");
+    await displayEpisodes();
+  }catch(err){
+    setMessage(message,"error","❌ Save failed: "+(err?.message||err));
+    button.disabled=false;
+  }
 }
 
 /* =====================================================
