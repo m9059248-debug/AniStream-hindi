@@ -1150,7 +1150,6 @@ async function loadHomepageAnnouncement(){
       if(!popupRes.data.title&&!popupRes.data.message)return;
       announcement=popupRes.data;
       popupVersion=String(announcement.popup_version||"v1");
-      try{if(localStorage.getItem("anistream_popup_seen")===popupVersion)return;}catch{}
     }
 
     if(!announcement){
@@ -1240,7 +1239,6 @@ async function loadHomepageAnnouncement(){
     dismissBtn.hidden=!actionLink;
 
     function closeAnnouncement(){
-      if(popupVersion){try{localStorage.setItem("anistream_popup_seen",popupVersion);}catch{}}
       overlay.hidden=true;
       overlay.style.display="none";
     }
