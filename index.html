@@ -1079,7 +1079,14 @@ function updateProfileNavigation(user){
   }
 
   const username=getProfileName(user);
-  const avatarUrl=safeImageUrl(getProfileAvatar(user));
+  const path=user.user_metadata?.avatar_path;
+  if(path && !user.customAvatarUrl){
+    setTimeout(async()=>{
+      const {data}=await supabaseClient.storage.from("avatars").createSignedUrl(path,3600);
+      if(data?.signedUrl) updateProfileNavigation({...user,customAvatarUrl:data.signedUrl});
+    },0);
+  }
+  const avatarUrl=safeImageUrl(user.customAvatarUrl||(path?"":getProfileAvatar(user)));
 
   text.textContent=username.length>14
     ?username.slice(0,12)+"…"
