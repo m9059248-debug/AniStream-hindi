@@ -314,6 +314,12 @@ header h1{font-size:15px}
 
 <div id="episodeForm" class="box" style="display:none">
   <h2>➕ Add Episode / Movie Link</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <button type="button" class="delete-btn" style="flex:1;padding:10px" onclick="deleteAllEpisodes()">🗑️ Delete All Episodes</button>
+    <button type="button" class="delete-btn" style="flex:1;padding:10px" onclick="deleteAllDownloadLinks()">⛔ Delete All Download Links</button>
+    <button type="button" class="primary" style="flex:1 1 100%;padding:10px" onclick="editAllEpisodes()">✏️ Edit All Episodes</button>
+    <div id="editAllBox" style="width:100%"></div>
+  </div>
   <p class="small">Series ke liye episode number daalein. Movie ke liye 1 daal sakte hain.</p>
   <input id="episodeNumber" type="number" min="1" placeholder="Episode Number (Movie ke liye 1)">
   <input id="episodeTitle" placeholder="Title e.g. Full Movie / Episode 1">
@@ -2535,6 +2541,65 @@ async function deleteEpisode(id,language="Hindi",episodeNumber=null){
     console.error("Delete episode error:",err);
     alert("❌ Delete failed: "+(err?.message||String(err))+". Supabase RLS permissions check karein.");
   }
+}
+
+async function editAllEpisodes(){
+  if(!selectedAnime){alert("Pehle koi anime select karo.");return;}
+  const anime=selectedAnime,box=document.getElementById("editAllBox");
+  box.textContent="⏳ Load ho raha hai...";
+  const {data,error}=await supabaseClient.from("episode_links").select("*").eq("anime_name",anime.title).order("episode_number").order("language").order("quality").limit(1000);
+  if(error){box.textContent="❌ "+error.message;return;}
+  if(!data.length){box.textContent="Is anime ke koi links nahi mile.";return;}
+  box.textContent="";
+  const rows=data.map(l=>{
+    const h=document.createElement("label");h.className="small";h.textContent=`EP ${l.episode_number} · ${l.language||"Hindi"} · ${l.quality}`;box.appendChild(h);
+    const make=(value,hint)=>{const i=document.createElement("input");i.value=value||"";i.placeholder=hint;box.appendChild(i);return i;};
+    return{l,stream:make(l.stream_url,"Stream Link"),download:make(l.download_url,"Download Link")};
+  });
+  const save=document.createElement("button");save.type="button";save.className="primary";save.style.cssText="width:100%;padding:12px";save.textContent="💾 Save All Changes";
+  const close=document.createElement("button");close.type="button";close.className="secondary";close.style.cssText="width:100%;padding:10px;margin-top:8px";close.textContent="Close";
+  close.onclick=()=>box.textContent="";
+  box.append(save,close);
+  save.onclick=async()=>{
+    const changed=rows.filter(r=>r.stream.value.trim()!==(r.l.stream_url||"")||r.download.value.trim()!==(r.l.download_url||""));
+    if(!changed.length){alert("Kuch badla nahi hai.");return;}
+    if(changed.some(r=>!isWebUrl(r.stream.value.trim())||!isWebUrl(r.download.value.trim()))){alert("❌ Links http:// ya https:// se shuru hone chahiye.");return;}
+    save.disabled=true;let done=0;
+    try{
+      for(const r of changed){
+        const stream_url=r.stream.value.trim(),download_url=r.download.value.trim();
+        const res=await supabaseClient.from("episode_links").update({stream_url,download_url}).eq("id",r.l.id).select("id");
+        if(res.error)throw res.error;
+        if(!res.data.length)throw new Error("Update permission nahi mili.");
+        /* 720p watch link badle to main episode link bhi badlo */
+        if(r.l.quality==="720p"&&stream_url&&stream_url!==r.l.stream_url){
+          const language=r.l.language||"Hindi";
+          const a=await supabaseClient.from("language_episodes").update({stream_url}).eq("anime_id",anime.id).eq("language",language).eq("episode_number",r.l.episode_number);
+          if(a.error)throw a.error;
+          if(language==="Hindi"){
+            const b=await supabaseClient.from("episodes").update({video_url:stream_url}).eq("anime_id",anime.id).eq("episode_number",r.l.episode_number);
+            if(b.error)throw b.error;
+          }
+        }
+        done++;
+      }
+      alert(`✅ ${done} links update ho gaye!`);
+      box.textContent="";displayEpisodes();
+    }catch(err){
+      alert(`❌ ${done}/${changed.length} save hue. Error: ${err.message}`);
+      save.disabled=false;
+    }
+  };
+}
+
+async function deleteAllDownloadLinks(){
+  if(!selectedAnime){alert("Pehle koi anime select karo.");return;}
+  const anime=selectedAnime;
+  if(!confirm(`⚠️ "${anime.title}" ke SARE DOWNLOAD LINKS delete karne hain?\nEpisodes aur watch links rahenge. Ye wapas nahi aayega!`))return;
+  const {data,error}=await supabaseClient.from("episode_links").update({download_url:""}).eq("anime_name",anime.title).neq("download_url","").select("episode_number");
+  if(error){alert("❌ Error: "+error.message);return;}
+  alert(data.length?`✅ ${data.length} download links delete ho gaye.`:"Koi download link delete nahi hua (link nahi mila ya permission nahi hai).");
+  displayEpisodes();
 }
 
 async function deleteAllEpisodes(){
