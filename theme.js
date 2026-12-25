@@ -33,3 +33,18 @@
     badge.remove();paint();
   });
 })();
+
+/* Liquid glass effect: saare buttons aur bars */
+(function(){
+  var btn=':is(button:not(.hero-dot),.btn,.nav-links a,.genre-chip,.chip,.share-btn,.download-btn,.open-ext-btn,.telegram-btn,.whatsapp-btn,.join-btn,.watch-btn,.see-all,.profile-nav,.profile-header-btn,.home-btn,.back,.slink)';
+  var on=':is(.active,.primary,.btn-primary,.watch-btn,.join-btn,.liked)';
+  var bar=':is(header,.topbar,.navbar,.bottom-nav,.tabs,.auth-tabs,.q-tabs,.filter-tabs,.main-nav-tabs,.info-bar,.episode-nav,.search-box,.search-row input)';
+  var blur=function(v){return '-webkit-backdrop-filter:'+v+'!important;backdrop-filter:'+v+'!important;'};
+  var s=document.createElement('style');
+  s.textContent=
+    'html body '+btn+'{background-color:rgba(255,255,255,.08)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 48%,rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 4px 14px rgba(0,0,0,.28)!important;'+blur('blur(8px) saturate(160%)')+'}'+
+    'html body '+btn+on+'{background-color:rgba(255,0,60,.45)!important;border-color:rgba(255,120,150,.55)!important}'+
+    'html body '+btn+':hover{filter:brightness(1.18)}'+
+    'html body '+bar+'{background-color:rgba(18,20,32,.55)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 28px rgba(0,0,0,.3)!important;'+blur('blur(18px) saturate(170%)')+'}';
+  document.documentElement.appendChild(s);
+})();
