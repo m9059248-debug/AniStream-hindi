@@ -1322,6 +1322,7 @@ async function loadAnime() {
 
   renderAnime(currentAnime);
 
+  isMovieAnime=/movie/i.test((currentAnime.season||"")+" "+(currentAnime.genre||""));
   loadEpisodes(currentAnime.anime_id);
 
   loadComments(currentAnime.anime_id);
@@ -1446,6 +1447,8 @@ async function loadZipPackagesDetails(targetAnimeId){
    LOAD EPISODES
 =================================== */
 
+let isMovieAnime=false;
+
 async function loadEpisodes(targetAnimeId) {
   loadZipPackagesDetails(targetAnimeId);
   episodeContainer.innerHTML = '<div class="loading">Loading episodes...</div>';
@@ -1499,12 +1502,12 @@ async function loadEpisodes(targetAnimeId) {
       const lang = ep.language || "Hindi";
       const season = Number(ep.season_number || 1);
       a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
-      a.innerHTML = `<span class="ep-num">EP ${escapeHtml(String(ep.episode_number).padStart(2,"0"))}</span>`;
+      a.innerHTML = `<span class="ep-num">${isMovieAnime?"MOVIE "+escapeHtml(String(ep.episode_number)):"EP "+escapeHtml(String(ep.episode_number).padStart(2,"0"))}</span>`;
       list.appendChild(a);
     });
     pager.innerHTML = `
       <button type="button" class="ep-page-btn" ${currentPage===1?"disabled":""}>‹ Previous</button>
-      <span class="ep-page-label">Page ${currentPage} / ${totalPages} · ${merged.length} Episodes</span>
+      <span class="ep-page-label">Page ${currentPage} / ${totalPages} · ${merged.length} ${isMovieAnime?"Movies":"Episodes"}</span>
       <button type="button" class="ep-page-btn" ${currentPage===totalPages?"disabled":""}>Next ›</button>`;
     pager.querySelectorAll("button")[0].onclick = () => { if(currentPage>1){currentPage--;renderEpisodePage();}};
     pager.querySelectorAll("button")[1].onclick = () => { if(currentPage<totalPages){currentPage++;renderEpisodePage();}};
