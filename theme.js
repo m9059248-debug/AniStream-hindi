@@ -42,9 +42,16 @@
   var blur=function(v){return '-webkit-backdrop-filter:'+v+'!important;backdrop-filter:'+v+'!important;'};
   var s=document.createElement('style');
   s.textContent=
-    'html body '+btn+'{background-color:rgba(255,255,255,.08)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 48%,rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 4px 14px rgba(0,0,0,.28)!important;'+blur('blur(8px) saturate(160%)')+'}'+
+    'html body '+btn+'{background-color:rgba(255,255,255,.08)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 48%,rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 1px 4px rgba(0,0,0,.25)!important;'+'}'+
     'html body '+btn+on+'{background-color:rgba(255,0,60,.45)!important;border-color:rgba(255,120,150,.55)!important}'+
     'html body '+btn+':hover{filter:brightness(1.18)}'+
-    'html body '+bar+'{background-color:rgba(18,20,32,.55)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 28px rgba(0,0,0,.3)!important;'+blur('blur(18px) saturate(170%)')+'}';
+    'html body '+bar+'{background-color:rgba(18,20,32,.82)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.25)!important;'+blur('blur(6px)')+'}';
+  document.documentElement.appendChild(s);
+})();
+
+/* Speed: poori site pe blur band, glass ki chamak rehti hai */
+(function(){
+  var s=document.createElement('style');
+  s.textContent='html body :not(#_),html body :not(#_)::before,html body :not(#_)::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   document.documentElement.appendChild(s);
 })();
