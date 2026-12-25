@@ -162,7 +162,8 @@ header h1{font-size:15px}
 .anime-item{align-items:flex-start}
 .library-actions{flex-direction:column;align-items:stretch}
 }
-</style>  </head>  <body>
+</style>  <script src="theme.js"></script>
+</head>  <body>
 <div id="adminLogin">
   <div class="login-card">
     <h2>🔐 AniStream Admin Login</h2>
@@ -1697,6 +1698,7 @@ function showSelectedAnime(){
 
 
   const isMov=isMovieRecord(selectedAnime);
+  setMovieMode(isMov);
   const info=document.getElementById("selectedAnimeInfo");
 
   info.innerHTML="<h3>"+escapeHtml(selectedAnime.title)+" <span class='type-badge'>"+(isMov?"🎬 Movie":"📺 Series")+"</span></h3><p class='small'>Anime ID: "+escapeHtml(selectedAnime.id)+"</p><p style='margin-top:10px;white-space:pre-wrap;color:#a4a9bd'>"+escapeHtml(selectedAnime.description)+"</p><p style='margin-top:10px'><b>Format:</b> "+escapeHtml(selectedAnime.season)+"</p><p style='margin-top:5px'><b>Genre:</b> "+escapeHtml(selectedAnime.genres.join(", "))+"</p><p style='margin-top:5px'><b>Languages:</b> "+escapeHtml(parseLanguages(selectedAnime.language).join(", ")||selectedAnime.language)+"</p><p style='margin-top:5px'><b>Status:</b> "+escapeHtml(selectedAnime.status)+"</p>";
@@ -1852,7 +1854,7 @@ function isWebUrl(value){
 }
 
 function defaultEpisodeTitle(number){
-  return isMovieRecord(selectedAnime)?"Full Movie":"Episode "+number;
+  return (isMovieRecord(selectedAnime)?"Movie ":"Episode ")+number;
 }
 
 function firstStreamUrl(links){
@@ -2079,7 +2081,7 @@ async function displayEpisodes(){
     const language=ep.language||"Hindi";
     const qualityData=(linksByEpisode[language+"::"+Number(ep.episode_number)]||[]).slice().sort((a,b)=>(parseInt(b.quality)||0)-(parseInt(a.quality)||0));
     const qualityHTML=qualityData.map(link=>`<div class="quality-box"><div class="quality-title">${escapeHtml(link.quality)}</div>${link.stream_url?`<div class="link-box"><div class="link-label">▶ Stream Link</div><div class="link-text">${escapeHtml(link.stream_url)}</div></div>`:""}${link.download_url?`<div class="link-box"><div class="link-label">⬇ Download Link</div><div class="link-text">${escapeHtml(link.download_url)}</div></div>`:""}</div>`).join("");
-    div.innerHTML="<b>"+(isMovieRecord(selectedAnime)?"Movie Link: ":"Episode ")+escapeHtml(String(ep.episode_number))+" <span class='type-badge'>"+escapeHtml(language)+" • Season "+escapeHtml(String(ep.season_number||1))+"</span></b><p style='margin-top:5px;color:#a4a9bd'>"+escapeHtml(ep.episode_title||"")+"</p>"+qualityHTML;
+    div.innerHTML="<b>"+(isMovieRecord(selectedAnime)?"Movie ":"Episode ")+escapeHtml(String(ep.episode_number))+" <span class='type-badge'>"+escapeHtml(language)+" • Season "+escapeHtml(String(ep.season_number||1))+"</span></b><p style='margin-top:5px;color:#a4a9bd'>"+escapeHtml(ep.episode_title||"")+"</p>"+qualityHTML;
     const del=document.createElement("button");del.className="delete-btn";del.style.marginTop="10px";del.textContent="🗑️ Delete Episode";del.addEventListener("click",()=>deleteEpisode(ep.id,language,ep.episode_number));const edit=document.createElement("button");edit.type="button";edit.className="edit-btn";edit.style.cssText="margin-top:10px;margin-right:8px";edit.textContent="✏️ Edit Links";edit.addEventListener("click",()=>openEpisodeEditor(div,ep,qualityData));div.appendChild(edit);div.appendChild(del);container.appendChild(div);
   });
 }
@@ -3000,5 +3002,34 @@ initializeAdminAuth();
 
 </script>
 
+<script>
+/* Movie select ho to "Episode" ki jagah "Movie" dikhao */
+(function(){
+  let on=false;
+  const orig=new WeakMap();
+  const conv=t=>t.replace(/Full Movie \/ Episode 1/g,"Movie 1").replace(/Episode \/ Movie|Episodes \/ Movie/g,"Movie").replace(/Episodes/g,"Movies").replace(/Episode/g,"Movie").replace(/episodes/g,"movies").replace(/episode(?![_a-z])/g,"movie").replace(/\bEp (?=\d)/g,"Movie ");
+  const roots=["episodeForm","bulkEpisodeForm","episodeList"].map(id=>document.getElementById(id)).filter(Boolean);
+  function set(obj,key){
+    let o=orig.get(obj)||{};const now=obj[key];
+    let r=o[key];
+    if(!r||now!==r.shown)r={src:now,shown:now};
+    const want=on?conv(r.src):r.src;
+    r.shown=want;o[key]=r;orig.set(obj,o);
+    if(now!==want)obj[key]=want;
+  }
+  function run(){
+    roots.forEach(root=>{
+      const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+      while((n=w.nextNode())){if(!n.parentElement.closest(".link-text,textarea"))set(n,"nodeValue");}
+      root.querySelectorAll("input[placeholder]").forEach(el=>set(el,"placeholder"));
+    });
+  }
+  roots.forEach(r=>new MutationObserver(run).observe(r,{childList:true,subtree:true,characterData:true}));
+  const a=window.alert.bind(window),c=window.confirm.bind(window);
+  window.alert=m=>a(on?conv(String(m)):m);
+  window.confirm=m=>c(on?conv(String(m)):m);
+  window.setMovieMode=v=>{on=v;run();};
+})();
+</script>
 </body>
 </html>  
