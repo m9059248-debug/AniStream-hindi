@@ -1025,6 +1025,18 @@ async function recordAnimeView() {
 
 /* ---------- ANIME LANGUAGE ---------- */
 
+let isMovieAnime=false;
+const movieTitle=(t,n)=>isMovieAnime&&(!t||/^\s*(episode\s*\d+|full\s*movie)\s*$/i.test(t))?"Movie "+n:t;
+async function checkMovie(){
+  if(!animeId) return;
+  try{
+    let {data}=await supabaseClient.from("anime").select("*").eq("anime_id",String(animeId)).maybeSingle();
+    if(!data)({data}=await supabaseClient.from("anime").select("*").eq("id",animeId).maybeSingle());
+    isMovieAnime=!!data&&/movie/i.test((data.season||"")+" "+(data.genre||""));
+  }catch(e){console.warn(e);}
+  if(isMovieAnime)episodeNav.innerHTML='<div class="message">Movies load ho rahi hain...</div>';
+}
+
 async function loadAnimeLanguage() {
   if (!animeId) return;
 
@@ -1373,14 +1385,14 @@ function renderEpisodeCards(rows, current, makeUrl, subLabel = "") {
       const title = document.createElement("span");
       title.className = "episode-card-title";
       title.textContent =
-        `EP ${String(ep.episode_number).padStart(2, "0")}`;
+        isMovieAnime ? "MOVIE " + ep.episode_number : `EP ${String(ep.episode_number).padStart(2, "0")}`;
 
       const meta = document.createElement("span");
       meta.className = "episode-card-meta";
 
       // Season removed from episode card metadata.
       meta.textContent =
-        `Episode ${ep.episode_number}${Number(ep.season_number || 1) > 1 ? " • S" + ep.season_number : ""}${subLabel ? " • " + subLabel : ""}`;
+        `${isMovieAnime?"Movie":"Episode"} ${ep.episode_number}${Number(ep.season_number || 1) > 1 ? " • S" + ep.season_number : ""}${subLabel ? " • " + subLabel : ""}`;
 
       const play = document.createElement("span");
       play.className = "episode-card-play";
@@ -1504,14 +1516,14 @@ async function loadLanguageEpisode() {
   activeLanguageEpisode = current;
 
   episodeTitle.textContent =
-    current.episode_title || `Episode ${current.episode_number}`;
+    movieTitle(current.episode_title, current.episode_number) || `Episode ${current.episode_number}`;
 
   // Season removed from episode information.
   episodeMeta.textContent =
-    `${current.anime_title || animeId} • ${current.language} • Ep ${current.episode_number}`;
+    `${current.anime_title || animeId} • ${current.language} • ${isMovieAnime?"Movie":"Ep"} ${current.episode_number}`;
 
   document.title =
-    `${current.anime_title || "Anime"} - ${current.language} - Ep ${current.episode_number}`;
+    `${current.anime_title || "Anime"} - ${current.language} - ${isMovieAnime?"Movie":"Ep"} ${current.episode_number}`;
 
   fallbackVideoUrl = current.stream_url || "";
   qualityLinks = [];
@@ -1658,13 +1670,13 @@ async function loadEpisode() {
   }
 
   episodeTitle.textContent =
-    data.episode_title || "Episode " + data.episode_number;
+    movieTitle(data.episode_title, data.episode_number) || "Episode " + data.episode_number;
 
   episodeMeta.textContent =
-    (data.anime_title || animeId) + " • Ep " + data.episode_number;
+    (data.anime_title || animeId) + (isMovieAnime?" • Movie ":" • Ep ") + data.episode_number;
 
   document.title =
-    (data.anime_title || "Anime") + " - Ep " + data.episode_number;
+    (data.anime_title || "Anime") + (isMovieAnime?" - Movie ":" - Ep ") + data.episode_number;
 
   fallbackVideoUrl = data.video_url || "";
 
@@ -2088,8 +2100,7 @@ async function loadEpisodeList() {
 
 /* ---------- START ---------- */
 
-loadEpisode();
-loadEpisodeList();
+checkMovie().then(()=>{loadEpisode();loadEpisodeList();});
 loadRecommendations();
 loadZipPackages();
 
