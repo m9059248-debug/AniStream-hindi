@@ -1578,7 +1578,7 @@ function createAnimeCard(anime){
   if(recentEp){
     const newEpBadge=document.createElement("span");
     newEpBadge.className="new-ep-badge";
-    newEpBadge.textContent="🔥 EP "+String(recentEp.epNum||"")+" NEW";
+    newEpBadge.textContent=(isMov?"🔥 MOVIE ":"🔥 EP ")+String(recentEp.epNum||"")+" NEW";
     posterWrap.appendChild(newEpBadge);
   }
 
