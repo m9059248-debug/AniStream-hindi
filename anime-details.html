@@ -831,17 +831,14 @@ img{border-radius:12px}
 
   <div class="details-action-row glass-details-actions">
     <button class="share-btn share-main glass-action-share" onclick="shareAnime()" aria-label="Share anime">↗ Share</button>
-    <button class="share-btn glass-action-watch" onclick="document.getElementById('episodeContainer')?.scrollIntoView({behavior:'smooth',block:'start'})">▶ Watch Episode</button>
+    <button type="button" id="watchEpisodeBtn" class="share-btn glass-action-watch" onclick="handleWatchEpisodeClick()">▶ Watch Episode</button>
+    <div id="watchAdMessage" class="share-message"></div>
     <div id="shareMessage" class="share-message">Link copied successfully!</div>
     <div hidden><a id="whatsappShare"></a><a id="telegramShare"></a></div>
   </div>
 
-  <div class="section">
-    <h2>📺 Select Episode</h2>
-    <div id="zipPackagesDetails" style="display:none;margin-bottom:14px"></div>
-    <div id="episodeContainer" class="episodes">
-      <div class="loading">Episodes load ho rahe hain...</div>
-    </div>
+  <div class="section" id="zipPackagesSectionDetails" style="display:none;">
+    <div id="zipPackagesDetails"></div>
   </div>
 
   <div class="section" id="trailerSection" style="display:none;">
@@ -918,7 +915,7 @@ const SUPABASE_URL =
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 
-const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
+const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/7378e9c498dac36e0d98aced47ff9a77";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -941,9 +938,12 @@ let dbAnimeList = [];
 let currentAuthUser = null;
 let currentCommentProfile = null;
 let authListenerRegistered = false;
+let firstEpisodeWatchUrl = "";
+let episodesLoadingDone = false;
 
 const animeContainer = document.getElementById("animeContainer");
-const episodeContainer = document.getElementById("episodeContainer");
+const watchEpisodeBtn = document.getElementById("watchEpisodeBtn");
+const watchAdMessage = document.getElementById("watchAdMessage");
 const commentsContainer = document.getElementById("commentsContainer");
 const shareMessage = document.getElementById("shareMessage");
 const whatsappShare = document.getElementById("whatsappShare");
@@ -1282,8 +1282,9 @@ async function loadAnime() {
     animeContainer.innerHTML =
       '<div class="error">❌ Anime ID nahi mila.</div>';
 
-    episodeContainer.innerHTML =
-      '<div class="empty">Anime select karo.</div>';
+    if (watchEpisodeBtn) {
+      watchEpisodeBtn.disabled = true;
+    }
 
     commentsContainer.innerHTML =
       '<div class="empty">Comments unavailable.</div>';
@@ -1415,6 +1416,7 @@ function renderAnime(anime) {
 =================================== */
 
 async function loadZipPackagesDetails(targetAnimeId){
+  const section=document.getElementById("zipPackagesSectionDetails");
   const wrap=document.getElementById("zipPackagesDetails");
   if(!wrap)return;
   try{
@@ -1423,7 +1425,12 @@ async function loadZipPackagesDetails(targetAnimeId){
       .eq("anime_id",String(targetAnimeId))
       .order("start_episode",{ascending:true});
     if(error)throw error;
-    if(!data?.length){wrap.style.display="none";return;}
+    if(!data?.length){
+      wrap.style.display="none";
+      if(section)section.style.display="none";
+      return;
+    }
+    if(section)section.style.display="block";
     wrap.style.display="block";wrap.innerHTML="";
     const heading=document.createElement("h3");
     heading.textContent="📦 ZIP Episode Packages";
@@ -1439,82 +1446,105 @@ async function loadZipPackagesDetails(targetAnimeId){
       if(pkg.download_url){const a=document.createElement("a");a.className="share-btn copy-btn";a.href=ADSTERRA_SMARTLINK;a.target="_blank";a.rel="noopener noreferrer";a.textContent="⬇ Download ZIP";actions.appendChild(a);}
       card.append(title,range,actions);wrap.appendChild(card);
     });
-  }catch(error){console.warn("ZIP packages not available:",error.message);wrap.style.display="none";}
+  }catch(error){
+    console.warn("ZIP packages not available:",error.message);
+    wrap.style.display="none";
+    if(section)section.style.display="none";
+  }
 }
 
 /* ===================================
-   LOAD EPISODES
+   LOAD EPISODES (FIRST EPISODE LINK ONLY)
 =================================== */
 
 let isMovieAnime=false;
 
-async function loadEpisodes(targetAnimeId) {
-  loadZipPackagesDetails(targetAnimeId);
-  episodeContainer.innerHTML = '<div class="loading">Loading episodes...</div>';
+function showWatchAdMessage(text, color = "") {
+  if (!watchAdMessage) return;
+  watchAdMessage.textContent = text;
+  watchAdMessage.style.color = color;
+  watchAdMessage.style.display = text ? "block" : "none";
+}
 
-  // Fetch both old normal episodes and newer language-episode records.
-  const [normalRes, languageRes] = await Promise.all([
-    supabaseClient.from("episodes").select("*").eq("anime_id", targetAnimeId).order("episode_number", {ascending:true}),
-    supabaseClient.from("language_episodes").select("*").eq("anime_id", targetAnimeId).order("season_number").order("episode_number")
-  ]);
+function handleWatchEpisodeClick() {
+  if (!watchEpisodeBtn) return;
 
-  const normalRows = normalRes.data || [];
-  const languageRows = languageRes.data || [];
-  const merged = [];
-  const seen = new Set();
-
-  // Keep legacy episode rows; language rows add missing episodes and audio metadata.
-  [...normalRows.map(ep => ({...ep, _source:"episodes"})),
-   ...languageRows.map(ep => ({...ep, _source:"language_episodes"}))]
-    .sort((a,b) => Number(a.season_number || 1)-Number(b.season_number || 1) ||
-                    Number(a.episode_number)-Number(b.episode_number))
-    .forEach(ep => {
-      const lang = String(ep.language || "Hindi").trim().toLowerCase();
-      const key = `${Number(ep.season_number || 1)}|${Number(ep.episode_number)}|${lang}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      merged.push(ep);
-    });
-
-  if (!merged.length) {
-    episodeContainer.innerHTML = '<div class="empty">Abhi koi episode available nahi hai.</div>';
+  if (!episodesLoadingDone) {
+    showWatchAdMessage("Episodes load ho rahe hain, ek second...", "#f5c542");
     return;
   }
 
-  episodeContainer.innerHTML = "";
-  const pageSize = 12;
-  let currentPage = 1;
-  const totalPages = Math.ceil(merged.length / pageSize);
-
-  const list = document.createElement("div");
-  list.className = "episode-grid";
-
-  const pager = document.createElement("div");
-  pager.className = "episode-pagination";
-
-  function renderEpisodePage() {
-    list.innerHTML = "";
-    const first = (currentPage - 1) * pageSize;
-    merged.slice(first, first + pageSize).forEach(ep => {
-      const a = document.createElement("a");
-      a.className = "episode-btn";
-      const lang = ep.language || "Hindi";
-      const season = Number(ep.season_number || 1);
-      a.href = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(ep.episode_number)}${ep._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
-      a.innerHTML = `<span class="ep-num">${isMovieAnime?"MOVIE "+escapeHtml(String(ep.episode_number)):"EP "+escapeHtml(String(ep.episode_number).padStart(2,"0"))}</span>`;
-      list.appendChild(a);
-    });
-    pager.innerHTML = `
-      <button type="button" class="ep-page-btn" ${currentPage===1?"disabled":""}>‹ Previous</button>
-      <span class="ep-page-label">Page ${currentPage} / ${totalPages} · ${merged.length} ${isMovieAnime?"Movies":"Episodes"}</span>
-      <button type="button" class="ep-page-btn" ${currentPage===totalPages?"disabled":""}>Next ›</button>`;
-    pager.querySelectorAll("button")[0].onclick = () => { if(currentPage>1){currentPage--;renderEpisodePage();}};
-    pager.querySelectorAll("button")[1].onclick = () => { if(currentPage<totalPages){currentPage++;renderEpisodePage();}};
+  if (!firstEpisodeWatchUrl) {
+    showWatchAdMessage("Abhi koi episode available nahi hai.", "#ff759f");
+    return;
   }
 
-  episodeContainer.appendChild(list);
-  episodeContainer.appendChild(pager);
-  renderEpisodePage();
+  if (watchEpisodeBtn.dataset.adOpened !== "1") {
+    const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
+
+    if (!adTab) {
+      showWatchAdMessage("Ad page popup block ho gaya. Popup allow karke dobara click karein.", "#ff759f");
+      return;
+    }
+
+    try {
+      adTab.opener = null;
+    } catch (_) {}
+
+    watchEpisodeBtn.dataset.adOpened = "1";
+    watchEpisodeBtn.textContent = "↩ Ad ke baad wapas aayein — Watch Now";
+    showWatchAdMessage("Ad open ho gaya hai! Wapas aakar 'Watch Now' par click karein.", "#00e676");
+    return;
+  }
+
+  showWatchAdMessage("", "");
+  window.location.href = firstEpisodeWatchUrl;
+}
+
+async function loadEpisodes(targetAnimeId) {
+  loadZipPackagesDetails(targetAnimeId);
+  firstEpisodeWatchUrl = "";
+  episodesLoadingDone = false;
+
+  try {
+    // Fetch both old normal episodes and newer language-episode records
+    // only to resolve the Watch Episode link (episodes are not listed here).
+    const [normalRes, languageRes] = await Promise.all([
+      supabaseClient.from("episodes").select("episode_number").eq("anime_id", targetAnimeId).order("episode_number", {ascending:true}),
+      supabaseClient.from("language_episodes").select("episode_number,season_number,language").eq("anime_id", targetAnimeId).order("season_number").order("episode_number")
+    ]);
+
+    const normalRows = normalRes.data || [];
+    const languageRows = languageRes.data || [];
+    const merged = [];
+    const seen = new Set();
+
+    [...normalRows.map(ep => ({...ep, _source:"episodes"})),
+     ...languageRows.map(ep => ({...ep, _source:"language_episodes"}))]
+      .sort((a,b) => Number(a.season_number || 1)-Number(b.season_number || 1) ||
+                      Number(a.episode_number)-Number(b.episode_number))
+      .forEach(ep => {
+        const lang = String(ep.language || "Hindi").trim().toLowerCase();
+        const key = `${Number(ep.season_number || 1)}|${Number(ep.episode_number)}|${lang}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        merged.push(ep);
+      });
+
+    if (merged.length) {
+      const firstEp = merged[0];
+      const lang = firstEp.language || "Hindi";
+      const season = Number(firstEp.season_number || 1);
+      firstEpisodeWatchUrl = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(firstEp.episode_number)}${firstEp._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
+    } else if (watchEpisodeBtn) {
+      watchEpisodeBtn.textContent = "No Episodes Yet";
+      watchEpisodeBtn.disabled = true;
+    }
+  } catch (error) {
+    console.warn("Episode link lookup failed:", error.message);
+  } finally {
+    episodesLoadingDone = true;
+  }
 }
 
 /* ===================================
@@ -2485,8 +2515,7 @@ loadAnime();
 .glass-action-share,.glass-action-watch{min-height:38px;padding:8px 14px!important;font-size:12px!important;font-weight:800!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;box-shadow:0 5px 18px rgba(0,0,0,.22)}
 .glass-action-share{background:rgba(255,0,60,.2)!important;border-color:rgba(255,45,90,.38)!important}
 .glass-action-watch{font-size:12px!important}
-.glass-details-actions #shareMessage{width:100%;margin:0}
-#episodeContainer{scroll-margin-top:90px}
+.glass-details-actions #shareMessage,.glass-details-actions #watchAdMessage{width:100%;margin:0}
 </style>
 </body>
 </html>
