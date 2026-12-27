@@ -55,3 +55,14 @@
   s.textContent='html body :not(#_),html body :not(#_)::before,html body :not(#_)::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   document.documentElement.appendChild(s);
 })();
+
+/* Dynamic Island camera-area app download popup (auto-syncs latest APK) */
+(function(){
+  if(document.getElementById('asi-island-loader'))return;
+  var sc=document.createElement('script');
+  sc.id='asi-island-loader';
+  sc.src='/app-island.js';
+  sc.defer=true;
+  (document.head||document.documentElement).appendChild(sc);
+})();
+
