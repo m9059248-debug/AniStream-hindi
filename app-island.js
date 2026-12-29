@@ -13,6 +13,9 @@
     path.endsWith('/download.html') ||
     path.endsWith('/admin.html') ||
     path === '/admin' ||
+    path === '/watch' ||
+    path === '/watch/' ||
+    path.endsWith('/watch.html') ||
     path.endsWith('/player.html') ||
     /AniStreamApp/i.test(navigator.userAgent || '')
   ) {

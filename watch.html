@@ -117,14 +117,17 @@ header {
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
 }
 
-video,
-iframe {
+.video-wrapper video,
+.video-wrapper iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  border: none;
+  border: 0;
   background: #000;
 }
 
@@ -1996,6 +1999,9 @@ function renderIframe(safe) {
   iframe.title = "AniStream video player";
   iframe.loading = "eager";
   iframe.allowFullscreen = true;
+  iframe.setAttribute("frameborder", "0");
+  iframe.setAttribute("scrolling", "no");
+  iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
 
   iframe.setAttribute(
     "allow",
@@ -2099,13 +2105,16 @@ async function loadEpisodeList() {
 
 /* ---------- START ---------- */
 
-checkMovie().then(()=>{loadEpisode();loadEpisodeList();});
+checkMovie().then(async ()=>{
+  await loadEpisode();
+  if (!episodeNav.querySelector(".episode-card")) {
+    loadEpisodeList();
+  }
+});
 loadRecommendations();
 loadZipPackages();
 
 </script>
-
-<script src="https://cdn.jsdelivr.net/gh/hydraxnet/player.html@main/replace-domain.js"></script>
 
 </body>
 </html>

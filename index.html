@@ -870,12 +870,12 @@ header{
     <input type="search" id="searchInput" placeholder="🔍 Search series, movies, genre or language..." autocomplete="off">
 
     <select id="languageSelect" aria-label="Filter by language">
+      <option value="all" selected>All Languages</option>
       <option value="Hindi">🇮🇳 Hindi</option>
       <option value="English">🇬🇧 English</option>
       <option value="Japanese">🇯🇵 Japanese</option>
       <option value="Tamil">Tamil</option>
       <option value="Telugu">Telugu</option>
-      <option value="all">All Languages</option>
     </select>
 
     <select id="genreSelect" aria-label="Filter by genre">
@@ -988,7 +988,7 @@ const supabaseClient = window.supabase.createClient(
 
 let animeList=[],animeLikeCounts={},likedAnimeIds=new Set(),likeBusyIds=new Set();
 let selectedGenre="all";
-let selectedLanguage="Hindi";
+let selectedLanguage="all";
 let toastTimer=null,searchDebounceTimer=null;
 let heroItems=[],heroIndex=0,heroTimer=null,heroTouchStartX=null;
 let recentEpisodesMap={};
@@ -1279,19 +1279,35 @@ const SUPPORTED_LANGUAGES=[
 ];
 
 function getAnimeLanguages(anime){
-  return String(anime.language||"")
-    .split(",")
-    .map(language=>language.trim().toLowerCase())
+  const raw=String(anime.language||"").toLowerCase();
+  const tokens=raw
+    .split(/[,/|;\-]+/)
+    .map(token=>token.replace(/#[a-z0-9_]+/gi,"").trim())
     .filter(Boolean);
+  const result=new Set();
+  tokens.forEach(token=>{
+    if(token.includes("hindi"))result.add("hindi");
+    if(token.includes("english")||/\beng\b/.test(token))result.add("english");
+    if(token.includes("japanese")||token.includes("japenese")||token.includes("japnese")||/\bjap\b/.test(token))result.add("japanese");
+    if(token.includes("tamil"))result.add("tamil");
+    if(token.includes("telugu")||token.includes("telglu"))result.add("telugu");
+    result.add(token);
+  });
+  return [...result];
 }
 
 function loadSavedLanguage(){
   try{
-    const saved=localStorage.getItem("anistream_selected_language");
-    const allowed=[...SUPPORTED_LANGUAGES,"all"];
-    selectedLanguage=allowed.includes(saved)?saved:"Hindi";
+    const isSelectVisible=languageSelect&&window.getComputedStyle(languageSelect).display!=="none";
+    if(!isSelectVisible){
+      selectedLanguage="all";
+    }else{
+      const saved=localStorage.getItem("anistream_selected_language");
+      const allowed=[...SUPPORTED_LANGUAGES,"all"];
+      selectedLanguage=allowed.includes(saved)?saved:"all";
+    }
   }catch{
-    selectedLanguage="Hindi";
+    selectedLanguage="all";
   }
   languageSelect.value=selectedLanguage;
 }
@@ -1637,7 +1653,7 @@ function renderAll(){
   const hasFilter=
     searchInput.value.trim()||
     selectedGenre!=="all"||
-    selectedLanguage!=="Hindi";
+    selectedLanguage!=="all";
 
   const ongoingList=filtered.filter(a=>
     !isMovie(a)&&String(a.status||"").trim().toLowerCase()==="ongoing"
@@ -1765,12 +1781,16 @@ function renderHero(index,animate=true){
   const title=document.createTextNode((featured.title||"Featured Anime")+" ");
   const br=document.createElement("br");
   const span=document.createElement("span");
-  span.textContent="Watch in "+selectedLanguage;
+  span.textContent=selectedLanguage==="all"
+    ?(featured.language?"Watch in "+featured.language:"Watch Now")
+    :"Watch in "+selectedLanguage;
   $("heroTitle").append(title,br,span);
 
   $("heroDescription").textContent=featured.description
     ?String(featured.description).replace(/<br\s*\/?\s*>/gi," ").replace(/<[^>]*>/g," ").slice(0,200)
-    :"Stream popular anime series and movies in "+selectedLanguage+".";
+    :(selectedLanguage==="all"
+      ?"Stream popular anime series and movies on demand."
+      :"Stream popular anime series and movies in "+selectedLanguage+".");
 
   $("heroWatch").href=getAnimeDetailsUrl(featured);
   $("heroWatch").textContent=isMovie(featured)?"🎬 Movie":"▶ Series";
