@@ -2001,10 +2001,6 @@ function renderIframe(safe) {
     "allow",
     "autoplay; fullscreen; picture-in-picture; encrypted-media"
   );
-  iframe.setAttribute(
-    "sandbox",
-    "allow-scripts allow-same-origin allow-forms allow-presentation"
-  );
 
   iframe.onerror = () => {
     renderFallbackButton(safe);
