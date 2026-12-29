@@ -1028,6 +1028,7 @@ async function recordAnimeView() {
 /* ---------- ANIME LANGUAGE ---------- */
 
 let isMovieAnime=false;
+let currentAnimeLanguage="";
 const movieTitle=(t,n)=>isMovieAnime&&(!t||/^\s*(episode\s*\d+|full\s*movie)\s*$/i.test(t))?"Movie "+n:t;
 async function checkMovie(){
   if(!animeId) return;
@@ -1035,59 +1036,87 @@ async function checkMovie(){
     let {data}=await supabaseClient.from("anime").select("*").eq("anime_id",String(animeId)).maybeSingle();
     if(!data)({data}=await supabaseClient.from("anime").select("*").eq("id",animeId).maybeSingle());
     isMovieAnime=!!data&&/movie/i.test((data.season||"")+" "+(data.genre||""));
+    currentAnimeLanguage=String(data?.language||"").trim();
   }catch(e){console.warn(e);}
   if(isMovieAnime)episodeNav.innerHTML='<div class="message">Movies load ho rahi hain...</div>';
+}
+
+function parseDisplayLanguages(rawLanguage) {
+  const raw = String(rawLanguage || "").trim();
+  if (!raw) return [];
+  const seen = new Set();
+  const out = [];
+  raw
+    .split(/[,/|;\-]+/)
+    .map(t => t.replace(/#[a-z0-9_]+/gi, "").trim())
+    .filter(Boolean)
+    .forEach(token => {
+      const lower = token.toLowerCase();
+      let label = token;
+      if (lower.includes("hindi")) label = "Hindi";
+      else if (lower.includes("english") || lower === "eng") label = "English";
+      else if (lower.includes("japanese") || lower.includes("japenese") || lower.includes("japnese") || lower === "jap") label = "Japanese";
+      else if (lower.includes("tamil")) label = "Tamil";
+      else if (lower.includes("telugu") || lower.includes("telglu")) label = "Telugu";
+      const key = label.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(label);
+      }
+    });
+  return out;
 }
 
 async function loadAnimeLanguage() {
   if (!animeId) return;
 
-  let { data, error } = await supabaseClient
-    .from("anime")
-    .select("language")
-    .eq("anime_id", String(animeId))
-    .maybeSingle();
+  let rawLang = currentAnimeLanguage;
 
-  if (!data) {
-    ({ data, error } = await supabaseClient
+  if (!rawLang) {
+    let { data, error } = await supabaseClient
       .from("anime")
       .select("language")
-      .eq("id", animeId)
-      .maybeSingle());
-  }
+      .eq("anime_id", String(animeId))
+      .maybeSingle();
 
-  if (error) {
-    console.warn("Language loading error:", error.message);
-    return;
-  }
-
-  if (data && data.language) {
-    const langs = data.language
-      .split(",")
-      .map(l => l.trim())
-      .filter(Boolean);
-
-    if (langs.length > 0) {
-      languageTags.innerHTML = "";
-
-      langs.forEach(lang => {
-        const pill = document.createElement("span");
-        pill.className = "lang-pill";
-
-        let icon = "🌐";
-
-        if (lang.toLowerCase().includes("hindi")) {
-          icon = "🇮🇳";
-        } else if (lang.toLowerCase().includes("jap")) {
-          icon = "🇯🇵";
-        } else if (lang.toLowerCase().includes("eng")) {
-          icon = "🇬🇧";
-        }
-
-        pill.textContent = icon + " " + lang;
-        languageTags.appendChild(pill);
-      });
+    if (!data) {
+      ({ data, error } = await supabaseClient
+        .from("anime")
+        .select("language")
+        .eq("id", animeId)
+        .maybeSingle());
     }
+
+    if (error) {
+      console.warn("Language loading error:", error.message);
+    } else if (data?.language) {
+      rawLang = String(data.language).trim();
+      currentAnimeLanguage = rawLang;
+    }
+  }
+
+  const langs = parseDisplayLanguages(rawLang);
+  languageTags.innerHTML = "";
+
+  if (langs.length > 0) {
+    langs.forEach(lang => {
+      const pill = document.createElement("span");
+      pill.className = "lang-pill";
+
+      let icon = "🌐";
+      const lower = lang.toLowerCase();
+      if (lower.includes("hindi")) icon = "🇮🇳";
+      else if (lower.includes("jap")) icon = "🇯🇵";
+      else if (lower.includes("eng")) icon = "🇬🇧";
+
+      pill.textContent = icon + " " + lang;
+      languageTags.appendChild(pill);
+    });
+  } else {
+    const pill = document.createElement("span");
+    pill.className = "lang-pill";
+    pill.textContent = "🌐 Original";
+    languageTags.appendChild(pill);
   }
 }
 
@@ -1606,7 +1635,7 @@ async function loadLanguageEpisode() {
   const mergedRows = [];
   const seenRows = new Set();
   [...all, ...(legacyRows || [])].forEach(row => {
-    const rowLanguage = String(row.language || current.language || "Hindi");
+    const rowLanguage = String(row.language || current.language || currentAnimeLanguage || "Original");
     const rowSeason = Number(row.season_number || 1);
     const rowEpisode = Number(row.episode_number);
     const key = `${rowSeason}|${rowEpisode}|${rowLanguage.toLowerCase()}`;
@@ -1675,7 +1704,9 @@ async function loadEpisode() {
     movieTitle(data.episode_title, data.episode_number) || "Episode " + data.episode_number;
 
   episodeMeta.textContent =
-    (data.anime_title || animeId) + (isMovieAnime?" • Movie ":" • Ep ") + data.episode_number;
+    (data.anime_title || animeId) +
+    (currentAnimeLanguage ? " • " + currentAnimeLanguage : "") +
+    (isMovieAnime?" • Movie ":" • Ep ") + data.episode_number;
 
   document.title =
     (data.anime_title || "Anime") + (isMovieAnime?" - Movie ":" - Ep ") + data.episode_number;

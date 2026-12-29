@@ -134,7 +134,7 @@ for (const entry of entries) {
 
 const endpoint =
   `${supabaseUrl.replace(/\/$/, '')}/rest/v1/anime` +
-  '?select=anime_id,id,title,description,thumbnail_url,banner_url';
+  '?select=anime_id,id,title,language,description,thumbnail_url,banner_url';
 
 const response = await fetch(endpoint, {
   headers: {
@@ -180,10 +180,16 @@ for (const anime of animeRows) {
   seen.add(slug);
 
   const animeTitle = String(anime.title || 'Anime').trim();
-  const title = `${animeTitle} Hindi Dub, Episodes & Details — AniStream Hindi`;
+  const langLabel = String(anime.language || '').trim();
+  const hasHindi = /hindi/i.test(langLabel);
+  const title = hasHindi
+    ? `${animeTitle} Hindi Dub, Episodes & Details — AniStream`
+    : langLabel
+      ? `${animeTitle} (${langLabel}) Episodes & Details — AniStream`
+      : `${animeTitle} Episodes & Details — AniStream`;
   const description = cleanDescription(
     anime.description,
-    `Watch ${animeTitle} in Hindi on AniStream Hindi. Explore anime details, episodes and available languages.`
+    `Watch ${animeTitle}${langLabel ? ` in ${langLabel}` : ''} on AniStream. Explore anime details, episodes and available languages.`
   );
 
   const canonical = `${baseUrl}/anime/${slug}/`;

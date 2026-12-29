@@ -1323,7 +1323,7 @@ async function loadAnime() {
   renderAnime(currentAnime);
 
   isMovieAnime=/movie/i.test((currentAnime.season||"")+" "+(currentAnime.genre||""));
-  loadEpisodes(currentAnime.anime_id);
+  loadEpisodes(currentAnime.anime_id, currentAnime.language || "");
 
   loadComments(currentAnime.anime_id);
 
@@ -1354,8 +1354,14 @@ function renderAnime(anime) {
     tags += `<span class="tag">${escapeHtml(anime.status)}</span>`;
   }
 
-  const pageTitle = (anime.title || "Anime") + " Hindi Dub, Episodes & Details — AniStream Hindi";
-  const pageDescription = String(anime.description || ("Explore " + (anime.title || "this anime") + " details, episodes and available languages on AniStream Hindi."))
+  const langLabel = String(anime.language || "").trim();
+  const hasHindi = /hindi/i.test(langLabel);
+  const pageTitle = hasHindi
+    ? (anime.title || "Anime") + " Hindi Dub, Episodes & Details — AniStream"
+    : langLabel
+      ? (anime.title || "Anime") + " (" + langLabel + ") Episodes & Details — AniStream"
+      : (anime.title || "Anime") + " Episodes & Details — AniStream";
+  const pageDescription = String(anime.description || ("Explore " + (anime.title || "this anime") + (langLabel ? " (" + langLabel + ")" : "") + " details, episodes and available languages on AniStream."))
     .replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,155);
   const canonical = "https://anistreamhindi.in" + getAnimeDetailsUrl(anime);
   document.title = pageTitle;
@@ -1501,7 +1507,7 @@ function handleWatchEpisodeClick() {
   window.location.href = firstEpisodeWatchUrl;
 }
 
-async function loadEpisodes(targetAnimeId) {
+async function loadEpisodes(targetAnimeId, animeLanguage = "") {
   loadZipPackagesDetails(targetAnimeId);
   firstEpisodeWatchUrl = "";
   episodesLoadingDone = false;
@@ -1524,7 +1530,7 @@ async function loadEpisodes(targetAnimeId) {
       .sort((a,b) => Number(a.season_number || 1)-Number(b.season_number || 1) ||
                       Number(a.episode_number)-Number(b.episode_number))
       .forEach(ep => {
-        const lang = String(ep.language || "Hindi").trim().toLowerCase();
+        const lang = String(ep.language || animeLanguage || "Original").trim().toLowerCase();
         const key = `${Number(ep.season_number || 1)}|${Number(ep.episode_number)}|${lang}`;
         if (seen.has(key)) return;
         seen.add(key);
@@ -1533,9 +1539,9 @@ async function loadEpisodes(targetAnimeId) {
 
     if (merged.length) {
       const firstEp = merged[0];
-      const lang = firstEp.language || "Hindi";
+      const lang = firstEp.language || animeLanguage || "";
       const season = Number(firstEp.season_number || 1);
-      firstEpisodeWatchUrl = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(firstEp.episode_number)}${firstEp._source === "language_episodes" ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
+      firstEpisodeWatchUrl = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(firstEp.episode_number)}${firstEp._source === "language_episodes" && lang ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
     } else if (watchEpisodeBtn) {
       watchEpisodeBtn.textContent = "No Episodes Yet";
       watchEpisodeBtn.disabled = true;
