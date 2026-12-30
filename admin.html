@@ -128,8 +128,17 @@ button{border:0;padding:10px 16px;border-radius:var(--radius-sm);cursor:pointer;
 .bulk-title{flex:1;min-width:0}
 details.bulk-paste{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:800}
-.wide-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 10px;background:#07080f}
+.wide-preview{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:var(--radius-md);border:1px solid var(--line);margin:4px 0 8px;background:#07080f}
 .wide-preview[hidden]{display:none}
+.wide-input-row{display:flex;gap:8px;align-items:center}
+.wide-input-row input{flex:1;min-width:0}
+.wide-auto-btn{padding:11px 12px;background:#141728;color:#fff;border:1px solid rgba(255,0,60,.45);border-radius:var(--radius-sm);font-size:11.5px;font-weight:800;white-space:nowrap;flex-shrink:0}
+.wide-auto-btn:hover{background:var(--accent);border-color:var(--accent)}
+.wide-meta{font-size:11px;color:var(--muted);margin:0 0 8px}
+.wide-choices{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.wide-choice{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;background:#0d0f1a;border:1px solid var(--line);border-radius:8px;color:#d1d5db;font-size:11px;font-weight:700;cursor:pointer}
+.wide-choice:hover,.wide-choice.active{border-color:var(--accent);color:#fff;background:#ff003c1f}
+.wide-choice img{width:48px;height:27px;object-fit:cover;border-radius:5px;background:#07080f}
 .q-tabs{display:flex;gap:8px;margin:6px 0 12px}
 .q-tab{flex:1;padding:11px 6px;border-radius:var(--radius-md);border:1px solid var(--line);background:#0d0f1a;color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;box-shadow:none}
 .q-tab.active{background:linear-gradient(135deg,#ff0844,#ff2a5f);color:#fff;border-color:transparent}
@@ -217,8 +226,13 @@ header h1{font-size:15px}
   <label class="small">Poster Thumbnail URL (chhoti portrait photo)</label>
   <input id="thumbnail" placeholder="Poster Thumbnail URL">
   <label class="small">Wide Thumbnail URL (badi landscape 16:9 photo, anime page ke top par dikhegi)</label>
-  <input id="banner" placeholder="Wide Thumbnail URL" oninput="updateWidePreviews()">
+  <div class="wide-input-row">
+    <input id="banner" placeholder="Wide Thumbnail URL (16:9)" oninput="updateWidePreviews()">
+    <button type="button" class="wide-auto-btn" onclick="autoFetchWideForForm('add')">✨ Auto 16:9</button>
+  </div>
   <img id="bannerPreview" class="wide-preview" alt="Wide thumbnail preview" hidden>
+  <div id="bannerMeta" class="wide-meta" hidden></div>
+  <div id="bannerChoices" class="wide-choices" hidden></div>
   <label class="small">Anime Description</label>
   <textarea id="description" placeholder="Anime Description"></textarea>
   <label class="small">Genre (Multiple Genres Comma-Separated)</label>
@@ -300,8 +314,13 @@ header h1{font-size:15px}
     <label class="small">Poster Thumbnail URL (chhoti portrait photo)</label>
     <input id="editThumbnail" placeholder="Poster Thumbnail URL">
     <label class="small">Wide Thumbnail URL (badi landscape 16:9 photo, anime page ke top par dikhegi)</label>
-    <input id="editBanner" placeholder="Wide Thumbnail URL" oninput="updateWidePreviews()">
+    <div class="wide-input-row">
+      <input id="editBanner" placeholder="Wide Thumbnail URL (16:9)" oninput="updateWidePreviews()">
+      <button type="button" class="wide-auto-btn" onclick="autoFetchWideForForm('edit')">✨ Auto 16:9</button>
+    </div>
     <img id="editBannerPreview" class="wide-preview" alt="Wide thumbnail preview" hidden>
+    <div id="editBannerMeta" class="wide-meta" hidden></div>
+    <div id="editBannerChoices" class="wide-choices" hidden></div>
     <label class="small">Description</label>
     <textarea id="editDescription" placeholder="Anime Description"></textarea>
 
@@ -854,21 +873,210 @@ async function saveFanDubSettings(){
   fdMessage("fdSettingsMessage","success","Fan Dub settings save ho gayi.");
 }
 
-/* Wide thumbnail ka live preview */
+/* Wide thumbnail ka live preview + size check */
 function updateWidePreviews(){
-  [["banner","bannerPreview"],["editBanner","editBannerPreview"]].forEach(pair=>{
-    const input=document.getElementById(pair[0]);
-    const img=document.getElementById(pair[1]);
+  [
+    {input:"banner",img:"bannerPreview",meta:"bannerMeta",choices:"bannerChoices"},
+    {input:"editBanner",img:"editBannerPreview",meta:"editBannerMeta",choices:"editBannerChoices"}
+  ].forEach(cfg=>{
+    const input=document.getElementById(cfg.input);
+    const img=document.getElementById(cfg.img);
+    const meta=document.getElementById(cfg.meta);
+    const choices=document.getElementById(cfg.choices);
     if(!input||!img)return;
     const url=input.value.trim();
     if(/^https?:\/\//i.test(url)){
+      img.onload=()=>{
+        if(!meta)return;
+        const w=img.naturalWidth||0,h=img.naturalHeight||0;
+        if(!w||!h){meta.hidden=true;return;}
+        const ratio=w/h;
+        if(ratio>=1.45&&ratio<=2.05){
+          meta.textContent=`✅ ${w}×${h} — Sahi 16:9 Wide Thumbnail`;
+          meta.style.color="#00e676";
+        }else if(ratio>2.3){
+          meta.textContent=`⚠️ ${w}×${h} — Patla strip banner hai (aadha dikhega). "✨ Auto 16:9" dabayein ya 16:9 photo lagayein.`;
+          meta.style.color="#ffb347";
+        }else if(ratio<1){
+          meta.textContent=`⚠️ ${w}×${h} — Portrait photo hai, landscape 16:9 nahi.`;
+          meta.style.color="#ffb347";
+        }else{
+          meta.textContent=`ℹ️ ${w}×${h} Landscape preview`;
+          meta.style.color="#8e94a9";
+        }
+        meta.hidden=false;
+      };
+      img.onerror=()=>{
+        if(meta){
+          meta.textContent="❌ Image load nahi ho payi — URL check karein.";
+          meta.style.color="#ff4d73";
+          meta.hidden=false;
+        }
+      };
       img.src=url;
       img.hidden=false;
     }else{
       img.removeAttribute("src");
       img.hidden=true;
+      if(meta){meta.textContent="";meta.hidden=true;}
+    }
+    if(choices){
+      choices.querySelectorAll(".wide-choice").forEach(btn=>{
+        btn.classList.toggle("active",btn.dataset.url===url);
+      });
     }
   });
+}
+
+function probeImageSize(url){
+  return new Promise(resolve=>{
+    if(!url){resolve(null);return;}
+    const im=new Image();
+    const timer=setTimeout(()=>resolve(null),4500);
+    im.onload=()=>{clearTimeout(timer);resolve({w:im.naturalWidth||0,h:im.naturalHeight||0});};
+    im.onerror=()=>{clearTimeout(timer);resolve(null);};
+    im.src=url;
+  });
+}
+
+async function fetchAniZipImages(ids){
+  const params=ids.anilistId
+    ?"anilist_id="+encodeURIComponent(ids.anilistId)
+    :(ids.malId?"mal_id="+encodeURIComponent(ids.malId):"");
+  if(!params)return[];
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),6000);
+  try{
+    const res=await fetch("https://api.ani.zip/mappings?"+params,{signal:ctrl.signal});
+    clearTimeout(timer);
+    if(!res.ok)return[];
+    const data=await res.json();
+    return Array.isArray(data.images)?data.images:[];
+  }catch(_){
+    clearTimeout(timer);
+    return[];
+  }
+}
+
+async function collectWideCandidates(anime){
+  const list=[];
+  const seen=new Set();
+  const push=(label,url)=>{
+    const clean=String(url||"").trim();
+    if(!/^https?:\/\//i.test(clean)||seen.has(clean))return;
+    seen.add(clean);
+    list.push({label,url:clean});
+  };
+
+  const isAniList=anime?.source==="anilist";
+  const zipImages=await fetchAniZipImages({
+    anilistId:isAniList?anime.id:null,
+    malId:anime?.idMal||(isAniList?null:anime?.id)
+  });
+
+  const fanart=zipImages.find(x=>x.coverType==="Fanart"&&x.url);
+  if(fanart)push("🖼 16:9 Fanart",fanart.url);
+
+  if(anime?.streamingThumb){
+    push("🎞 Episode 16:9",anime.streamingThumb);
+  }
+
+  if(anime?.trailer?.site==="youtube"&&anime.trailer.id){
+    const ytId=anime.trailer.id;
+    const maxRes=`https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`;
+    const sz=await probeImageSize(maxRes);
+    if(sz&&sz.w>320){
+      push("🎬 Trailer HD",maxRes);
+    }else{
+      const hq=`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+      push("🎬 Trailer 16:9",anime.trailer.thumbnail||hq);
+    }
+  }else if(anime?.trailer?.thumbnail){
+    push("🎬 Trailer 16:9",anime.trailer.thumbnail);
+  }
+
+  if(anime?.bannerImage)push("📏 Thin Banner",anime.bannerImage);
+
+  const poster=anime?.coverImage?.extraLarge||anime?.coverImage?.large||"";
+  if(poster)push("📄 Portrait Poster",poster);
+
+  return list;
+}
+
+function renderWideChoices(mode,candidates){
+  const inputId=mode==="edit"?"editBanner":"banner";
+  const choicesId=mode==="edit"?"editBannerChoices":"bannerChoices";
+  const input=document.getElementById(inputId);
+  const box=document.getElementById(choicesId);
+  if(!input||!box)return;
+  box.innerHTML="";
+  if(!candidates||candidates.length<2){
+    box.hidden=true;
+    return;
+  }
+  const current=input.value.trim();
+  candidates.forEach(c=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="wide-choice"+(c.url===current?" active":"");
+    btn.dataset.url=c.url;
+    btn.innerHTML=`<img src="${escapeHtml(c.url)}" alt="" loading="lazy"><span>${escapeHtml(c.label)}</span>`;
+    btn.onclick=()=>{
+      input.value=c.url;
+      updateWidePreviews();
+    };
+    box.appendChild(btn);
+  });
+  box.hidden=false;
+}
+
+let wideFetchToken=0;
+
+async function autoFetchWideForForm(mode){
+  const isEdit=mode==="edit";
+  const title=document.getElementById(isEdit?"editTitle":"animeTitle")?.value.trim();
+  const input=document.getElementById(isEdit?"editBanner":"banner");
+  const meta=document.getElementById(isEdit?"editBannerMeta":"bannerMeta");
+  const choices=document.getElementById(isEdit?"editBannerChoices":"bannerChoices");
+  if(!input||!meta)return;
+  if(!title){
+    meta.textContent="❌ Pehle Anime Name likhein.";
+    meta.style.color="#ff4d73";
+    meta.hidden=false;
+    return;
+  }
+  const token=++wideFetchToken;
+  meta.textContent="🔎 16:9 Wide Thumbnail search ho raha hai...";
+  meta.style.color="#8e94a9";
+  meta.hidden=false;
+  if(choices)choices.hidden=true;
+  try{
+    let list=[];
+    try{list=await fetchFromAniList(title);}catch(_){}
+    if(!list.length){
+      try{list=await fetchFromJikan(title);}catch(_){}
+    }
+    if(token!==wideFetchToken)return;
+    if(!list.length){
+      meta.textContent="⚠️ 16:9 image nahi mili — manual URL daal sakte hain.";
+      meta.style.color="#ffb347";
+      return;
+    }
+    const candidates=await collectWideCandidates(list[0]);
+    if(token!==wideFetchToken)return;
+    if(candidates.length){
+      input.value=candidates[0].url;
+      updateWidePreviews();
+      renderWideChoices(mode,candidates);
+    }else{
+      meta.textContent="⚠️ 16:9 image nahi mili.";
+      meta.style.color="#ffb347";
+    }
+  }catch(e){
+    if(token!==wideFetchToken)return;
+    meta.textContent="⚠️ Auto-fetch failed: "+(e.message||"Network error");
+    meta.style.color="#ff4d73";
+  }
 }
 
 /*
@@ -1277,7 +1485,7 @@ async function loadAnalyticsExtra(){
 
 /* ANILIST SEARCH */
 async function fetchFromAniList(query){
-  const queryBody=`query ($search:String){Page(page:1,perPage:10){media(search:$search,type:ANIME,sort:SEARCH_MATCH){id title{english romaji native} coverImage{extraLarge large} bannerImage description(asHtml:false) genres season seasonYear status format}}}`;
+  const queryBody=`query ($search:String){Page(page:1,perPage:10){media(search:$search,type:ANIME,sort:SEARCH_MATCH){id idMal title{english romaji native} coverImage{extraLarge large} bannerImage trailer{id site thumbnail} streamingEpisodes{thumbnail} description(asHtml:false) genres season seasonYear status format}}}`;
 
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),7000);
@@ -1297,15 +1505,19 @@ async function fetchFromAniList(query){
     const json=await res.json();
 
     return(json.data?.Page?.media||[]).map(item=>({
+      source:"anilist",
       id:item.id,
+      idMal:item.idMal||null,
       title:{english:item.title?.english||item.title?.romaji||"Unknown Anime"},
       coverImage:{
-        /* Poster ke liye standard portrait cover ko priority; extraLarge fallback hai. */
-        large:item.coverImage?.large||item.coverImage?.extraLarge||"",
+        /* Poster ke liye high-res portrait cover ko priority; large fallback hai. */
+        large:item.coverImage?.extraLarge||item.coverImage?.large||"",
         extraLarge:item.coverImage?.extraLarge||item.coverImage?.large||""
       },
       /* Banner ko poster se replace/fill mat karo. Banner absent ho to blank rahe. */
       bannerImage:item.bannerImage||"",
+      trailer:item.trailer||null,
+      streamingThumb:Array.isArray(item.streamingEpisodes)&&item.streamingEpisodes[0]?.thumbnail?item.streamingEpisodes[0].thumbnail:"",
       description:item.description||"",
       genres:Array.isArray(item.genres)?item.genres:[],
       season:item.season||"",
@@ -1344,11 +1556,19 @@ async function fetchFromJikan(query){
       }
 
       return{
+        source:"jikan",
         id:item.mal_id,
+        idMal:item.mal_id,
         title:{english:item.title_english||item.title||"Unknown Anime"},
         coverImage:{large:poster,extraLarge:poster},
         /* Jikan poster ko wide banner field mein mat daalo. */
         bannerImage:"",
+        trailer:item.trailer?.youtube_id?{
+          id:item.trailer.youtube_id,
+          site:"youtube",
+          thumbnail:item.trailer?.images?.maximum_image_url||item.trailer?.images?.large_image_url||""
+        }:null,
+        streamingThumb:"",
         description:item.synopsis||"",
         genres:[...new Set(genres)],
         season:item.season||"",
@@ -1449,19 +1669,31 @@ function createSearchResult(anime,container){
   container.appendChild(item);
 }
 
-function fillAnimeForm(anime){
+async function fillAnimeForm(anime){
   const title=getAnimeTitle(anime);
   /* Database thumbnail_url mein hamesha portrait poster URL save hoga. */
-  const thumbnail=anime.coverImage?.large||anime.coverImage?.extraLarge||"";
+  const thumbnail=anime.coverImage?.extraLarge||anime.coverImage?.large||"";
   const isMov=String(anime.format).toUpperCase()==="MOVIE";
 
   document.getElementById("animeType").value=isMov?"Movie":"Series";
   document.getElementById("animeId").value=createAnimeId(title);
   document.getElementById("animeTitle").value=title;
   document.getElementById("thumbnail").value=thumbnail;
-  /* AniList landscape banner preferred. Agar source banner na de, poster ko foreground poster + blurred wide backdrop ke roop mein use karo. */
-  document.getElementById("banner").value=anime.bannerImage||thumbnail;
+
+  /* Turant best available wide image set karein, phir 16:9 Fanart auto-upgrade karein. */
+  const initialWide=anime.streamingThumb||anime.trailer?.thumbnail||anime.bannerImage||thumbnail;
+  const bannerInput=document.getElementById("banner");
+  const bannerMeta=document.getElementById("bannerMeta");
+  const bannerChoices=document.getElementById("bannerChoices");
+  bannerInput.value=initialWide;
   updateWidePreviews();
+  if(bannerChoices)bannerChoices.hidden=true;
+  if(bannerMeta){
+    bannerMeta.textContent="🔎 16:9 Full Wide Thumbnail load ho raha hai...";
+    bannerMeta.style.color="#8e94a9";
+    bannerMeta.hidden=false;
+  }
+
   document.getElementById("description").value=cleanDescription(anime.description||"");
 
   const genreString=anime.genres?.length?anime.genres.join(", "):(isMov?"Anime Movie, Action, Fantasy":"Action, Adventure, Fantasy");
@@ -1481,6 +1713,19 @@ function fillAnimeForm(anime){
   setSelectedLanguages("addLanguageOptions","Hindi");
   document.getElementById("animeTitle").scrollIntoView({behavior:"smooth",block:"center"});
   setMessage(document.getElementById("animeMessage"),"success","✅ Auto-filled: "+title+" ("+genreString+")");
+
+  const token=++wideFetchToken;
+  const candidates=await collectWideCandidates(anime);
+  if(token!==wideFetchToken)return;
+  if(candidates.length){
+    if(bannerInput.value.trim()===initialWide){
+      bannerInput.value=candidates[0].url;
+    }
+    updateWidePreviews();
+    renderWideChoices("add",candidates);
+  }else if(bannerMeta){
+    updateWidePreviews();
+  }
 }
 
 /* ADD ANIME */
@@ -1530,6 +1775,8 @@ async function addAnime(){
   ["animeId","animeTitle","thumbnail","banner","description","genre","season","addCustomLanguage"].forEach(id=>{
     document.getElementById(id).value="";
   });
+  const bc=document.getElementById("bannerChoices");
+  if(bc){bc.innerHTML="";bc.hidden=true;}
   updateWidePreviews();
 
   document.getElementById("animeType").value="Series";
@@ -1724,6 +1971,8 @@ function populateEditInputs(){
   document.getElementById("editGenre").value=selectedAnime.genres.join(", ");
   document.getElementById("editThumbnail").value=selectedAnime.thumbnail||"";
   document.getElementById("editBanner").value=selectedAnime.banner||"";
+  const ec=document.getElementById("editBannerChoices");
+  if(ec){ec.innerHTML="";ec.hidden=true;}
   updateWidePreviews();
   document.getElementById("editDescription").value=selectedAnime.description||"";
 }
