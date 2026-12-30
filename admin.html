@@ -939,19 +939,68 @@ function probeImageSize(url){
   });
 }
 
-async function fetchAniZipImages(ids){
+async function fetchAniZipData(ids){
   const params=ids.anilistId
     ?"anilist_id="+encodeURIComponent(ids.anilistId)
     :(ids.malId?"mal_id="+encodeURIComponent(ids.malId):"");
-  if(!params)return[];
+  if(!params)return{images:[],mappings:{}};
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),6000);
   try{
     const res=await fetch("https://api.ani.zip/mappings?"+params,{signal:ctrl.signal});
     clearTimeout(timer);
-    if(!res.ok)return[];
+    if(!res.ok)return{images:[],mappings:{}};
     const data=await res.json();
-    return Array.isArray(data.images)?data.images:[];
+    return{
+      images:Array.isArray(data.images)?data.images:[],
+      mappings:data.mappings||{}
+    };
+  }catch(_){
+    clearTimeout(timer);
+    return{images:[],mappings:{}};
+  }
+}
+
+async function fetchTvMazeBackgrounds(mappings,title){
+  const lookupUrls=[];
+  if(mappings?.thetvdb_id)lookupUrls.push("https://api.tvmaze.com/lookup/shows?thetvdb="+encodeURIComponent(mappings.thetvdb_id));
+  if(mappings?.imdb_id)lookupUrls.push("https://api.tvmaze.com/lookup/shows?imdb="+encodeURIComponent(mappings.imdb_id));
+  if(title)lookupUrls.push("https://api.tvmaze.com/singlesearch/shows?q="+encodeURIComponent(title));
+
+  let showId=null;
+  for(const url of lookupUrls){
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),5000);
+    try{
+      const res=await fetch(url,{signal:ctrl.signal});
+      clearTimeout(timer);
+      if(res.ok){
+        const show=await res.json();
+        if(show?.id){showId=show.id;break;}
+      }
+    }catch(_){
+      clearTimeout(timer);
+    }
+  }
+  if(!showId)return[];
+
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),5000);
+  try{
+    const res=await fetch("https://api.tvmaze.com/shows/"+showId+"/images",{signal:ctrl.signal});
+    clearTimeout(timer);
+    if(!res.ok)return[];
+    const imgs=await res.json();
+    if(!Array.isArray(imgs))return[];
+    return imgs
+      .filter(x=>x?.type==="background"&&x?.resolutions?.original?.url)
+      .map(x=>{
+        const orig=x.resolutions.original;
+        const w=Number(orig.width||0),h=Number(orig.height||0);
+        return{url:orig.url,w,h,ratio:h?w/h:1.78};
+      })
+      .filter(x=>x.ratio>=1.45&&x.ratio<=2.05)
+      .sort((a,b)=>b.w-a.w);
   }catch(_){
     clearTimeout(timer);
     return[];
@@ -969,12 +1018,18 @@ async function collectWideCandidates(anime){
   };
 
   const isAniList=anime?.source==="anilist";
-  const zipImages=await fetchAniZipImages({
+  const animeTitle=getAnimeTitle(anime);
+  const zipData=await fetchAniZipData({
     anilistId:isAniList?anime.id:null,
     malId:anime?.idMal||(isAniList?null:anime?.id)
   });
 
-  const fanart=zipImages.find(x=>x.coverType==="Fanart"&&x.url);
+  const tvMazeBgs=await fetchTvMazeBackgrounds(zipData.mappings,animeTitle);
+  tvMazeBgs.slice(0,3).forEach((bg,idx)=>{
+    push(idx===0?"🖼 16:9 Key Art":`🖼 16:9 Art ${idx+1}`,bg.url);
+  });
+
+  const fanart=zipData.images.find(x=>x.coverType==="Fanart"&&x.url);
   if(fanart)push("🖼 16:9 Fanart",fanart.url);
 
   if(anime?.streamingThumb){
@@ -986,13 +1041,11 @@ async function collectWideCandidates(anime){
     const maxRes=`https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`;
     const sz=await probeImageSize(maxRes);
     if(sz&&sz.w>320){
-      push("🎬 Trailer HD",maxRes);
+      push("🎬 Trailer HD 16:9",maxRes);
     }else{
-      const hq=`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
-      push("🎬 Trailer 16:9",anime.trailer.thumbnail||hq);
+      // mqdefault is native 16:9 (320x180) without hqdefault's black letterbox bars
+      push("🎬 Trailer 16:9",`https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`);
     }
-  }else if(anime?.trailer?.thumbnail){
-    push("🎬 Trailer 16:9",anime.trailer.thumbnail);
   }
 
   if(anime?.bannerImage)push("📏 Thin Banner",anime.bannerImage);
@@ -1680,8 +1733,9 @@ async function fillAnimeForm(anime){
   document.getElementById("animeTitle").value=title;
   document.getElementById("thumbnail").value=thumbnail;
 
-  /* Turant best available wide image set karein, phir 16:9 Fanart auto-upgrade karein. */
-  const initialWide=anime.streamingThumb||anime.trailer?.thumbnail||anime.bannerImage||thumbnail;
+  /* Turant best available wide image set karein, phir 16:9 Key Art / Fanart auto-upgrade karein. */
+  const ytInitial=anime.trailer?.site==="youtube"&&anime.trailer?.id?`https://i.ytimg.com/vi/${anime.trailer.id}/mqdefault.jpg`:"";
+  const initialWide=anime.streamingThumb||ytInitial||anime.bannerImage||thumbnail;
   const bannerInput=document.getElementById("banner");
   const bannerMeta=document.getElementById("bannerMeta");
   const bannerChoices=document.getElementById("bannerChoices");

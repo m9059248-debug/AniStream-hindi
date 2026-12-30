@@ -748,10 +748,12 @@ header{
   .episode-grid .episode-btn{width:100%!important;min-height:54px!important}
 }
 
-/* FIX 2: Bada thumbnail poora dikhe, na cut ho na side me black patti */
-.hero-thumb{aspect-ratio:auto!important;max-height:none!important;height:auto!important}
-.hero-thumb-bg{display:none!important}
-.hero-thumb-img{width:100%!important;height:auto!important;max-height:620px!important;object-fit:contain!important;display:block!important}
+/* FIX 2: Bada thumbnail hamesha 16:9 size me dikhe; patla strip na bane */
+.hero-thumb{aspect-ratio:16/9!important;max-height:620px!important;height:auto!important;background:#08090d!important}
+.hero-thumb-bg{display:block!important}
+.hero-thumb-img{position:relative!important;z-index:1!important;width:100%!important;height:100%!important;object-fit:contain!important;display:block!important}
+.hero-thumb.is-wide16x9 .hero-thumb-bg{display:none!important}
+.hero-thumb.is-wide16x9 .hero-thumb-img{object-fit:cover!important}
 </style>
 
 
@@ -1384,7 +1386,7 @@ function renderAnime(anime) {
     <div class="hero${anime.banner_url ? " has-thumb" : ""}">
 
       ${anime.banner_url
-        ? `<div class="hero-thumb"><img class="hero-thumb-bg" src="${escapeHtml(anime.banner_url)}" alt="" aria-hidden="true"><img class="hero-thumb-img" src="${escapeHtml(anime.banner_url)}" alt="${escapeHtml(anime.title)}" onerror="this.closest('.hero').classList.remove('has-thumb');this.parentElement.remove()"></div>`
+        ? `<div class="hero-thumb"><img class="hero-thumb-bg" src="${escapeHtml(anime.banner_url)}" alt="" aria-hidden="true"><img class="hero-thumb-img" src="${escapeHtml(anime.banner_url)}" alt="${escapeHtml(anime.title)}" onload="if(this.naturalWidth&&this.naturalHeight){const r=this.naturalWidth/this.naturalHeight;this.parentElement.classList.toggle('is-wide16x9',r>=1.45&&r<=2.1)}" onerror="this.closest('.hero').classList.remove('has-thumb');this.parentElement.remove()"></div>`
         : '<div class="hero-overlay"></div>'}
 
       <div class="hero-content">
