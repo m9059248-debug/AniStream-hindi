@@ -1,5 +1,14 @@
-/* AniStream dark / light mode */
+/* AniStream dark / light mode + clean URL bar */
 (function(){
+  try{
+    var p=location.pathname;
+    var clean=/\/index\.html$/i.test(p)
+      ?p.replace(/\/index\.html$/i,"/")
+      :(/\.html$/i.test(p)&&!/\/google[a-z0-9]+\.html$/i.test(p)?p.replace(/\.html$/i,""):"");
+    if(clean&&clean!==p&&window.history&&history.replaceState){
+      history.replaceState(null,"",clean+location.search+location.hash);
+    }
+  }catch(e){}
   var root=document.documentElement, mode="dark";
   try{mode=localStorage.getItem("anistream-theme")||"dark"}catch(e){}
   var css=document.createElement("style");

@@ -625,16 +625,16 @@ img{border-radius:12px}
 
 <header>
   <div class="nav">
-    <a href="index.html" class="logo">🔥 Ani<b>Stream</b></a>
+    <a href="/" class="logo">🔥 Ani<b>Stream</b></a>
     <div>
-      <a href="index.html">Home</a>
+      <a href="/">Home</a>
     </div>
   </div>
 </header>
 
 <div class="container">
 
-  <a href="index.html" class="back">‹ Back to Home</a>
+  <a href="/" class="back">‹ Back to Home</a>
 
   <div class="video-box">
     <div id="videoContainer" class="video-wrapper">
@@ -861,7 +861,7 @@ async function recordWatchHistory(episodeData) {
     );
 
     const watchUrl =
-      "watch.html?id=" +
+      "/watch?id=" +
       encodeURIComponent(animeId) +
       "&episode=" +
       encodeURIComponent(episodeValue);
@@ -1147,7 +1147,7 @@ function createRecommendationCard(anime) {
   const card = document.createElement("a");
 
   card.className = "recommend-card";
-  card.href = "anime-details.html?id=" +
+  card.href = "/anime-details?id=" +
     encodeURIComponent(identifier);
 
   const image = document.createElement("img");
@@ -1653,7 +1653,7 @@ async function loadLanguageEpisode() {
     same,
     current,
     ep =>
-      `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`,
+      `/watch?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number}&episode=${ep.episode_number}`,
     current.language
   );
 
@@ -1727,7 +1727,7 @@ async function loadEpisode() {
       allEpisodes,
       data,
       ep =>
-        `watch.html?id=${encodeURIComponent(animeId)}&episode=${encodeURIComponent(ep.episode_number)}`
+        `/watch?id=${encodeURIComponent(animeId)}&episode=${encodeURIComponent(ep.episode_number)}`
     );
   } else {
     episodeNav.innerHTML =
@@ -2099,7 +2099,7 @@ async function loadEpisodeList() {
         chosen,
         current,
         ep =>
-          `watch.html?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number || 1}&episode=${ep.episode_number}`,
+          `/watch?id=${encodeURIComponent(animeId)}&language=${encodeURIComponent(ep.language)}&season=${ep.season_number || 1}&episode=${ep.episode_number}`,
         lang
       );
 
@@ -2127,7 +2127,7 @@ async function loadEpisodeList() {
     data,
     current,
     ep =>
-      "watch.html?id=" +
+      "/watch?id=" +
       encodeURIComponent(animeId) +
       "&episode=" +
       encodeURIComponent(ep.episode_number)

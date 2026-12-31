@@ -15,7 +15,7 @@ img{border-radius:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 <script src="theme.js"></script>
-</head><body><header><a href="fan-dub.html">‹ Fan Dub Library</a></header><main class="wrap"><div class="box"><div id="video" class="video"><div class="pad">Video load ho raha hai...</div></div><div class="pad"><h2 id="title" style="font-size:17px;margin:0 0 5px">Loading...</h2><div id="meta" class="muted"></div><div id="download" style="margin-top:12px"></div></div></div><div class="box pad"><h3 style="margin:0 0 12px;font-size:14px">📺 Episodes</h3><div id="episodes" class="episodes"></div></div></main>
+</head><body><header><a href="/fan-dub">‹ Fan Dub Library</a></header><main class="wrap"><div class="box"><div id="video" class="video"><div class="pad">Video load ho raha hai...</div></div><div class="pad"><h2 id="title" style="font-size:17px;margin:0 0 5px">Loading...</h2><div id="meta" class="muted"></div><div id="download" style="margin-top:12px"></div></div></div><div class="box pad"><h3 style="margin:0 0 12px;font-size:14px">📺 Episodes</h3><div id="episodes" class="episodes"></div></div></main>
 <script>
 "use strict";
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co",SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
@@ -32,7 +32,7 @@ function showVideo(url){
  }
 }
 async function init(){
- if(Number(localStorage.getItem(ACCESS_KEY)||0)<=Date.now()){location.replace("fan-dub.html");return;}
+ if(Number(localStorage.getItem(ACCESS_KEY)||0)<=Date.now()){location.replace("/fan-dub");return;}
  if(!fid){document.getElementById("video").textContent="Fan Dub ID missing.";return;}
  const [{data:a},{data:e}]=await Promise.all([
   db.from("fan_dub_anime").select("id,title,is_published").eq("id",fid).eq("is_published",true).maybeSingle(),
@@ -46,7 +46,7 @@ async function init(){
  if(e.download_url){const d=document.createElement("a");d.className="download";d.href=safeUrl(e.download_url);d.target="_blank";d.rel="nofollow sponsored noopener";d.textContent="⬇ Download Episode";document.getElementById("download").append(d);}
  const {data:list}=await db.from("fan_dub_episodes").select("episode_number,episode_title").eq("anime_id",fid).order("episode_number",{ascending:true});
  const out=document.getElementById("episodes");out.innerHTML="";
- (list||[]).forEach(x=>{const l=document.createElement("a");l.className="ep"+(x.episode_number===epNo?" active":"");l.href="fan-dub-watch.html?fid="+encodeURIComponent(fid)+"&episode="+x.episode_number;l.textContent="EP "+x.episode_number;out.append(l);});
+ (list||[]).forEach(x=>{const l=document.createElement("a");l.className="ep"+(x.episode_number===epNo?" active":"");l.href="/fan-dub-watch?fid="+encodeURIComponent(fid)+"&episode="+x.episode_number;l.textContent="EP "+x.episode_number;out.append(l);});
 }
 init();
 </script></body></html>

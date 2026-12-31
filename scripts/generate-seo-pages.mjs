@@ -165,7 +165,7 @@ if (!/<\/head>/i.test(template)) {
 }
 
 const seen = new Set();
-const sitemapUrls = [`${baseUrl}/`, `${baseUrl}/download.html`];
+const sitemapUrls = [`${baseUrl}/`, `${baseUrl}/download`];
 let generated = 0;
 let withImages = 0;
 let withoutImages = 0;

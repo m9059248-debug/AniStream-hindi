@@ -4,6 +4,7 @@
 <head>
 <script data-cfasync="false" src="https://abscloud.org/1/174963677a6a865aff7ab48e0d386872"></script>
 <meta charset="UTF-8">
+<script>if(/\/index\.html$/i.test(location.pathname)&&window.history&&history.replaceState){history.replaceState(null,"",location.pathname.replace(/\/index\.html$/i,"/")+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
 <title>AniStream — Anime Series & Movies in Hindi</title>
@@ -823,7 +824,7 @@ header{
 <body>
 <header>
   <div class="nav">
-    <a href="index.html" class="logo">
+    <a href="/" class="logo">
       <span class="logo-badge">PRO</span>
       <span>Ani<b>Stream</b></span>
     </a>
@@ -833,11 +834,11 @@ header{
       <a href="#ongoing">⚡ Ongoing</a>
       <a href="#series">📺 Series</a>
       <a href="#movies">🎬 Movies</a>
-      <a href="fan-dub.html">🎙️ Fan Dub</a>
+      <a href="/fan-dub">🎙️ Fan Dub</a>
       <a href="#allAnime">📚 All Anime</a>
     </nav>
 
-    <a href="profile.html" class="profile-nav" id="profileNav">
+    <a href="/profile" class="profile-nav" id="profileNav">
       <img id="profileNavAvatar" class="profile-avatar" alt="Profile">
       <span id="profileNavInitial" class="profile-initial">U</span>
       <span id="profileNavText">Login</span>
@@ -1903,7 +1904,7 @@ genreSelect.addEventListener("change",()=>setGenre(genreSelect.value));
 
 document.querySelectorAll(".bottom-nav a").forEach(a=>{
   a.addEventListener("click",()=>{
-    if(a.getAttribute("href")==="profile.html")return;
+    if(a.getAttribute("href")==="/profile")return;
     document.querySelectorAll(".bottom-nav a").forEach(x=>x.classList.remove("active"));
     a.classList.add("active");
   });

@@ -28,7 +28,7 @@
   var GITHUB_REPO = 'm9059248-debug/AniStream-App';
   var API_URL = 'https://api.github.com/repos/' + GITHUB_REPO + '/releases/latest';
   var RELEASES_URL = 'https://github.com/' + GITHUB_REPO + '/releases/latest';
-  var DOWNLOAD_PAGE_URL = '/download.html';
+  var DOWNLOAD_PAGE_URL = '/download';
   var ICON_URL = '/app-icon.png';
 
   var CACHE_KEY = 'anistream-app-latest-release-v1';

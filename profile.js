@@ -730,7 +730,7 @@ function renderWatchHistory(records) {
     let watchUrl = anime.watch_url;
 
     if (!watchUrl && anime.anime_id) {
-      watchUrl = "watch.html?id=" +
+      watchUrl = "/watch?id=" +
         encodeURIComponent(anime.anime_id) +
         "&episode=" +
         encodeURIComponent(anime.episode_number || 1);

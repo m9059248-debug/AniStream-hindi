@@ -638,7 +638,7 @@ footer{
 <body>
 <header>
   <div class="nav">
-    <a href="index.html" class="logo">
+    <a href="/" class="logo">
       <span class="logo-badge">PRO</span>
       <span>Ani<b>Stream</b></span>
     </a>
@@ -1131,7 +1131,7 @@ function createAnimeCard(anime){
 
   const details=document.createElement("a");
   details.className="watch-btn";
-  details.href="anime-details.html?id="+encodeURIComponent(id);
+  details.href="/anime-details?id="+encodeURIComponent(id);
   details.textContent=isMov?"▶ Movie":"▶ Details";
 
   const likeBtn=document.createElement("button");
@@ -1230,7 +1230,7 @@ function renderHero(index,animate=true){
     ?String(featured.description).replace(/<br\s*\/?\s*>/gi," ").replace(/<[^>]*>/g," ").slice(0,200)
     :"Stream popular anime series and movies with Hindi audio.";
 
-  $("heroWatch").href="anime-details.html?id="+encodeURIComponent(getAnimeId(featured));
+  $("heroWatch").href="/anime-details?id="+encodeURIComponent(getAnimeId(featured));
   $("heroWatch").textContent=isMovie(featured)?"🎬 Movie":"▶ Series";
 
   const meta=$("heroMeta");

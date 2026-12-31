@@ -1081,7 +1081,7 @@ async function refreshCommentProfile(user) {
         Comment karne ke liye login karein.
       </div>
 
-      <a class="comment-login-link" href="/profile.html">
+      <a class="comment-login-link" href="/profile">
         🔐 Login / Create Account →
       </a>
     `;
@@ -1543,7 +1543,7 @@ async function loadEpisodes(targetAnimeId, animeLanguage = "") {
       const firstEp = merged[0];
       const lang = firstEp.language || animeLanguage || "";
       const season = Number(firstEp.season_number || 1);
-      firstEpisodeWatchUrl = `/watch.html?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(firstEp.episode_number)}${firstEp._source === "language_episodes" && lang ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
+      firstEpisodeWatchUrl = `/watch?id=${encodeURIComponent(targetAnimeId)}&episode=${encodeURIComponent(firstEp.episode_number)}${firstEp._source === "language_episodes" && lang ? `&language=${encodeURIComponent(lang)}&season=${season}` : ""}`;
     } else if (watchEpisodeBtn) {
       watchEpisodeBtn.textContent = "No Episodes Yet";
       watchEpisodeBtn.disabled = true;
