@@ -897,7 +897,7 @@ function updateWidePreviews(){
     const choices=document.getElementById(cfg.choices);
     if(!input||!img)return;
     const url=input.value.trim();
-    if(/^https?:\/\//i.test(url)){
+    if(/^(https?:\/\/|data:image\/)/i.test(url)){
       img.onload=()=>{
         if(!meta)return;
         const w=img.naturalWidth||0,h=img.naturalHeight||0;
@@ -949,6 +949,103 @@ function probeImageSize(url){
     im.onerror=()=>{clearTimeout(timer);resolve(null);};
     im.src=url;
   });
+}
+
+function loadCorsImage(url){
+  return new Promise(resolve=>{
+    if(!url){resolve(null);return;}
+    const im=new Image();
+    im.crossOrigin="anonymous";
+    const timer=setTimeout(()=>resolve(null),5500);
+    im.onload=()=>{clearTimeout(timer);resolve(im.naturalWidth&&im.naturalHeight?im:null);};
+    im.onerror=()=>{clearTimeout(timer);resolve(null);};
+    im.src=url;
+  });
+}
+
+async function composeOfficialLogoBanner(bgUrl,logoUrl){
+  if(!bgUrl||!logoUrl)return null;
+  const [bgImg,logoImg]=await Promise.all([loadCorsImage(bgUrl),loadCorsImage(logoUrl)]);
+  if(!bgImg||!logoImg)return null;
+  try{
+    const W=1280,H=720;
+    const canvas=document.createElement("canvas");
+    canvas.width=W;
+    canvas.height=H;
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return null;
+
+    // Cover-fit artwork slightly top-weighted so faces/heads stay framed cleanly
+    const scale=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight);
+    const dw=bgImg.naturalWidth*scale,dh=bgImg.naturalHeight*scale;
+    const dx=(W-dw)/2,dy=(H-dh)*0.32;
+    ctx.drawImage(bgImg,dx,dy,dw,dh);
+
+    // Cinematic bottom/left gradient so the official title logo reads sharply
+    const grad=ctx.createLinearGradient(0,H*0.35,0,H);
+    grad.addColorStop(0,"rgba(4,5,8,0)");
+    grad.addColorStop(0.55,"rgba(4,5,8,0.38)");
+    grad.addColorStop(1,"rgba(4,5,8,0.86)");
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,W,H);
+
+    const sideGrad=ctx.createLinearGradient(0,0,W*0.65,0);
+    sideGrad.addColorStop(0,"rgba(4,5,8,0.48)");
+    sideGrad.addColorStop(1,"rgba(4,5,8,0)");
+    ctx.fillStyle=sideGrad;
+    ctx.fillRect(0,0,W,H);
+
+    const maxLogoW=520,maxLogoH=210;
+    const logoScale=Math.min(maxLogoW/logoImg.naturalWidth,maxLogoH/logoImg.naturalHeight,1.4);
+    const lw=Math.round(logoImg.naturalWidth*logoScale);
+    const lh=Math.round(logoImg.naturalHeight*logoScale);
+    ctx.save();
+    ctx.shadowColor="rgba(0,0,0,0.88)";
+    ctx.shadowBlur=20;
+    ctx.shadowOffsetY=4;
+    ctx.drawImage(logoImg,48,H-lh-42,lw,lh);
+    ctx.restore();
+
+    return canvas.toDataURL("image/jpeg",0.90);
+  }catch(_){
+    return null;
+  }
+}
+
+async function resolveBannerUrlForSave(rawUrl,slug){
+  const clean=String(rawUrl||"").trim();
+  if(!clean||!/^data:image\//i.test(clean))return clean;
+  try{
+    const res=await fetch(clean);
+    const blob=await res.blob();
+    const safe=(slug||"anime").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"")||"anime";
+    const path=`banners/${safe}-${Date.now()}.jpg`;
+    const {error}=await supabaseClient.storage.from("posters").upload(path,blob,{contentType:"image/jpeg",upsert:false});
+    if(error)throw error;
+    const {data}=supabaseClient.storage.from("posters").getPublicUrl(path);
+    return data?.publicUrl||clean;
+  }catch(e){
+    throw new Error("Banner upload failed: "+(e.message||"Storage error"));
+  }
+}
+
+async function fetchOfficialEdgeBanners(anime){
+  try{
+    const isAniList=anime?.source==="anilist";
+    const {data,error}=await supabaseClient.functions.invoke("anime-banners",{
+      body:{
+        anilistId:isAniList?anime.id:null,
+        title:getAnimeTitle(anime)
+      }
+    });
+    if(error||!data)return{banners:[],anilistBanner:null};
+    return{
+      banners:Array.isArray(data.banners)?data.banners:[],
+      anilistBanner:data.anilistBanner||null
+    };
+  }catch(_){
+    return{banners:[],anilistBanner:null};
+  }
 }
 
 async function fetchAniZipData(ids){
@@ -1024,30 +1121,61 @@ async function collectWideCandidates(anime){
   const seen=new Set();
   const push=(label,url)=>{
     const clean=String(url||"").trim();
-    if(!/^https?:\/\//i.test(clean)||seen.has(clean))return;
+    if(!/^(https?:\/\/|data:image\/)/i.test(clean)||seen.has(clean))return;
     seen.add(clean);
     list.push({label,url:clean});
   };
 
   const isAniList=anime?.source==="anilist";
   const animeTitle=getAnimeTitle(anime);
-  const zipData=await fetchAniZipData({
-    anilistId:isAniList?anime.id:null,
-    malId:anime?.idMal||(isAniList?null:anime?.id)
-  });
+
+  const [zipData,edgeData]=await Promise.all([
+    fetchAniZipData({
+      anilistId:isAniList?anime.id:null,
+      malId:anime?.idMal||(isAniList?null:anime?.id)
+    }),
+    fetchOfficialEdgeBanners(anime)
+  ]);
 
   const tvMazeBgs=await fetchTvMazeBackgrounds(zipData.mappings,animeTitle);
-  tvMazeBgs.slice(0,3).forEach((bg,idx)=>{
-    push(idx===0?"🖼 16:9 Key Art":`🖼 16:9 Art ${idx+1}`,bg.url);
-  });
-
   const fanart=zipData.images.find(x=>x.coverType==="Fanart"&&x.url);
-  if(fanart)push("🖼 16:9 Fanart",fanart.url);
+  const clearlogo=zipData.images.find(x=>x.coverType==="Clearlogo"&&x.url);
 
-  if(anime?.streamingThumb){
-    push("🎞 Episode 16:9",anime.streamingThumb);
+  // Probe Official Site / Prime Video OGP banners so only valid wide promo posters are picked
+  const probedOfficial=await Promise.all((edgeData.banners||[]).map(async b=>{
+    const sz=await probeImageSize(b.url);
+    if(!sz||sz.w<500||sz.h<260)return null;
+    const ratio=sz.w/sz.h;
+    if(ratio<1.15)return null;
+    return{label:b.label,url:b.url,ratio,w:sz.w};
+  }));
+  const officialWide16x9=probedOfficial.filter(x=>x&&x.ratio>=1.45&&x.ratio<=2.15);
+  const officialOtherWide=probedOfficial.filter(x=>x&&(x.ratio<1.45||x.ratio>2.15));
+
+  // 1. Official Streaming / Official Site 16:9 promotional banners (with anime title/logo)
+  officialWide16x9.forEach(b=>push(b.label,b.url));
+
+  // 2. Official Clearlogo + 16:9 Artwork composite (1280x720 official title banner)
+  const bestBgUrl=tvMazeBgs[0]?.url||fanart?.url||"";
+  if(bestBgUrl&&clearlogo?.url){
+    const composedUrl=await composeOfficialLogoBanner(bestBgUrl,clearlogo.url);
+    if(composedUrl)push("✨ Official 16:9 + Logo",composedUrl);
   }
 
+  // 3. Other landscape Official Site / Prime Video Key Art (e.g., 4:3 Prime poster with title)
+  officialOtherWide.forEach(b=>push(b.label,b.url));
+
+  // 4. Official AniList banner
+  const alBanner=anime?.bannerImage||edgeData.anilistBanner||"";
+  if(alBanner)push("🏷️ Official AniList Banner",alBanner);
+
+  // 5. Textless 16:9 Character / Scene Art (TVMaze & Fanart)
+  tvMazeBgs.slice(0,3).forEach((bg,idx)=>{
+    push(idx===0?"🖼 Character / BG 16:9":`🖼 Art 16:9 #${idx+1}`,bg.url);
+  });
+  if(fanart)push("🖼 Fanart 16:9",fanart.url);
+
+  // 6. YouTube Trailer & Episode frame fallbacks
   if(anime?.trailer?.site==="youtube"&&anime.trailer.id){
     const ytId=anime.trailer.id;
     const maxRes=`https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`;
@@ -1055,12 +1183,10 @@ async function collectWideCandidates(anime){
     if(sz&&sz.w>320){
       push("🎬 Trailer HD 16:9",maxRes);
     }else{
-      // mqdefault is native 16:9 (320x180) without hqdefault's black letterbox bars
       push("🎬 Trailer 16:9",`https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`);
     }
   }
-
-  if(anime?.bannerImage)push("📏 Thin Banner",anime.bannerImage);
+  if(anime?.streamingThumb)push("🎞 Episode 16:9",anime.streamingThumb);
 
   const poster=anime?.coverImage?.extraLarge||anime?.coverImage?.large||"";
   if(poster)push("📄 Portrait Poster",poster);
@@ -1111,7 +1237,7 @@ async function autoFetchWideForForm(mode){
     return;
   }
   const token=++wideFetchToken;
-  meta.textContent="🔎 16:9 Wide Thumbnail search ho raha hai...";
+  meta.textContent="🔎 Official 16:9 Anime Banner search ho raha hai...";
   meta.style.color="#8e94a9";
   meta.hidden=false;
   if(choices)choices.hidden=true;
@@ -1123,7 +1249,7 @@ async function autoFetchWideForForm(mode){
     }
     if(token!==wideFetchToken)return;
     if(!list.length){
-      meta.textContent="⚠️ 16:9 image nahi mili — manual URL daal sakte hain.";
+      meta.textContent="⚠️ Official banner nahi mila — manual URL daal sakte hain.";
       meta.style.color="#ffb347";
       return;
     }
@@ -1134,7 +1260,7 @@ async function autoFetchWideForForm(mode){
       updateWidePreviews();
       renderWideChoices(mode,candidates);
     }else{
-      meta.textContent="⚠️ 16:9 image nahi mili.";
+      meta.textContent="⚠️ Official banner nahi mila.";
       meta.style.color="#ffb347";
     }
   }catch(e){
@@ -1864,9 +1990,8 @@ async function fillAnimeForm(anime){
   document.getElementById("animeTitle").value=title;
   document.getElementById("thumbnail").value=thumbnail;
 
-  /* Turant best available wide image set karein, phir 16:9 Key Art / Fanart auto-upgrade karein. */
-  const ytInitial=anime.trailer?.site==="youtube"&&anime.trailer?.id?`https://i.ytimg.com/vi/${anime.trailer.id}/mqdefault.jpg`:"";
-  const initialWide=anime.streamingThumb||ytInitial||anime.bannerImage||thumbnail;
+  /* Turant official banner set karein, phir 16:9 Official Key Art / Clearlogo banner auto-upgrade karein. */
+  const initialWide=anime.bannerImage||"";
   const bannerInput=document.getElementById("banner");
   const bannerMeta=document.getElementById("bannerMeta");
   const bannerChoices=document.getElementById("bannerChoices");
@@ -1874,7 +1999,7 @@ async function fillAnimeForm(anime){
   updateWidePreviews();
   if(bannerChoices)bannerChoices.hidden=true;
   if(bannerMeta){
-    bannerMeta.textContent="🔎 16:9 Full Wide Thumbnail load ho raha hai...";
+    bannerMeta.textContent="🔎 Official 16:9 Anime Banner load ho raha hai...";
     bannerMeta.style.color="#8e94a9";
     bannerMeta.hidden=false;
   }
@@ -1937,11 +2062,19 @@ async function addAnime(){
 
   setMessage(message,"info","Anime add ho raha hai...");
 
+  let finalBannerUrl="";
+  try{
+    finalBannerUrl=await resolveBannerUrlForSave(document.getElementById("banner").value,animeId);
+  }catch(uploadErr){
+    setMessage(message,"error","❌ "+(uploadErr.message||"Banner save failed"));
+    return;
+  }
+
   const {error}=await supabaseClient.from("anime").insert([{
     anime_id:animeId,
     title,
     thumbnail_url:document.getElementById("thumbnail").value.trim(),
-    banner_url:document.getElementById("banner").value.trim(),
+    banner_url:finalBannerUrl,
     description:document.getElementById("description").value.trim(),
     genre:document.getElementById("genre").value.trim(),
     season,
@@ -2202,7 +2335,7 @@ async function saveAnimeDetails(){
   const languages=getSelectedLanguages("editLanguageOptions");
   const genre=document.getElementById("editGenre").value.trim();
   const thumbnail_url=document.getElementById("editThumbnail").value.trim();
-  const banner_url=document.getElementById("editBanner").value.trim();
+  const rawBannerUrl=document.getElementById("editBanner").value.trim();
   const description=document.getElementById("editDescription").value.trim();
 
   if(!title){
@@ -2220,6 +2353,14 @@ async function saveAnimeDetails(){
   const language=serializeLanguages(languages);
 
   setMessage(message,"info","Details update ho rahi hain...");
+
+  let banner_url=rawBannerUrl;
+  try{
+    banner_url=await resolveBannerUrlForSave(rawBannerUrl,selectedAnime.id||title);
+  }catch(uploadErr){
+    setMessage(message,"error","❌ "+(uploadErr.message||"Banner upload failed"));
+    return;
+  }
 
   const updateData={title,thumbnail_url,banner_url,description,genre,season,language,status};
 
