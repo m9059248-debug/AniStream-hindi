@@ -97,6 +97,8 @@ header{
   font-size:18px;
   font-weight:900;
   letter-spacing:-.5px;
+  flex-shrink:0;
+  white-space:nowrap;
 }
 .logo-badge{
   background:var(--accent-gradient);
@@ -110,10 +112,17 @@ header{
 .logo span{color:#fff}
 .logo b{color:var(--accent);text-shadow:0 0 10px var(--accent-glow)}
 
-.nav-links{display:flex;align-items:center;gap:16px}
+.nav-links{display:flex;align-items:center;gap:10px}
 .nav-links a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px 12px;
+  border-radius:999px;
   font-size:12px;
   font-weight:600;
+  line-height:1.2;
+  white-space:nowrap;
   color:var(--muted);
   transition:all .15s ease;
 }
@@ -132,10 +141,14 @@ header{
   color:#fff;
   font-size:11px;
   font-weight:800;
+  line-height:1.2;
   white-space:nowrap;
   flex-shrink:0;
+  max-width:170px;
+  overflow:hidden;
   transition:.2s;
 }
+#profileLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-nav:hover{
   background:rgba(255,0,60,.2);
   border-color:#ff003c;
@@ -239,6 +252,9 @@ header{
   padding:9px 18px;
   font-weight:800;
   font-size:11.5px;
+  line-height:1.25;
+  text-align:center;
+  max-width:100%;
   cursor:pointer;
   transition:all .2s ease;
 }
@@ -335,12 +351,13 @@ header{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:12px;
+  flex-wrap:wrap;
+  gap:10px 12px;
   margin-bottom:24px;
 }
-.telegram-left{display:flex;align-items:center;gap:12px}
+.telegram-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 180px}
 .telegram-icon{
-  width:32px;height:32px;
+  width:32px;height:32px;flex-shrink:0;
   background:rgba(34,158,217,.2);
   border-radius:50%;
   display:flex;align-items:center;justify-content:center;
@@ -349,21 +366,29 @@ header{
 .telegram-banner h3{font-size:12.5px;font-weight:800;color:#fff}
 .telegram-banner p{font-size:11px;color:#a5d2eb}
 .join-btn{
-  background:#229ed9;color:#fff;padding:7px 12px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#229ed9;color:#fff;padding:8px 14px;
   border-radius:var(--radius-sm);font-weight:800;font-size:11px;
-  white-space:nowrap;transition:transform .15s ease;
+  line-height:1.25;white-space:nowrap;flex-shrink:0;
+  transition:transform .15s ease;
 }
 .join-btn:hover{transform:translateY(-1px)}
 
 .section{margin-bottom:28px}
 .section-title{
-  display:flex;align-items:flex-end;justify-content:space-between;
-  gap:10px;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px 12px;margin-bottom:12px;
 }
+.section-title>div{min-width:0;flex:1 1 190px}
 .section-title h2{font-size:clamp(16px,1.8vw,20px);font-weight:800;letter-spacing:-.5px}
 .section-title h2 span{color:var(--accent);text-shadow:0 0 12px var(--accent-glow)}
-.section-title p{color:var(--muted);font-size:11px;margin-top:2px}
-.see-all{color:var(--accent-2);font-size:11px;font-weight:700}
+.section-title p{color:var(--muted);font-size:11px;margin-top:2px;line-height:1.35}
+.see-all{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:7px 12px;border-radius:999px;
+  color:var(--accent-2);font-size:11px;font-weight:700;line-height:1.25;
+  white-space:nowrap;flex-shrink:0;max-width:100%;width:fit-content;
+}
 
 .anime-grid{
   display:flex;
@@ -397,10 +422,11 @@ header{
 /* ALL ANIME PAGINATION */
 .pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
 .pagination button{
+  display:inline-flex;align-items:center;justify-content:center;
   min-width:40px;height:40px;padding:0 14px;
   background:var(--surface);color:var(--accent-2);
   border:1px solid var(--line);border-radius:var(--radius-md);
-  font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer;font-family:inherit;
 }
 .pagination button.active{background:var(--accent);color:#000;border-color:var(--accent);cursor:default}
 .pagination button:disabled{opacity:.4;cursor:not-allowed}
@@ -466,17 +492,20 @@ header{
   flex:1;min-width:0;
   background:rgba(255,0,60,.12);
   border:1px solid rgba(255,0,60,.35);
-  color:#ff3b68;text-align:center;padding:5px 3px;
-  border-radius:var(--radius-sm);font-size:9.5px;font-weight:800;
+  color:#ff3b68;text-align:center;padding:6px 6px;
+  border-radius:var(--radius-sm);font-size:9.5px;font-weight:800;line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   display:flex;align-items:center;justify-content:center;
   transition:all .15s ease;
 }
 .watch-btn:hover{background:var(--accent);color:#fff;box-shadow:0 0 10px var(--accent-glow)}
 .like-btn{
   background:rgba(255,255,255,.05);color:#fff;
-  border:1px solid var(--line);padding:5px 6px;
+  border:1px solid var(--line);padding:6px 7px;
   border-radius:var(--radius-sm);cursor:pointer;
-  font-size:9.5px;font-weight:600;transition:all .15s ease;
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  flex-shrink:0;white-space:nowrap;
+  font-size:9.5px;font-weight:600;line-height:1.2;transition:all .15s ease;
 }
 .like-btn.liked{
   color:var(--accent);background:rgba(255,0,60,.15);
@@ -605,16 +634,16 @@ footer{
 }
 .announcement-info span{color:#858b9f}
 .announcement-info strong{color:#fff;text-align:right;overflow-wrap:anywhere}
-.announcement-actions{display:flex;gap:8px;margin-top:18px}
+.announcement-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .announcement-okay{
-  flex:1;padding:11px;border:0;border-radius:9px;
+  flex:1 1 140px;padding:11px 14px;border:0;border-radius:9px;min-height:40px;
   background:linear-gradient(135deg,#ff003c,#ff2a5f);
-  color:#fff;font-size:12px;font-weight:900;cursor:pointer;
+  color:#fff;font-size:12px;font-weight:900;line-height:1.25;cursor:pointer;
 }
 .announcement-dismiss{
-  padding:11px 15px;border:1px solid rgba(255,255,255,.12);
+  flex:0 1 auto;padding:11px 15px;border:1px solid rgba(255,255,255,.12);min-height:40px;
   border-radius:9px;background:rgba(255,255,255,.06);
-  color:#d1d5db;font-size:12px;font-weight:800;cursor:pointer;
+  color:#d1d5db;font-size:12px;font-weight:800;line-height:1.25;cursor:pointer;
 }
 .announcement-dismiss[hidden]{display:none!important}
 .announcement-footer{margin-top:12px;color:#666d80;font-size:9px;letter-spacing:1px}
@@ -774,6 +803,7 @@ header{
 }
 .search-row button,.see-all{
  border:1px solid rgba(255,255,255,.16);border-radius:999px;
+ padding:7px 13px;
 }
 .announcement-overlay{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .announcement-box{
@@ -790,6 +820,13 @@ header{
  .container{padding-left:8px;padding-right:8px}
  .anime-card{border-radius:12px!important}
  .telegram-banner{border-radius:16px!important}
+ .section-title{padding:8px 10px;gap:8px;align-items:center}
+ .section-title>div{flex:1 1 165px}
+ .see-all{padding:6px 11px;font-size:10.5px;line-height:1.25}
+}
+@media(max-width:480px){
+ .btn{white-space:normal;padding:9px 14px}
+ .join-btn{padding:7px 12px;font-size:10.5px}
 }
 /* Performance + mobile hero refinements */
 /* Dropdowns removed from the visible homepage; hidden controls remain for compatibility with existing filtering code. */

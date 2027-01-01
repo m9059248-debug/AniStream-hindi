@@ -80,6 +80,17 @@ header {
   margin-left: 12px;
 }
 
+.nav a:not(.logo) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .nav a:hover {
   color: #fff;
 }
@@ -93,10 +104,14 @@ header {
 .back {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 10px;
   color: var(--accent);
   font-size: 11.5px;
   font-weight: 800;
+  line-height: 1.25;
+  max-width: 100%;
   margin-bottom: 10px;
 }
 
@@ -239,11 +254,18 @@ header {
   background: #141622;
   color: #d1d5db;
   border: 1px solid var(--line);
-  padding: 6px 12px;
+  padding: 7px 12px;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 700;
   font-size: 11px;
+  line-height: 1.25;
+  min-height: 36px;
+  max-width: 100%;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: all .15s ease;
 }
 
@@ -269,6 +291,10 @@ header {
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 800;
+  line-height: 1.25;
+  min-height: 38px;
+  max-width: 100%;
+  text-align: center;
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -433,6 +459,12 @@ header {
 }
 
 .open-ext-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.25;
   background: var(--accent);
   color: #fff;
   padding: 8px 16px;
@@ -456,7 +488,8 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   margin-bottom: 12px;
 }
 
@@ -599,12 +632,12 @@ video {
 #episodeNav .episode-card{min-height:52px!important;height:auto!important;padding:7px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;text-align:center!important;border-radius:7px!important}
 #episodeNav .episode-thumb{display:none!important}
 #episodeNav .episode-card-info{width:100%!important;align-items:center!important;gap:2px!important}
-#episodeNav .episode-card-title{font-size:12px!important;font-weight:900!important;line-height:1.2!important;white-space:nowrap!important}
-#episodeNav .episode-card-meta{font-size:9px!important;line-height:1.2!important}
+#episodeNav .episode-card-title{font-size:11.5px!important;font-weight:900!important;line-height:1.2!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#episodeNav .episode-card-meta{font-size:9px!important;line-height:1.2!important;max-width:100%!important;overflow-wrap:anywhere!important}
 #episodeNav .episode-card-play{display:none!important}
 #episodeNav .episode-card.active{background:var(--accent)!important;border-color:var(--accent)!important}
 #episodeNav .episode-card.active .episode-card-title,#episodeNav .episode-card.active .episode-card-meta{color:#fff!important}
-@media(max-width:480px){#episodeNav .episode-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}#episodeNav .episode-card{min-height:48px!important;padding:5px 2px!important}#episodeNav .episode-card-title{font-size:11px!important}}
+@media(max-width:480px){#episodeNav .episode-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}#episodeNav .episode-card{min-height:48px!important;padding:6px 4px!important}#episodeNav .episode-card-title{font-size:11px!important}}
 </style>
 <style id="anistream-glass-ui">
 /* AniStream Full Glass UI refresh - admin and index intentionally excluded */
