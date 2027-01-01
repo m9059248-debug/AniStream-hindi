@@ -437,6 +437,7 @@ header{
 }
 .status.ongoing{background:#00b862;border-color:transparent}
 .status.movie{background:#ff003c;border-color:transparent;box-shadow:0 0 8px rgba(255,0,60,.4)}
+.status.fandub{background:linear-gradient(135deg,#7c3aed,#ff006e);border-color:transparent;box-shadow:0 0 8px rgba(124,58,237,.45)}
 
 @keyframes newEpGlowPulse{
   0%{box-shadow:0 0 6px rgba(255,0,60,.8),0 0 12px rgba(255,0,60,.5);transform:scale(1)}
@@ -909,6 +910,16 @@ header{
     </div>
   </section>
 
+  <section id="fanDubSection" class="section">
+    <div class="section-title">
+      <div><h2>🎙️ <span>Fan Dub Anime</span></h2><p>Hindi Fan Dub releases (Official anime se alag)</p></div>
+      <a class="see-all" href="/fan-dub">Open Fan Dub page →</a>
+    </div>
+    <div id="fanDubGrid" class="anime-grid">
+      <div class="message">Fan Dub anime load ho rahe hain…</div>
+    </div>
+  </section>
+
   <section id="series" class="section">
     <div class="section-title">
       <div><h2>📺 <span>Anime Series</span></h2><p>Complete seasons and episodic series</p></div>
@@ -977,6 +988,23 @@ header{
   </div>
 </div>
 
+<!-- FAN DUB UNLOCK MODAL -->
+<div id="fanDubUnlockOverlay" class="announcement-overlay" hidden>
+  <div class="announcement-box" role="dialog" aria-modal="true" aria-labelledby="fanDubUnlockTitle">
+    <button type="button" id="fanDubCloseBtn" class="announcement-close" aria-label="Close">×</button>
+    <div class="announcement-icon">🎙️</div>
+    <div class="announcement-label">FAN DUB ACCESS</div>
+    <h2 id="fanDubUnlockTitle">🔓 Fan Dub Access</h2>
+    <p id="fanDubUnlockText">Fan Dub episodes dekhne ke liye Smartlink open karein.</p>
+    <div class="announcement-actions" style="margin-top:14px">
+      <button type="button" id="fanDubOpenSmartlinkBtn" class="announcement-okay">Open Ad &amp; Unlock Access</button>
+      <button type="button" id="fanDubContinueBtn" class="announcement-okay" hidden>Continue to Fan Dub ▶</button>
+      <button type="button" id="fanDubCancelBtn" class="announcement-dismiss">Cancel</button>
+    </div>
+    <div class="announcement-footer">FAN DUB · SEPARATE FROM OFFICIAL</div>
+  </div>
+</div>
+
 <script>
 "use strict";
 
@@ -987,12 +1015,16 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-let animeList=[],animeLikeCounts={},likedAnimeIds=new Set(),likeBusyIds=new Set();
+let animeList=[],fanDubList=[],animeLikeCounts={},likedAnimeIds=new Set(),likeBusyIds=new Set();
 let selectedGenre="all";
 let selectedLanguage="all";
 let toastTimer=null,searchDebounceTimer=null;
 let heroItems=[],heroIndex=0,heroTimer=null,heroTouchStartX=null;
 let recentEpisodesMap={};
+let pendingFanDub=null;
+let fanDubSmartlink="https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
+let fanDubUnlockHours=2;
+const FAN_DUB_ACCESS_KEY="anistream_fandub_access_until";
 const TWO_HOURS_MS=2*60*60*1000;
 
 const $=id=>document.getElementById(id);
@@ -1355,10 +1387,91 @@ function sortLatestFirst(list){
   });
 }
 
+function hasFanDubAccess(){
+  try{return Number(localStorage.getItem(FAN_DUB_ACCESS_KEY)||0)>Date.now();}catch{return false;}
+}
+
+function normalizeFanDubItem(row){
+  return{
+    _isFanDub:true,
+    _fanDubId:String(row.id||""),
+    _slug:String(row.slug||""),
+    id:row.id,
+    anime_id:"fandub:"+String(row.id||""),
+    title:row.title||"Fan Dub Anime",
+    thumbnail_url:row.thumbnail_url||"",
+    banner_url:row.banner_url||"",
+    description:row.description||"Fan Dub episodes",
+    genre:"Fan Dub",
+    season:"Fan Dub",
+    language:"Hindi",
+    status:"Fan Dub",
+    created_at:row.created_at||null
+  };
+}
+
+function openFanDubAnime(anime){
+  const fid=anime._fanDubId||anime.id;
+  if(!fid)return;
+  if(hasFanDubAccess()){
+    location.href="/fan-dub-watch?fid="+encodeURIComponent(fid);
+    return;
+  }
+  pendingFanDub=anime;
+  const overlay=$("fanDubUnlockOverlay");
+  const txt=$("fanDubUnlockText");
+  const cont=$("fanDubContinueBtn");
+  if(txt)txt.textContent="“"+anime.title+"” ke Fan Dub episodes dekhne ke liye Smartlink open karein. Is setup mein access click ke baad "+fanDubUnlockHours+" ghante ke liye milega.";
+  if(cont)cont.hidden=true;
+  if(overlay){
+    overlay.removeAttribute("hidden");
+    overlay.hidden=false;
+    overlay.style.display="flex";
+  }
+}
+
+function closeFanDubModal(){
+  const overlay=$("fanDubUnlockOverlay");
+  if(!overlay)return;
+  overlay.hidden=true;
+  overlay.style.display="none";
+}
+
+$("fanDubOpenSmartlinkBtn")?.addEventListener("click",()=>{
+  const targetUrl=safeImageUrl(fanDubSmartlink)||"https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
+  const opened=window.open(targetUrl,"_blank");
+  const txt=$("fanDubUnlockText");
+  if(!opened){
+    if(txt)txt.textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";
+    return;
+  }
+  try{opened.opener=null;}catch(e){}
+  try{localStorage.setItem(FAN_DUB_ACCESS_KEY,String(Date.now()+fanDubUnlockHours*60*60*1000));}catch(e){}
+  if($("fanDubContinueBtn"))$("fanDubContinueBtn").hidden=false;
+  if(txt)txt.textContent="Smartlink new tab mein open hua. Access "+fanDubUnlockHours+" ghante ke liye unlock ho gaya.";
+});
+
+$("fanDubContinueBtn")?.addEventListener("click",()=>{
+  if(!pendingFanDub)return;
+  const fid=pendingFanDub._fanDubId||pendingFanDub.id;
+  closeFanDubModal();
+  location.href="/fan-dub-watch?fid="+encodeURIComponent(fid);
+});
+
+$("fanDubCancelBtn")?.addEventListener("click",closeFanDubModal);
+$("fanDubCloseBtn")?.addEventListener("click",closeFanDubModal);
+$("fanDubUnlockOverlay")?.addEventListener("click",e=>{
+  if(e.target===$("fanDubUnlockOverlay"))closeFanDubModal();
+});
+
 async function loadAnime(){
-  let {data,error}=await supabaseClient.from("anime")
-    .select("*")
-    .order("created_at",{ascending:false,nullsFirst:false});
+  const [officialRes,fanDubRes,settingsRes]=await Promise.all([
+    supabaseClient.from("anime").select("*").order("created_at",{ascending:false,nullsFirst:false}),
+    supabaseClient.from("fan_dub_anime").select("id,title,slug,thumbnail_url,banner_url,description,created_at").eq("is_published",true).order("created_at",{ascending:false}),
+    supabaseClient.from("fan_dub_settings").select("smartlink_url,unlock_hours").eq("id",1).maybeSingle()
+  ]);
+
+  let data=officialRes.data,error=officialRes.error;
 
   if(error||!data||!data.length){
     const fallback=await supabaseClient.from("anime").select("*").order("id",{ascending:false});
@@ -1368,16 +1481,27 @@ async function loadAnime(){
     }
   }
 
+  if(!settingsRes.error&&settingsRes.data){
+    fanDubSmartlink=safeImageUrl(settingsRes.data.smartlink_url)||fanDubSmartlink;
+    fanDubUnlockHours=Math.min(24,Math.max(1,Number(settingsRes.data.unlock_hours)||2));
+  }
+
+  if(!fanDubRes.error&&Array.isArray(fanDubRes.data)){
+    fanDubList=sortLatestFirst(fanDubRes.data.map(normalizeFanDubItem));
+  }else{
+    fanDubList=[];
+  }
+
   if(error){
     console.error("Anime load error:",error);
     const msg="Anime load nahi ho sake. Supabase check karo.";
     ["allAnimeGrid","ongoingGrid","seriesGrid","moviesGrid"].forEach(id=>{
       $(id).innerHTML='<div class="message">'+escapeHtml(msg)+'</div>';
     });
-    return;
+    if(!fanDubList.length)return;
   }
 
-  animeList=sortLatestFirst(Array.isArray(data)?data:[]);
+  animeList=sortLatestFirst(Array.isArray(data)?data:[]).map(a=>({...a,_isFanDub:false}));
   buildGenres();
   renderAll();
   updateHero();
@@ -1479,7 +1603,7 @@ async function toggleAnimeLike(id){
 
 function buildGenres(){
   const genres=new Set();
-  animeList.forEach(a=>{
+  [...animeList,...fanDubList].forEach(a=>{
     String(a.genre||"").split(",").forEach(g=>{
       if(g.trim())genres.add(g.trim());
     });
@@ -1525,7 +1649,9 @@ function setGenre(g){
 function getFilteredAnime(){
   const search=String(searchInput.value||"").trim().toLowerCase();
 
-  const list=animeList.filter(a=>{
+  // Official (anime) aur Fan Dub (fan_dub_anime) hamesha alag-alag entries rehte hain, kabhi merge nahi hote.
+  const combined=[...animeList,...fanDubList];
+  const list=combined.filter(a=>{
     const title=String(a.title||"").toLowerCase();
     const genre=String(a.genre||"").toLowerCase();
     const lang=String(a.language||"").toLowerCase();
@@ -1552,17 +1678,26 @@ function getFilteredAnime(){
 
 function createAnimeCard(anime){
   const id=getAnimeId(anime),title=anime.title||"Untitled Anime",poster=anime.thumbnail_url||"";
-  const isMov=isMovie(anime);
-  const isOngoing=String(anime.status||"").trim().toLowerCase()==="ongoing";
-  const recentEp=recentEpisodesMap[id]||(anime.id?recentEpisodesMap[String(anime.id)]:null);
+  const isFanDub=Boolean(anime._isFanDub);
+  const isMov=!isFanDub&&isMovie(anime);
+  const isOngoing=!isFanDub&&String(anime.status||"").trim().toLowerCase()==="ongoing";
+  const recentEp=!isFanDub?(recentEpisodesMap[id]||(anime.id?recentEpisodesMap[String(anime.id)]:null)):null;
 
   const card=document.createElement("article");
   card.className="anime-card";
 
   const posterWrap=document.createElement("a");
   posterWrap.className="poster-wrap";
-  posterWrap.href=getAnimeDetailsUrl(anime);
-  posterWrap.setAttribute("aria-label", "View details: "+title);
+  if(isFanDub){
+    posterWrap.href="/fan-dub-watch?fid="+encodeURIComponent(anime._fanDubId||anime.id);
+    posterWrap.addEventListener("click",e=>{
+      e.preventDefault();
+      openFanDubAnime(anime);
+    });
+  }else{
+    posterWrap.href=getAnimeDetailsUrl(anime);
+  }
+  posterWrap.setAttribute("aria-label", (isFanDub?"Watch Fan Dub: ":"View details: ")+title);
 
   if(poster){
     const img=document.createElement("img");
@@ -1588,8 +1723,8 @@ function createAnimeCard(anime){
   }
 
   const status=document.createElement("span");
-  status.className="status"+(isMov?" movie":(isOngoing?" ongoing":""));
-  status.textContent=isMov?"🎬 Movie":(anime.status||"Series");
+  status.className="status"+(isFanDub?" fandub":(isMov?" movie":(isOngoing?" ongoing":"")));
+  status.textContent=isFanDub?"🎙️ Fan Dub":(isMov?"🎬 Movie":(anime.status||"Series"));
   posterWrap.appendChild(status);
 
   if(recentEp){
@@ -1609,7 +1744,9 @@ function createAnimeCard(anime){
 
   const meta=document.createElement("div");
   meta.className="card-meta";
-  meta.textContent=(isMov?"Movie":(anime.season||"Series"))+(anime.language?" · "+anime.language:"");
+  meta.textContent=isFanDub
+    ?"🎙️ Fan Dub · Hindi"
+    :(isMov?"Movie":(anime.season||"Series"))+(anime.language?" · "+anime.language:"");
   body.append(name,meta);
 
   const actions=document.createElement("div");
@@ -1657,7 +1794,7 @@ function renderAll(){
     selectedLanguage!=="all";
 
   const ongoingList=filtered.filter(a=>
-    !isMovie(a)&&String(a.status||"").trim().toLowerCase()==="ongoing"
+    !a._isFanDub&&!isMovie(a)&&String(a.status||"").trim().toLowerCase()==="ongoing"
   );
 
   ongoingList.sort((a,b)=>{
@@ -1681,14 +1818,23 @@ function renderAll(){
     hasFilter?"Is filter ke liye koi ongoing series nahi mili.":"Abhi koi ongoing series nahi hai."
   );
 
-  const seriesList=filtered.filter(a=>!isMovie(a));
+  const fanDubFiltered=filtered.filter(a=>a._isFanDub);
+  if($("fanDubGrid")){
+    renderGrid(
+      $("fanDubGrid"),
+      fanDubFiltered,
+      hasFilter?"Is filter ke liye koi Fan Dub anime nahi mila.":"Abhi koi Fan Dub anime available nahi hai."
+    );
+  }
+
+  const seriesList=filtered.filter(a=>!a._isFanDub&&!isMovie(a));
   renderGrid(
     $("seriesGrid"),
     seriesList,
     hasFilter?"Is filter ke liye koi anime series nahi mili.":"Abhi koi anime series add nahi hui."
   );
 
-  const moviesList=filtered.filter(a=>isMovie(a));
+  const moviesList=filtered.filter(a=>!a._isFanDub&&isMovie(a));
   renderGrid(
     $("moviesGrid"),
     moviesList,
