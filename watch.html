@@ -6,13 +6,6 @@
 <meta name="theme-color" content="#08090d">
 <title>Watch Anime - AniStream</title>
 
-<link rel="preconnect" href="https://gmacsiymybvfcxydvkla.supabase.co" crossorigin>
-<link rel="preconnect" href="https://tight-band-11f0.animemia533.workers.dev" crossorigin>
-<link rel="preconnect" href="https://player.abyssplayer.com" crossorigin>
-<link rel="preconnect" href="https://iamcdn.net" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="dns-prefetch" href="//mobomark2021.com">
-<link rel="dns-prefetch" href="//short.ink">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -151,109 +144,6 @@ header {
   display: block;
   border: 0;
   background: #000;
-}
-
-.player-loader {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(6, 8, 14, 0.78);
-  color: #e5e7f0;
-  font-size: 11.5px;
-  font-weight: 700;
-  pointer-events: none;
-  transition: opacity .2s ease;
-}
-
-.player-loader.hidden {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.player-spinner {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, .15);
-  border-top-color: var(--accent);
-  animation: aniSpin .7s linear infinite;
-}
-
-@keyframes aniSpin {
-  to { transform: rotate(360deg); }
-}
-
-.player-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 9px 12px;
-  background: rgba(11, 13, 22, 0.88);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.player-toolbar-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pt-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 11px;
-  min-height: 32px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, .16);
-  background: rgba(255, 255, 255, .06);
-  color: #e8ecf8;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.2;
-  cursor: pointer;
-  max-width: 100%;
-  text-align: center;
-}
-
-.pt-btn.shield-on {
-  background: rgba(0, 200, 120, .15);
-  border-color: rgba(0, 220, 135, .42);
-  color: #63f5b0;
-}
-
-.pt-btn.shield-off {
-  background: rgba(255, 175, 50, .14);
-  border-color: rgba(255, 175, 50, .4);
-  color: #ffd166;
-}
-
-.player-tip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 8px 12px;
-  background: rgba(255, 165, 0, .07);
-  border-bottom: 1px solid rgba(255, 165, 0, .16);
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: #cfd5e6;
-}
-
-.player-tip b {
-  color: #ffd166;
 }
 
 .info-bar {
@@ -781,23 +671,7 @@ img{border-radius:12px}
 
   <div class="video-box">
     <div id="videoContainer" class="video-wrapper">
-      <div class="message">⚡ Video load ho raha hai...</div>
-    </div>
-
-    <div id="playerToolbar" class="player-toolbar" style="display:none">
-      <div class="player-toolbar-group">
-        <button type="button" id="adblockToggleBtn" class="pt-btn shield-on" onclick="togglePlayerAdblock()">🛡️ Ad-Blocker: ON</button>
-        <button type="button" id="mirrorSwitchBtn" class="pt-btn" onclick="switchPlayerMirror()" style="display:none">🌐 Switch Mirror</button>
-        <button type="button" id="reloadPlayerBtn" class="pt-btn" onclick="reloadCurrentPlayer()">🔄 Reload</button>
-        <button type="button" id="backupSourceBtn" class="pt-btn" onclick="useBackupSource()" style="display:none">⚡ Backup Source</button>
-      </div>
-      <div class="player-toolbar-group">
-        <a id="externalPlayerBtn" class="pt-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none">↗ External</a>
-      </div>
-    </div>
-
-    <div id="playerTip" class="player-tip" style="display:none">
-      <span>💡 <b>Unprocessed / Blank screen?</b> File abhi transcode ho rahi hogi — <b>Switch Mirror</b>, <b>480p/720p</b>, ya <b>↗ External</b> (MX/VLC) try karein. (Admin uploads me <b>H.264 + AAC .mp4</b> best rehta hai)</span>
+      <div class="message">Video load ho raha hai...</div>
     </div>
 
     <div class="info-bar">
@@ -1075,36 +949,10 @@ async function recordWatchHistory(episodeData) {
 /* ---------- LINK CONVERTER ---------- */
 
 const convertCache = new Map();
-const CONVERT_STORAGE_PREFIX = "ani_conv_v1:";
-const CONVERT_TTL_MS = 15 * 60 * 1000;
 const BOT_LINK_RE = /\/(dl|watch)\/\d+\/[^\/?]+/;
 const BOT_READY = !BOT_API.includes("YOUR-WORKER");
 
 let convertFailed = false;
-
-function readCachedConvertedUrl(raw) {
-  if (convertCache.has(raw)) return convertCache.get(raw);
-  try {
-    const stored = sessionStorage.getItem(CONVERT_STORAGE_PREFIX + raw);
-    if (!stored) return "";
-    const parsed = JSON.parse(stored);
-    if (parsed && parsed.url && (Date.now() - Number(parsed.ts || 0)) < CONVERT_TTL_MS) {
-      convertCache.set(raw, parsed.url);
-      return parsed.url;
-    }
-  } catch (_) {}
-  return "";
-}
-
-function writeCachedConvertedUrl(raw, out) {
-  convertCache.set(raw, out);
-  try {
-    sessionStorage.setItem(
-      CONVERT_STORAGE_PREFIX + raw,
-      JSON.stringify({ ts: Date.now(), url: out })
-    );
-  } catch (_) {}
-}
 
 async function convertLink(url) {
   const safe = safeUrl(url);
@@ -1118,14 +966,13 @@ async function convertLink(url) {
     return safe;
   }
 
-  const cached = readCachedConvertedUrl(safe);
-  if (cached) {
-    return cached;
+  if (convertCache.has(safe)) {
+    return convertCache.get(safe);
   }
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4500);
+    const timer = setTimeout(() => ctrl.abort(), 10000);
 
     try {
       const res = await fetch(
@@ -1137,7 +984,7 @@ async function convertLink(url) {
         const json = await res.json();
         const out = safeUrl(json.url) || safe;
 
-        writeCachedConvertedUrl(safe, out);
+        convertCache.set(safe, out);
         return out;
       }
 
@@ -1151,7 +998,7 @@ async function convertLink(url) {
     }
 
     if (attempt === 0) {
-      await new Promise(r => setTimeout(r, 350));
+      await new Promise(r => setTimeout(r, 1200));
     }
   }
 
@@ -1747,32 +1594,15 @@ async function loadLanguageEpisode() {
   qualityButtons.innerHTML = "";
   linkButtons.innerHTML = "";
 
-  const linksPromise = supabaseClient
+  const {
+    data: languageQualityRows,
+    error: languageQualityError
+  } = await supabaseClient
     .from("episode_links")
     .select("*")
     .eq("anime_name", current.anime_title || "")
     .eq("episode_number", Number(current.episode_number))
     .eq("language", current.language);
-
-  const legacyPromise = supabaseClient
-    .from("episodes")
-    .select("*")
-    .eq("anime_id", animeId)
-    .order("episode_number", {ascending:true});
-
-  // Start background tracking without blocking player startup
-  void recordWatchHistory({
-    anime_id: current.anime_id,
-    anime_title: current.anime_title,
-    episode_number: current.episode_number,
-    episode_title: current.episode_title
-  });
-  void recordAnimeView();
-
-  const {
-    data: languageQualityRows,
-    error: languageQualityError
-  } = await linksPromise;
 
   if (languageQualityError) {
     console.warn(
@@ -1820,8 +1650,20 @@ async function loadLanguageEpisode() {
     return current;
   }
 
-  // Combine language_episodes with legacy episodes once video is already loading
-  const { data: legacyRows } = await legacyPromise;
+  await recordWatchHistory({
+    anime_id: current.anime_id,
+    anime_title: current.anime_title,
+    episode_number: current.episode_number,
+    episode_title: current.episode_title
+  });
+
+  recordAnimeView();
+
+  // Combine language_episodes with legacy episodes so a newer single row
+  // never hides the full older episode list.
+  const { data: legacyRows, error: legacyError } = await supabaseClient
+    .from("episodes").select("*").eq("anime_id", animeId)
+    .order("episode_number", {ascending:true});
 
   const mergedRows = [];
   const seenRows = new Set();
@@ -1868,7 +1710,7 @@ async function loadEpisode() {
   const languageEpisode = await loadLanguageEpisode();
 
   if (languageEpisode) {
-    void loadAnimeLanguage();
+    await loadAnimeLanguage();
     return;
   }
 
@@ -1904,23 +1746,14 @@ async function loadEpisode() {
 
   fallbackVideoUrl = data.video_url || "";
 
-  // Start loading video quality links immediately without waiting for episode list or history
-  void recordWatchHistory(data);
-  void loadAnimeLanguage();
-  void recordAnimeView();
-
-  const allEpisodesPromise = supabaseClient
+  const {
+    data: allEpisodes,
+    error: allEpisodesError
+  } = await supabaseClient
     .from("episodes")
     .select("*")
     .eq("anime_id", animeId)
     .order("episode_number", { ascending: true });
-
-  await loadQualityLinks(data.anime_title);
-
-  const {
-    data: allEpisodes,
-    error: allEpisodesError
-  } = await allEpisodesPromise;
 
   if (!allEpisodesError && allEpisodes?.length) {
     renderEpisodeCards(
@@ -1933,6 +1766,11 @@ async function loadEpisode() {
     episodeNav.innerHTML =
       '<div class="message">Episode list load nahi ho saki.</div>';
   }
+
+  await recordWatchHistory(data);
+  await loadQualityLinks(data.anime_title);
+  loadAnimeLanguage();
+  recordAnimeView();
 }
 
 /* ---------- ERROR ---------- */
@@ -2015,183 +1853,6 @@ async function loadQualityLinks(animeTitle) {
   }
 }
 
-/* ---------- POPUP & AD-BLOCKER SHIELD ---------- */
-
-const ADBLOCK_STORAGE_KEY = "anistream_player_adblock_v1";
-const MIRROR_STORAGE_KEY = "anistream_abyss_mirror_v1";
-const ABYSS_MIRRORS = [
-  "player.abyssplayer.com",
-  "mobomark2021.com",
-  "short.ink",
-  "abyss.to"
-];
-const ABYSS_HOST_RE = /(^|\.)(abyssplayer\.com|mobomark2021\.com|short\.ink|short\.icu|abyss\.to)$/i;
-
-let playerAdblockEnabled = true;
-try {
-  const savedAdblock = localStorage.getItem(ADBLOCK_STORAGE_KEY);
-  if (savedAdblock === "0") playerAdblockEnabled = false;
-} catch (_) {}
-
-let currentStreamUrl = "";
-let activeHlsInstance = null;
-let allowIntentionalPopup = false;
-
-(function installPopupGuard() {
-  const nativeOpen = window.open;
-  if (typeof nativeOpen !== "function") return;
-  window.open = function(url, target, features) {
-    if (playerAdblockEnabled && !allowIntentionalPopup) {
-      const targetUrl = String(url || "");
-      const blockedAdHint = /abscloud|asiafilm|decafeligiblyhad|popads|popcash|propeller|adsterra|monetag|onclick|exoclick|trafficjunky|highperformanceformat|effectivegatecpm/i;
-      if (!targetUrl || blockedAdHint.test(targetUrl) || target === "_blank") {
-        console.info("🛡️ Ad-Blocker blocked rogue popup:", targetUrl || "(blank)");
-        return null;
-      }
-    }
-    return nativeOpen.apply(window, arguments);
-  };
-})();
-
-function openAuthorizedPopup(url, target, features) {
-  allowIntentionalPopup = true;
-  try {
-    return window.open(url, target, features);
-  } finally {
-    setTimeout(() => { allowIntentionalPopup = false; }, 100);
-  }
-}
-
-function isAbyssUrl(url) {
-  try {
-    return ABYSS_HOST_RE.test(new URL(url).hostname);
-  } catch (_) {
-    return false;
-  }
-}
-
-function applyPreferredMirror(url) {
-  if (!isAbyssUrl(url)) return url;
-  try {
-    const preferred = localStorage.getItem(MIRROR_STORAGE_KEY);
-    if (preferred && ABYSS_MIRRORS.includes(preferred)) {
-      const u = new URL(url);
-      u.hostname = preferred;
-      return u.toString();
-    }
-  } catch (_) {}
-  return url;
-}
-
-function preconnectStreamOrigin(url) {
-  try {
-    const origin = new URL(url).origin;
-    if (!origin || document.querySelector(`link[rel="preconnect"][href="${origin}"]`)) return;
-    const link = document.createElement("link");
-    link.rel = "preconnect";
-    link.href = origin;
-    link.crossOrigin = "anonymous";
-    document.head.appendChild(link);
-  } catch (_) {}
-}
-
-function syncPlayerToolbar(safe) {
-  const toolbar = document.getElementById("playerToolbar");
-  const adBtn = document.getElementById("adblockToggleBtn");
-  const mirrorBtn = document.getElementById("mirrorSwitchBtn");
-  const backupBtn = document.getElementById("backupSourceBtn");
-  const extBtn = document.getElementById("externalPlayerBtn");
-  const tip = document.getElementById("playerTip");
-
-  if (!toolbar) return;
-  toolbar.style.display = safe ? "flex" : "none";
-
-  if (adBtn) {
-    adBtn.className = "pt-btn " + (playerAdblockEnabled ? "shield-on" : "shield-off");
-    adBtn.textContent = playerAdblockEnabled ? "🛡️ Ad-Blocker: ON" : "⚠️ Ad-Blocker: OFF";
-    adBtn.title = playerAdblockEnabled
-      ? "Player popup/redirect ads blocked. Agar koi server play na kare to tap karke compatibility mode try karein."
-      : "Compatibility mode ON (server ads allow). Tap karke Ad-Blocker wapas ON karein.";
-  }
-
-  const abyss = isAbyssUrl(safe);
-  if (mirrorBtn) {
-    mirrorBtn.style.display = abyss ? "inline-flex" : "none";
-    if (abyss) {
-      try {
-        const host = new URL(safe).hostname.replace(/^player\./, "");
-        mirrorBtn.textContent = "🌐 Mirror (" + host.split(".")[0] + ")";
-      } catch (_) {
-        mirrorBtn.textContent = "🌐 Switch Mirror";
-      }
-    }
-  }
-
-  if (backupBtn) {
-    const hasDistinctBackup =
-      fallbackVideoUrl &&
-      safeUrl(fallbackVideoUrl) &&
-      safeUrl(fallbackVideoUrl) !== safe;
-    backupBtn.style.display = hasDistinctBackup ? "inline-flex" : "none";
-  }
-
-  if (extBtn) {
-    if (safe) {
-      extBtn.href = safe;
-      extBtn.style.display = "inline-flex";
-    } else {
-      extBtn.style.display = "none";
-    }
-  }
-
-  if (tip) {
-    tip.style.display = abyss ? "flex" : "none";
-  }
-}
-
-function togglePlayerAdblock() {
-  playerAdblockEnabled = !playerAdblockEnabled;
-  try {
-    localStorage.setItem(ADBLOCK_STORAGE_KEY, playerAdblockEnabled ? "1" : "0");
-  } catch (_) {}
-  if (currentStreamUrl) {
-    loadVideo(currentStreamUrl);
-  } else {
-    syncPlayerToolbar(currentStreamUrl);
-  }
-}
-
-function switchPlayerMirror() {
-  if (!currentStreamUrl || !isAbyssUrl(currentStreamUrl)) return;
-  try {
-    const u = new URL(currentStreamUrl);
-    const idx = ABYSS_MIRRORS.indexOf(u.hostname);
-    const nextHost = ABYSS_MIRRORS[(idx + 1) % ABYSS_MIRRORS.length];
-    u.hostname = nextHost;
-    try { localStorage.setItem(MIRROR_STORAGE_KEY, nextHost); } catch (_) {}
-    loadVideo(u.toString(), { skipPreferredMirror: true });
-  } catch (_) {}
-}
-
-function reloadCurrentPlayer() {
-  if (!currentStreamUrl) return;
-  try {
-    const u = new URL(currentStreamUrl);
-    u.searchParams.set("_r", String(Date.now()));
-    loadVideo(u.toString(), { skipPreferredMirror: true });
-  } catch (_) {
-    loadVideo(currentStreamUrl, { skipPreferredMirror: true });
-  }
-}
-
-async function useBackupSource() {
-  if (!fallbackVideoUrl) return;
-  const converted = await convertLink(fallbackVideoUrl);
-  if (converted) {
-    loadVideo(converted, { skipPreferredMirror: true });
-  }
-}
-
 /* ---------- AD GATED DOWNLOAD ---------- */
 
 const ADSTERRA_SMARTLINK =
@@ -2212,7 +1873,7 @@ function createAdGatedDownloadButton(
 
   button.addEventListener("click", () => {
     if (button.dataset.adOpened !== "1") {
-      const adTab = openAuthorizedPopup(ADSTERRA_SMARTLINK, "_blank");
+      const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
 
       if (!adTab) {
         alert("Ad page popup block ho gaya. Popup allow karke dobara try karein.");
@@ -2237,7 +1898,7 @@ function createAdGatedDownloadButton(
       return;
     }
 
-    openAuthorizedPopup(destination, "_blank", "noopener,noreferrer");
+    window.open(destination, "_blank", "noopener,noreferrer");
 
     button.dataset.adOpened = "0";
     button.textContent = label;
@@ -2268,13 +1929,10 @@ async function selectQuality(quality) {
 
   updateStatusDisplay();
 
-  // Start stream conversion FIRST so playback doesn't wait for download_url conversion
-  const streamPromise = convertLink(selected.stream_url);
-  const downloadPromise = selected.download_url
-    ? convertLink(selected.download_url)
-    : Promise.resolve("");
-
-  const streamUrl = await streamPromise;
+  const [streamUrl, downloadUrl] = await Promise.all([
+    convertLink(selected.stream_url),
+    convertLink(selected.download_url)
+  ]);
 
   if (myToken !== selectToken) return;
 
@@ -2287,12 +1945,9 @@ async function selectQuality(quality) {
       '<div class="message">▶ ' +
       escapeHtml(quality) +
       ' ka Stream Link available nahi hai.</div>';
-    syncPlayerToolbar("");
   }
 
   linkButtons.innerHTML = "";
-  const downloadUrl = await downloadPromise;
-  if (myToken !== selectToken) return;
 
   if (downloadUrl) {
     const downloadButton = createAdGatedDownloadButton(
@@ -2317,44 +1972,12 @@ function updateStatusDisplay() {
 
 /* ---------- VIDEO LOADER ---------- */
 
-function createPlayerLoader(label = "⚡ Fast-loading stream...") {
-  const loader = document.createElement("div");
-  loader.className = "player-loader";
-  loader.innerHTML = `<div class="player-spinner"></div><span>${escapeHtml(label)}</span>`;
-  return loader;
-}
-
-function ensureHlsJs() {
-  if (window.Hls) return Promise.resolve(window.Hls);
-  return new Promise((resolve, reject) => {
-    const sc = document.createElement("script");
-    sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
-    sc.onload = () => resolve(window.Hls);
-    sc.onerror = reject;
-    document.head.appendChild(sc);
-  });
-}
-
-function loadVideo(url, options = {}) {
-  let safe = safeUrl(url);
+function loadVideo(url) {
+  const safe = safeUrl(url);
 
   if (!safe) {
     showError("Video URL available nahi hai.");
-    syncPlayerToolbar("");
     return;
-  }
-
-  if (!options.skipPreferredMirror) {
-    safe = applyPreferredMirror(safe);
-  }
-
-  currentStreamUrl = safe;
-  preconnectStreamOrigin(safe);
-  syncPlayerToolbar(safe);
-
-  if (activeHlsInstance) {
-    try { activeHlsInstance.destroy(); } catch (_) {}
-    activeHlsInstance = null;
   }
 
   videoContainer.innerHTML = "";
@@ -2379,26 +2002,22 @@ function loadVideo(url, options = {}) {
     host.includes("filemoon") ||
     host.includes("streamwish");
 
-  const isEmbedHost = isEmbedDomain || isEmbedProviderHost || isAbyssUrl(safe);
+  const isEmbedHost = isEmbedDomain || isEmbedProviderHost;
 
   const isBotStream =
     path.includes("/" + ROUTE_PREFIX.toLowerCase() + "/dl/") ||
     /\/dl\/\d+\//.test(path);
 
-  const isHlsStream = /\.m3u8$/i.test(path);
-
   const isDirectFile =
-    (/\.(mp4|webm|ogg|m3u8)$/i.test(path) || isBotStream) &&
+    (/\.(mp4|webm|ogg)$/.test(path) || isBotStream) &&
     !isEmbedHost;
 
   if (isDirectFile) {
-    const loader = createPlayerLoader("⚡ Direct ad-free stream load ho raha hai...");
     const video = document.createElement("video");
 
     video.controls = true;
     video.playsInline = true;
-    video.preload = "auto";
-    video.setAttribute("fetchpriority", "high");
+    video.preload = "metadata";
     video.setAttribute("controlsList", "nodownload");
     video.disablePictureInPicture = true;
     video.setAttribute("oncontextmenu", "return false");
@@ -2428,13 +2047,9 @@ function loadVideo(url, options = {}) {
         });
     }
 
-    const hideLoader = () => loader.classList.add("hidden");
-    video.addEventListener("loadeddata", hideLoader, { once: true });
-    video.addEventListener("canplay", hideLoader, { once: true });
-    setTimeout(hideLoader, 2800);
+    video.src = safe;
 
     video.onerror = () => {
-      hideLoader();
       if (isBotStream) {
         renderFallbackButton(safe);
       } else {
@@ -2442,24 +2057,7 @@ function loadVideo(url, options = {}) {
       }
     };
 
-    videoContainer.append(video, loader);
-
-    if (isHlsStream && !video.canPlayType("application/vnd.apple.mpegurl")) {
-      ensureHlsJs()
-        .then(Hls => {
-          if (Hls && Hls.isSupported()) {
-            const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
-            activeHlsInstance = hls;
-            hls.loadSource(safe);
-            hls.attachMedia(video);
-          } else {
-            video.src = safe;
-          }
-        })
-        .catch(() => { video.src = safe; });
-    } else {
-      video.src = safe;
-    }
+    videoContainer.appendChild(video);
 
   } else {
     renderIframe(safe);
@@ -2469,46 +2067,26 @@ function loadVideo(url, options = {}) {
 function renderIframe(safe) {
   videoContainer.innerHTML = "";
 
-  const loader = createPlayerLoader(
-    playerAdblockEnabled
-      ? "🛡️ Ad-Free Player load ho raha hai..."
-      : "⚡ Player load ho raha hai..."
-  );
-
   const iframe = document.createElement("iframe");
 
   iframe.src = safe;
   iframe.title = "AniStream video player";
   iframe.loading = "eager";
   iframe.allowFullscreen = true;
-  iframe.setAttribute("fetchpriority", "high");
   iframe.setAttribute("frameborder", "0");
   iframe.setAttribute("scrolling", "no");
   iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-
-  if (playerAdblockEnabled) {
-    // Blocks popup windows, popunders, and top-level redirect ads inside embed iframes
-    iframe.setAttribute(
-      "sandbox",
-      "allow-scripts allow-same-origin allow-presentation allow-forms allow-orientation-lock"
-    );
-  }
 
   iframe.setAttribute(
     "allow",
     "autoplay; fullscreen; picture-in-picture; encrypted-media"
   );
 
-  const hideLoader = () => loader.classList.add("hidden");
-  iframe.addEventListener("load", hideLoader, { once: true });
-  setTimeout(hideLoader, 2500);
-
   iframe.onerror = () => {
-    hideLoader();
     renderFallbackButton(safe);
   };
 
-  videoContainer.append(iframe, loader);
+  videoContainer.appendChild(iframe);
 }
 
 function renderFallbackButton(safe) {
@@ -2601,19 +2179,8 @@ async function loadEpisodeList() {
 
 /* ---------- START ---------- */
 
-// Start anime metadata check and episode video loading concurrently for faster playback
-const movieCheckPromise = checkMovie().then(() => {
-  if (activeLanguageEpisode) {
-    episodeTitle.textContent =
-      movieTitle(activeLanguageEpisode.episode_title, activeLanguageEpisode.episode_number) ||
-      `Episode ${activeLanguageEpisode.episode_number}`;
-    episodeMeta.textContent =
-      `${activeLanguageEpisode.anime_title || animeId} • ${activeLanguageEpisode.language} • ${isMovieAnime ? "Movie" : "Ep"} ${activeLanguageEpisode.episode_number}`;
-  }
-});
-
-loadEpisode().then(async () => {
-  await movieCheckPromise;
+checkMovie().then(async ()=>{
+  await loadEpisode();
   if (!episodeNav.querySelector(".episode-card")) {
     loadEpisodeList();
   }
