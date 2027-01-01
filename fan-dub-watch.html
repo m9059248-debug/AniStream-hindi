@@ -1,7 +1,18 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090d"><title>Fan Dub Episodes | AniStream</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090d"><title>Fan Dub Episodes | AniStream</title>
+<link rel="preconnect" href="https://gmacsiymybvfcxydvkla.supabase.co" crossorigin>
+<link rel="preconnect" href="https://player.abyssplayer.com" crossorigin>
+<link rel="preconnect" href="https://iamcdn.net" crossorigin>
+<link rel="dns-prefetch" href="//mobomark2021.com">
+<link rel="dns-prefetch" href="//short.ink">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#08090d;--surface:#10121a;--line:rgba(255,255,255,.08);--text:#fff;--muted:#9ba1b6;--accent:#ff2a6d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}header{padding:13px 16px;background:#11111af2;border-bottom:1px solid var(--line)}header a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:10px;color:var(--accent);font-weight:900;font-size:13px;line-height:1.2;text-decoration:none}.wrap{max-width:1000px;margin:auto;padding:16px 12px 50px}.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}.video{aspect-ratio:16/9;background:#000}.video iframe,.video video{width:100%;height:100%;border:0;display:block}.pad{padding:13px}.muted{color:var(--muted);font-size:12px}.episodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}.ep{display:flex;align-items:center;justify-content:center;min-height:40px;background:#171a26;border:1px solid var(--line);border-radius:7px;padding:8px 6px;text-align:center;color:#fff;text-decoration:none;font-size:12px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.ep.active{background:var(--accent)}.download{display:inline-flex;align-items:center;justify-content:center;max-width:100%;background:#00a86b;color:#fff;padding:9px 14px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:800;line-height:1.3;text-align:center}
+:root{--bg:#08090d;--surface:#10121a;--line:rgba(255,255,255,.08);--text:#fff;--muted:#9ba1b6;--accent:#ff2a6d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}header{padding:13px 16px;background:#11111af2;border-bottom:1px solid var(--line)}header a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:10px;color:var(--accent);font-weight:900;font-size:13px;line-height:1.2;text-decoration:none}.wrap{max-width:1000px;margin:auto;padding:16px 12px 50px}.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}.video{aspect-ratio:16/9;background:#000;position:relative}.video iframe,.video video{width:100%;height:100%;border:0;display:block}.pad{padding:13px}.muted{color:var(--muted);font-size:12px}.episodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}.ep{display:flex;align-items:center;justify-content:center;min-height:40px;background:#171a26;border:1px solid var(--line);border-radius:7px;padding:8px 6px;text-align:center;color:#fff;text-decoration:none;font-size:12px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.ep.active{background:var(--accent)}.download{display:inline-flex;align-items:center;justify-content:center;max-width:100%;background:#00a86b;color:#fff;padding:9px 14px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:800;line-height:1.3;text-align:center}
+.pt-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:9px 12px;background:rgba(11,13,22,.9);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pt-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pt-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 11px;min-height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8ecf8;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer;text-decoration:none}
+.pt-btn.shield-on{background:rgba(0,200,120,.15);border-color:rgba(0,220,135,.42);color:#63f5b0}
+.pt-btn.shield-off{background:rgba(255,175,50,.14);border-color:rgba(255,175,50,.4);color:#ffd166}
 </style><style id="anistream-glass-ui">
 /* AniStream Full Glass UI refresh - admin and index intentionally excluded */
 :root{--glass-bg:rgba(16,18,30,.58);--glass-panel:rgba(24,25,42,.56);--glass-border:rgba(255,255,255,.15);--glass-shadow:0 12px 36px rgba(0,0,0,.32);--glass-blur:blur(16px)}
@@ -15,28 +26,51 @@ img{border-radius:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 <script src="theme.js"></script>
-</head><body><header><a href="/fan-dub">‹ Fan Dub Library</a></header><main class="wrap"><div class="box"><div id="video" class="video"><div class="pad">Video load ho raha hai...</div></div><div class="pad"><h2 id="title" style="font-size:17px;margin:0 0 5px">Loading...</h2><div id="meta" class="muted"></div><div id="download" style="margin-top:12px"></div></div></div><div class="box pad"><h3 style="margin:0 0 12px;font-size:14px">📺 Episodes</h3><div id="episodes" class="episodes"></div></div></main>
+</head><body><header><a href="/fan-dub">‹ Fan Dub Library</a></header><main class="wrap"><div class="box"><div id="video" class="video"><div class="pad">⚡ Video load ho raha hai...</div></div><div id="fdToolbar" class="pt-bar" style="display:none"><div class="pt-group"><button type="button" id="fdAdblockBtn" class="pt-btn shield-on">🛡️ Ad-Blocker: ON</button><button type="button" id="fdMirrorBtn" class="pt-btn" style="display:none">🌐 Switch Mirror</button><button type="button" id="fdReloadBtn" class="pt-btn">🔄 Reload</button></div><div class="pt-group"><a id="fdExtBtn" class="pt-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none">↗ External</a></div></div><div class="pad"><h2 id="title" style="font-size:17px;margin:0 0 5px">Loading...</h2><div id="meta" class="muted"></div><div id="download" style="margin-top:12px"></div></div></div><div class="box pad"><h3 style="margin:0 0 12px;font-size:14px">📺 Episodes</h3><div id="episodes" class="episodes"></div></div></main>
 <script>
 "use strict";
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co",SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY),p=new URLSearchParams(location.search),fid=p.get("fid"),epNo=Number(p.get("episode")||1);
 const ACCESS_KEY="anistream_fandub_access_until";
+const ADBLOCK_KEY="anistream_player_adblock_v1",MIRROR_KEY="anistream_abyss_mirror_v1";
+const ABYSS_MIRRORS=["player.abyssplayer.com","mobomark2021.com","short.ink","abyss.to"];
+const ABYSS_RE=/(^|\.)(abyssplayer\.com|mobomark2021\.com|short\.ink|short\.icu|abyss\.to)$/i;
+let adblockOn=true,currentUrl="";
+try{if(localStorage.getItem(ADBLOCK_KEY)==="0")adblockOn=false;}catch(_){}
 function safeUrl(v){try{let raw=String(v||"").trim();if(/<iframe\b/i.test(raw)){const m=raw.match(/<iframe\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1/i);if(!m)return "";raw=m[2].trim();}const u=new URL(raw);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}}
-function showVideo(url){
- const safe=safeUrl(url);if(!safe){document.getElementById("video").textContent="Video URL invalid hai.";return;}
+function isAbyss(url){try{return ABYSS_RE.test(new URL(url).hostname);}catch{return false;}}
+function syncBar(safe){
+ const bar=document.getElementById("fdToolbar"),ab=document.getElementById("fdAdblockBtn"),mb=document.getElementById("fdMirrorBtn"),eb=document.getElementById("fdExtBtn");
+ bar.style.display=safe?"flex":"none";
+ ab.className="pt-btn "+(adblockOn?"shield-on":"shield-off");
+ ab.textContent=adblockOn?"🛡️ Ad-Blocker: ON":"⚠️ Ad-Blocker: OFF";
+ const abys=isAbyss(safe);mb.style.display=abys?"inline-flex":"none";
+ if(abys){try{mb.textContent="🌐 Mirror ("+new URL(safe).hostname.replace(/^player\./,"").split(".")[0]+")";}catch{}}
+ if(safe){eb.href=safe;eb.style.display="inline-flex";}else{eb.style.display="none";}
+}
+function showVideo(url,skipMirror=false){
+ let safe=safeUrl(url);if(!safe){document.getElementById("video").textContent="Video URL invalid hai.";syncBar("");return;}
+ if(!skipMirror&&isAbyss(safe)){try{const pref=localStorage.getItem(MIRROR_KEY);if(pref&&ABYSS_MIRRORS.includes(pref)){const m=new URL(safe);m.hostname=pref;safe=m.toString();}}catch{}}
+ currentUrl=safe;syncBar(safe);
  const u=new URL(safe),path=u.pathname.toLowerCase(),box=document.getElementById("video");box.innerHTML="";
  if(/\.(mp4|webm|ogg|m3u8)$/.test(path)){
-  const v=document.createElement("video");v.src=safe;v.controls=true;v.playsInline=true;box.append(v);
+  const v=document.createElement("video");v.src=safe;v.controls=true;v.playsInline=true;v.preload="auto";v.setAttribute("fetchpriority","high");box.append(v);
  }else{
-  const f=document.createElement("iframe");f.src=safe;f.allow="autoplay; fullscreen; picture-in-picture";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";box.append(f);
+  const f=document.createElement("iframe");f.src=safe;f.loading="eager";f.setAttribute("fetchpriority","high");f.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";
+  if(adblockOn)f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation allow-forms allow-orientation-lock");
+  box.append(f);
  }
 }
+document.getElementById("fdAdblockBtn").onclick=()=>{adblockOn=!adblockOn;try{localStorage.setItem(ADBLOCK_KEY,adblockOn?"1":"0");}catch{}if(currentUrl)showVideo(currentUrl,true);};
+document.getElementById("fdMirrorBtn").onclick=()=>{if(!isAbyss(currentUrl))return;try{const u=new URL(currentUrl),i=ABYSS_MIRRORS.indexOf(u.hostname),n=ABYSS_MIRRORS[(i+1)%ABYSS_MIRRORS.length];u.hostname=n;localStorage.setItem(MIRROR_KEY,n);showVideo(u.toString(),true);}catch{}};
+document.getElementById("fdReloadBtn").onclick=()=>{if(!currentUrl)return;try{const u=new URL(currentUrl);u.searchParams.set("_r",Date.now());showVideo(u.toString(),true);}catch{showVideo(currentUrl,true);}};
 async function init(){
  if(Number(localStorage.getItem(ACCESS_KEY)||0)<=Date.now()){location.replace("/fan-dub");return;}
  if(!fid){document.getElementById("video").textContent="Fan Dub ID missing.";return;}
- const [{data:a},{data:e}]=await Promise.all([
+ const [{data:a},{data:e},{data:list}]=await Promise.all([
   db.from("fan_dub_anime").select("id,title,is_published").eq("id",fid).eq("is_published",true).maybeSingle(),
-  db.from("fan_dub_episodes").select("*").eq("anime_id",fid).eq("episode_number",epNo).maybeSingle()
+  db.from("fan_dub_episodes").select("*").eq("anime_id",fid).eq("episode_number",epNo).maybeSingle(),
+  db.from("fan_dub_episodes").select("episode_number,episode_title").eq("anime_id",fid).order("episode_number",{ascending:true})
  ]);
  if(!a||!e){document.getElementById("video").textContent="Anime ya episode nahi mila.";return;}
  document.getElementById("title").textContent=e.episode_title||("Episode "+epNo);
@@ -44,7 +78,6 @@ async function init(){
  document.title=a.title+" - Episode "+epNo+" | AniStream";
  showVideo(e.stream_url);
  if(e.download_url){const d=document.createElement("a");d.className="download";d.href=safeUrl(e.download_url);d.target="_blank";d.rel="nofollow sponsored noopener";d.textContent="⬇ Download Episode";document.getElementById("download").append(d);}
- const {data:list}=await db.from("fan_dub_episodes").select("episode_number,episode_title").eq("anime_id",fid).order("episode_number",{ascending:true});
  const out=document.getElementById("episodes");out.innerHTML="";
  (list||[]).forEach(x=>{const l=document.createElement("a");l.className="ep"+(x.episode_number===epNo?" active":"");l.href="/fan-dub-watch?fid="+encodeURIComponent(fid)+"&episode="+x.episode_number;l.textContent="EP "+x.episode_number;out.append(l);});
 }
