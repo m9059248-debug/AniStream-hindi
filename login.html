@@ -31,6 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-security.js"></script>
 
 <style>
 :root {
@@ -765,8 +766,15 @@ footer{
       <label class="profile-label">Email Address</label>
       <input type="email" id="authEmail" class="profile-input" placeholder="name@example.com">
       <label class="profile-label">Password</label>
-      <input type="password" id="authPassword" class="profile-input" placeholder="Minimum 6 characters">
+      <input type="password" id="authPassword" class="profile-input" placeholder="Minimum 8 characters">
+      <div id="modalTurnstile" style="margin:8px 0;display:flex;justify-content:center;min-height:66px;overflow:hidden;"></div>
       <button type="button" id="authSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="handleAuthSubmit()">Login</button>
+      <button type="button" id="modalPasskeyBtn" class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="handleModalPasskeyLogin()">🔑 Login with Passkey</button>
+      <div id="modalMfaBox" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);">
+        <label class="profile-label">🔐 2FA Authenticator Code</label>
+        <input type="text" id="modalMfaCode" class="profile-input" inputmode="numeric" maxlength="6" placeholder="6-digit TOTP code">
+        <button type="button" id="modalMfaVerifyBtn" class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="verifyModalMfa()">Verify 2FA</button>
+      </div>
       <div id="authMessage" style="font-size:11px;margin-top:8px;text-align:center;"></div>
     </div>
   </div>
@@ -819,7 +827,9 @@ footer{
 
 const SUPABASE_URL = "https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
-const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
+const modalTurnstile = window.AniSecurity?.createTurnstileController("modalTurnstile", { theme: "dark" });
+const modalRateLimiter = window.AniSecurity?.createRateLimiter("modal_login", 5, 60);
 
 let animeList=[],animeLikeCounts={},likedAnimeIds=new Set(),likeBusyIds=new Set();
 let selectedGenre="all",toastTimer=null,searchDebounceTimer=null;
@@ -1360,8 +1370,8 @@ async function trackSiteVisit(){
 }
 
 /* ================= COMPREHENSIVE USER AUTH & PROFILE EDITING ================= */
-function openAuthModal(){ $("authModal").classList.add("active"); }
-function closeAuthModal(){ $("authModal").classList.remove("active"); $("authMessage").textContent=""; }
+function openAuthModal(){ $("authModal").classList.add("active"); $("modalMfaBox").style.display="none"; modalTurnstile?.mount(); }
+function closeAuthModal(){ $("authModal").classList.remove("active"); $("authMessage").textContent=""; $("modalMfaBox").style.display="none"; }
 
 function openProfileModal(){
   if(!currentUser){
@@ -1384,7 +1394,75 @@ function switchAuthTab(mode){
   $("tabSignup").classList.toggle("active",mode==="signup");
   $("signupNameWrap").style.display = mode==="signup" ? "block" : "none";
   $("authSubmitBtn").textContent=mode==="login"?"Login":"Sign Up";
+  $("modalMfaBox").style.display="none";
   $("authMessage").textContent="";
+  modalTurnstile?.reset();
+}
+
+async function finishModalSessionCheck(){
+  if(supabaseClient.auth.mfa?.getAuthenticatorAssuranceLevel){
+    const {data:aal}=await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(aal && aal.nextLevel==="aal2" && aal.currentLevel!=="aal2"){
+      $("modalMfaBox").style.display="block";
+      $("authMessage").style.color="#ffd166";
+      $("authMessage").textContent="🔐 Authenticator app se 6-digit 2FA code daalein.";
+      return false;
+    }
+  }
+  closeAuthModal();
+  showToast("✅ Login ho gaya!");
+  await checkCurrentUser();
+  return true;
+}
+
+async function verifyModalMfa(){
+  const code=($("modalMfaCode")?.value||"").replace(/\s+/g,"");
+  const msg=$("authMessage");
+  if(!/^\d{6}$/.test(code)){
+    msg.style.color="#ff003c";
+    msg.textContent="❌ 6-digit TOTP code enter karein.";
+    return;
+  }
+  try{
+    const {data:fData,error:lErr}=await supabaseClient.auth.mfa.listFactors();
+    if(lErr)throw lErr;
+    const totp=(fData?.totp||[]).find(f=>f.status==="verified")||fData?.totp?.[0];
+    if(!totp)throw new Error("No 2FA factor found.");
+    const {data:ch,error:cErr}=await supabaseClient.auth.mfa.challenge({factorId:totp.id});
+    if(cErr)throw cErr;
+    const {error:vErr}=await supabaseClient.auth.mfa.verify({factorId:totp.id,challengeId:ch.id,code});
+    if(vErr)throw vErr;
+    closeAuthModal();
+    showToast("✅ 2FA verified & Login successful!");
+    await checkCurrentUser();
+  }catch(err){
+    msg.style.color="#ff003c";
+    msg.textContent="❌ "+(err.message||"Invalid 2FA code");
+  }
+}
+
+async function handleModalPasskeyLogin(){
+  const msg=$("authMessage");
+  if(!window.PublicKeyCredential || typeof supabaseClient.auth.signInWithPasskey!=="function"){
+    msg.style.color="#ff003c";
+    msg.textContent="❌ Browser passkeys support nahi karta.";
+    return;
+  }
+  try{
+    const {error}=await supabaseClient.auth.signInWithPasskey();
+    if(error){
+      msg.style.color="#ff003c";
+      msg.textContent=String(error.code||error.message).includes("passkey_disabled")
+        ?"ℹ️ Supabase Dashboard → Authentication → Passkeys pehle ON karein."
+        :"❌ "+(error.message||"Passkey login failed");
+      return;
+    }
+    modalRateLimiter?.recordSuccess();
+    await finishModalSessionCheck();
+  }catch(err){
+    msg.style.color="#ff003c";
+    msg.textContent="❌ "+(err.message||"Passkey cancelled");
+  }
 }
 
 async function handleAuthSubmit(){
@@ -1400,25 +1478,57 @@ async function handleAuthSubmit(){
     return;
   }
 
+  if(currentAuthMode==="login"){
+    const waitSec=modalRateLimiter?.getRemainingSeconds()||0;
+    if(waitSec>0){
+      msg.style.color="#ff003c";
+      msg.textContent=`⏳ Bahut zyada galat attempts. ${waitSec}s baad try karein.`;
+      return;
+    }
+  } else {
+    if(password.length < 8){
+      msg.style.color="#ff003c";
+      msg.textContent="Password kam se kam 8 characters ka hona chahiye.";
+      return;
+    }
+    if(!name || name.length < 2){
+      msg.style.color="#ff003c";
+      msg.textContent="Kripya apna poora naam daalein (Min 2 chars).";
+      return;
+    }
+  }
+
+  if(modalTurnstile?.isRequiredAndMissing()){
+    msg.style.color="#ff003c";
+    msg.textContent="Pehle CAPTCHA verification complete karein.";
+    return;
+  }
+
   btn.disabled=true;
   btn.style.opacity="0.7";
   msg.style.color="#aaa";
   msg.textContent="Please wait...";
 
   try {
+    const captchaToken=modalTurnstile?.getToken()||undefined;
     if(currentAuthMode==="login"){
-      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-      if(error) throw error;
-      closeAuthModal();
-      showToast("✅ Login ho gaya!");
-      await checkCurrentUser();
+      const {data,error}=await supabaseClient.auth.signInWithPassword({
+        email,
+        password,
+        options:captchaToken?{captchaToken}:undefined
+      });
+      if(error){
+        modalRateLimiter?.recordFailure();
+        throw error;
+      }
+      modalRateLimiter?.recordSuccess();
+      await finishModalSessionCheck();
     } else {
-      if(!name || name.length < 2){
-        msg.style.color="#ff003c";
-        msg.textContent="Kripya apna poora naam daalein (Min 2 chars).";
-        btn.disabled=false;
-        btn.style.opacity="1";
-        return;
+      if(window.AniSecurity?.checkLeakedPassword){
+        const leakCheck=await window.AniSecurity.checkLeakedPassword(password);
+        if(leakCheck.leaked){
+          throw new Error("Yeh password data breach mein leak ho chuka hai. Kripya koi aur strong password chunein.");
+        }
       }
       const randomSeed = ["Luffy","Zoro","Naruto","Gojo"][Math.floor(Math.random()*4)];
       const defaultAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${randomSeed}`;
@@ -1426,6 +1536,8 @@ async function handleAuthSubmit(){
         email,
         password,
         options: {
+          ...(captchaToken?{captchaToken}:{}),
+          emailRedirectTo: new URL("profile.html", window.location.href).href,
           data: {
             name: name,
             avatar_url: defaultAvatar
@@ -1435,13 +1547,21 @@ async function handleAuthSubmit(){
       if(error) throw error;
 
       msg.style.color="#00e676";
-      msg.textContent="✅ Account ban gaya! Ab login karein.";
-      switchAuthTab("login");
+      msg.textContent=data?.session
+        ?"✅ Account ban gaya! Login ho gaya."
+        :"✅ Account ban gaya! Email inbox mein verification link confirm karke login karein.";
+      if(data?.session){
+        closeAuthModal();
+        await checkCurrentUser();
+      } else {
+        switchAuthTab("login");
+      }
     }
   } catch(err){
     msg.style.color="#ff003c";
     msg.textContent="❌ " + (err.message || "Auth error");
   } finally {
+    modalTurnstile?.reset();
     btn.disabled=false;
     btn.style.opacity="1";
   }

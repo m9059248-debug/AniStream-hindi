@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#040508">
 <title>AniStream Admin Panel</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-security.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">  <style>
@@ -156,6 +157,8 @@ details.bulk-paste summary{cursor:pointer;color:var(--muted);font-size:12.5px;fo
 .login-card input{margin:7px 0 2px}
 .login-card button{width:100%;margin-top:16px;padding:13px}
 #adminLoginMessage{min-height:18px}
+.admin-turnstile{margin:12px 0 2px;display:flex;justify-content:center;min-height:66px;overflow:hidden}
+#adminMfaBox{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
 #adminPanel[hidden]{display:none!important}
 
 @media(max-width:600px){
@@ -182,8 +185,17 @@ header h1{font-size:15px}
       <input id="adminLoginEmail" type="email" autocomplete="username" placeholder="Admin email" required>
       <label for="adminLoginPassword">Password</label>
       <input id="adminLoginPassword" type="password" autocomplete="current-password" placeholder="Password" required>
+      <div id="adminTurnstile" class="admin-turnstile"></div>
       <button id="adminLoginButton" class="primary" type="submit">🔓 Login to Admin Panel</button>
+      <button id="adminPasskeyButton" class="secondary" type="button" onclick="handleAdminPasskeyLogin()">🔑 Login with Passkey</button>
     </form>
+    <div id="adminMfaBox" hidden>
+      <p class="login-sub" style="margin-bottom:8px">🔐 2-Step Verification active hai. Authenticator app se 6-digit code daalein.</p>
+      <label for="adminMfaCode">Authenticator Code</label>
+      <input id="adminMfaCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+      <button id="adminMfaVerifyBtn" class="primary" type="button" onclick="verifyAdminMfa()">✅ Verify 2FA Code</button>
+      <button class="secondary" type="button" onclick="adminLogout()">Cancel</button>
+    </div>
     <div id="adminLoginMessage" aria-live="polite"></div>
   </div>
 </div>
@@ -700,7 +712,7 @@ header h1{font-size:15px}
 </div>  <script>
 const SUPABASE_URL="https://gmacsiymybvfcxydvkla.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
 const AVAILABLE_LANGUAGES=["Hindi","English","Japanese","Tamil","Telugu","Multi Language"];
 
 let selectedAnime=null,animeLibraryData=[],libraryFilter="all";
@@ -1137,6 +1149,8 @@ async function autoFetchWideForForm(mode){
   mein admin account ke liye use karoge. Placeholder ko replace karna zaroori hai.
 */
 const ADMIN_EMAIL = "m9059248@gmail.com".toLowerCase();
+const adminRateLimiter = window.AniSecurity?.createRateLimiter("admin_login", 5, 60);
+const adminTurnstile = window.AniSecurity?.createTurnstileController("adminTurnstile", { theme: "dark" });
 
 function setLoginMessage(type, message){
   const el=document.getElementById("adminLoginMessage");
@@ -1144,12 +1158,25 @@ function setLoginMessage(type, message){
   el.textContent=message||"";
 }
 
+function showAdminMfaPrompt(show){
+  const form=document.getElementById("adminLoginForm");
+  const mfaBox=document.getElementById("adminMfaBox");
+  if(form)form.hidden=!!show;
+  if(mfaBox)mfaBox.hidden=!show;
+  if(show){
+    const codeEl=document.getElementById("adminMfaCode");
+    if(codeEl){codeEl.value="";codeEl.focus();}
+  }
+}
+
 function hideAdminPanel(){
   document.getElementById("adminPanel").hidden=true;
   document.getElementById("adminLogin").style.display="flex";
+  showAdminMfaPrompt(false);
 }
 
 function showAdminPanel(){
+  showAdminMfaPrompt(false);
   document.getElementById("adminLogin").style.display="none";
   document.getElementById("adminPanel").hidden=false;
 
@@ -1162,8 +1189,38 @@ function showAdminPanel(){
   loadAnalytics();
 }
 
+async function enforceAdminSession(session){
+  if(!session?.user || session.user.email?.toLowerCase()!==ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
+    if(session) await supabaseClient.auth.signOut();
+    hideAdminPanel();
+    return false;
+  }
+
+  try{
+    if(supabaseClient.auth.mfa?.getAuthenticatorAssuranceLevel){
+      const {data:aal}=await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(aal && aal.nextLevel==="aal2" && aal.currentLevel!=="aal2"){
+        document.getElementById("adminPanel").hidden=true;
+        document.getElementById("adminLogin").style.display="flex";
+        showAdminMfaPrompt(true);
+        setLoginMessage("info","🔐 2-Step Verification code enter karein.");
+        return false;
+      }
+    }
+  }catch(e){}
+
+  showAdminPanel();
+  return true;
+}
+
 async function handleAdminLogin(event){
   event.preventDefault();
+
+  const waitSec=adminRateLimiter?.getRemainingSeconds()||0;
+  if(waitSec>0){
+    setLoginMessage("error",`⏳ Bahut zyada galat attempts. ${waitSec}s baad try karein.`);
+    return;
+  }
 
   const email=document.getElementById("adminLoginEmail").value.trim().toLowerCase();
   const password=document.getElementById("adminLoginPassword").value;
@@ -1175,7 +1232,13 @@ async function handleAdminLogin(event){
   }
 
   if(email!==ADMIN_EMAIL){
+    adminRateLimiter?.recordFailure();
     setLoginMessage("error","❌ Is email ko Admin Panel access ki permission nahi hai.");
+    return;
+  }
+
+  if(adminTurnstile?.isRequiredAndMissing()){
+    setLoginMessage("error","❌ Pehle CAPTCHA verification complete karein.");
     return;
   }
 
@@ -1183,25 +1246,93 @@ async function handleAdminLogin(event){
   button.textContent="⏳ Logging in...";
   setLoginMessage("info","Supabase se login verify ho raha hai...");
 
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  try{
+    const captchaToken=adminTurnstile?.getToken()||undefined;
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email,
+      password,
+      options:captchaToken?{captchaToken}:undefined
+    });
 
-  button.disabled=false;
-  button.textContent="🔓 Login to Admin Panel";
+    if(error){
+      const lockSec=adminRateLimiter?.recordFailure()||0;
+      setLoginMessage("error",lockSec>0
+        ?`❌ Login failed: ${error.message} (${lockSec}s cooldown)`
+        :"❌ Login failed: "+error.message);
+      return;
+    }
 
-  if(error){
-    setLoginMessage("error","❌ Login failed: "+error.message);
+    if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+      await supabaseClient.auth.signOut();
+      setLoginMessage("error","❌ Unauthorized account.");
+      return;
+    }
+
+    adminRateLimiter?.recordSuccess();
+    document.getElementById("adminLoginPassword").value="";
+    const ok=await enforceAdminSession(data.session||{user:data.user});
+    if(ok) setLoginMessage("success","✅ Login successful.");
+  }finally{
+    adminTurnstile?.reset();
+    button.disabled=false;
+    button.textContent="🔓 Login to Admin Panel";
+  }
+}
+
+async function handleAdminPasskeyLogin(){
+  if(!window.PublicKeyCredential || typeof supabaseClient.auth.signInWithPasskey!=="function"){
+    setLoginMessage("error","❌ Yeh browser Passkey support nahi karta.");
     return;
   }
+  const btn=document.getElementById("adminPasskeyButton");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Verifying Passkey...";}
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPasskey();
+    if(error){
+      if(String(error.code||error.message).includes("passkey_disabled")){
+        setLoginMessage("error","ℹ️ Supabase Dashboard → Authentication → Passkeys pehle ON karein.");
+      }else{
+        setLoginMessage("error","❌ Passkey login failed: "+error.message);
+      }
+      return;
+    }
+    if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+      await supabaseClient.auth.signOut();
+      setLoginMessage("error","❌ Yeh passkey authorized admin account ki nahi hai.");
+      return;
+    }
+    adminRateLimiter?.recordSuccess();
+    const ok=await enforceAdminSession(data.session||{user:data.user});
+    if(ok) setLoginMessage("success","✅ Passkey login successful.");
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent="🔑 Login with Passkey";}
+  }
+}
 
-  if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
-    await supabaseClient.auth.signOut();
-    setLoginMessage("error","❌ Unauthorized account.");
+async function verifyAdminMfa(){
+  const code=(document.getElementById("adminMfaCode")?.value||"").replace(/\s+/g,"");
+  if(!/^\d{6}$/.test(code)){
+    setLoginMessage("error","❌ 6-digit Authenticator code enter karein.");
     return;
   }
-
-  document.getElementById("adminLoginPassword").value="";
-  setLoginMessage("success","✅ Login successful.");
-  showAdminPanel();
+  const btn=document.getElementById("adminMfaVerifyBtn");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Verifying...";}
+  try{
+    const {data:factorsData,error:listErr}=await supabaseClient.auth.mfa.listFactors();
+    if(listErr)throw listErr;
+    const totp=(factorsData?.totp||[]).find(f=>f.status==="verified")||factorsData?.totp?.[0];
+    if(!totp)throw new Error("No verified 2FA factor found.");
+    const {data:ch,error:chErr}=await supabaseClient.auth.mfa.challenge({factorId:totp.id});
+    if(chErr)throw chErr;
+    const {error:verErr}=await supabaseClient.auth.mfa.verify({factorId:totp.id,challengeId:ch.id,code});
+    if(verErr)throw verErr;
+    setLoginMessage("success","✅ 2FA verified!");
+    showAdminPanel();
+  }catch(e){
+    setLoginMessage("error","❌ 2FA failed: "+(e.message||"Invalid code"));
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent="✅ Verify 2FA Code";}
+  }
 }
 
 /* Supabase Auth se current user verify hota hai. */
@@ -1224,6 +1355,7 @@ async function adminLogout(){
 
 async function initializeAdminAuth(){
   hideAdminPanel();
+  adminTurnstile?.mount();
 
   if(!ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
     setLoginMessage("error","⚠️ Setup pending: HTML code mein ADMIN_EMAIL ko apne Supabase admin email se replace karein.");
@@ -1232,16 +1364,15 @@ async function initializeAdminAuth(){
   const {data,error}=await supabaseClient.auth.getSession();
   const session=data?.session;
 
-  if(!error && session?.user?.email?.toLowerCase()===ADMIN_EMAIL && ADMIN_EMAIL!=="your_admin_email_here"){
-    showAdminPanel();
+  if(!error && session){
+    await enforceAdminSession(session);
   }else{
-    if(session) await supabaseClient.auth.signOut();
     hideAdminPanel();
   }
 
   supabaseClient.auth.onAuthStateChange((event,newSession)=>{
-    if(newSession?.user?.email?.toLowerCase()===ADMIN_EMAIL && ADMIN_EMAIL!=="your_admin_email_here"){
-      showAdminPanel();
+    if(newSession){
+      setTimeout(()=>{enforceAdminSession(newSession);},0);
     }else{
       hideAdminPanel();
     }

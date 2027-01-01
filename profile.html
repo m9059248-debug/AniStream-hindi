@@ -428,6 +428,34 @@ img{border-radius:12px}
 .preset-avatar-btn{width:44px;height:44px;padding:2px!important;border-radius:50%!important;background:#141827!important;border:2px solid rgba(255,255,255,.18)!important;cursor:pointer;flex-shrink:0;overflow:hidden}
 .preset-avatar-btn img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .preset-banner-btn{padding:8px 12px!important;border-radius:10px!important;font-size:11px;font-weight:800;color:#fff;border:1px solid rgba(255,255,255,.25)!important;cursor:pointer;flex-shrink:0}
+.turnstile-wrap{margin:10px 0 6px;display:flex;justify-content:center;min-height:66px;overflow:hidden}
+#authPanel .passkey-btn{width:100%;height:44px;margin-top:8px;border-radius:14px;border:1px solid rgba(0,0,0,.09);background:#efece9!important;color:#17171a!important;font-weight:800;font-size:12.5px;cursor:pointer;box-shadow:4px 5px 12px rgba(150,140,135,.4),-4px -4px 10px #fff}
+#authPanel .passkey-btn:active{box-shadow:inset 3px 4px 8px rgba(150,140,135,.55)}
+#authPanel .mfa-box,#authPanel .verify-resend{margin-top:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(229,9,56,.22);color:#17171a}
+#authPanel .mfa-box h3{margin:0 0 6px;font-size:15px;color:#111}
+#authPanel .mfa-box p,#authPanel .verify-resend p{margin:0 0 10px;font-size:11.5px;color:#555;line-height:1.45}
+#authPanel .secondary-lite{width:100%;height:40px;margin-top:8px;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:#eae6e3!important;color:#333!important;font-weight:700;font-size:12px;cursor:pointer}
+.sec-card{margin-top:16px;padding:18px 16px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important;border:1px solid rgba(255,0,60,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.35)}
+.sec-card h3{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:900;margin-bottom:12px}
+.sec-card h3:before{content:"";width:5px;height:19px;border-radius:3px;background:var(--red)}
+.sec-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.sec-item:first-of-type{border-top:0;padding-top:4px}
+.sec-info{min-width:0;flex:1}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#fff;flex-wrap:wrap}
+.sec-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.sec-badge{font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;letter-spacing:.3px}
+.sec-badge.on{background:rgba(0,210,120,.16);color:#42f59b;border:1px solid rgba(0,210,120,.35)}
+.sec-badge.off{background:rgba(255,180,0,.14);color:#ffd166;border:1px solid rgba(255,180,0,.3)}
+.sec-btn{padding:8px 13px!important;border-radius:10px!important;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--red),var(--red2))!important;border:0!important;cursor:pointer;white-space:nowrap}
+.sec-btn.ghost{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.2)!important}
+.sec-btn.danger{background:rgba(255,0,60,.18)!important;border:1px solid rgba(255,0,60,.45)!important;color:#ff8ea8}
+.totp-setup{margin-top:10px;padding:14px;border-radius:14px;background:rgba(9,11,19,.72);border:1px solid rgba(255,255,255,.14);display:grid;gap:10px}
+.totp-setup[hidden]{display:none!important}
+.totp-qr-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.totp-qr{width:136px;height:136px;background:#fff;padding:8px;border-radius:12px;object-fit:contain}
+.totp-secret{font-family:monospace;font-size:11.5px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);word-break:break-all;color:#ffd166}
+.passkey-list{display:grid;gap:8px;margin-top:8px}
+.passkey-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:12px}
 </style>
 <script src="theme.js"></script>
 </head>
@@ -472,9 +500,16 @@ img{border-radius:12px}
 <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password" required>
 </div>
 
+<div id="loginTurnstile" class="turnstile-wrap"></div>
+
 <button class="primary" id="loginButton" type="submit">Login</button>
 <button class="forgot" id="forgotPasswordBtn" type="button">Forgot password?</button>
 </form>
+
+<div id="resendVerifyBox" class="verify-resend" hidden>
+<p>Apka email abhi verify nahi hua hai. Verification link dobara bhejne ke liye neeche click karein.</p>
+<button class="secondary-lite" id="resendVerifyBtn" type="button">Resend Verification Email</button>
+</div>
 
 <form id="signupForm" hidden>
 <div class="field">
@@ -497,11 +532,25 @@ img{border-radius:12px}
 <input id="signupConfirm" type="password" autocomplete="new-password" placeholder="Re-enter password" required>
 </div>
 
+<div id="signupTurnstile" class="turnstile-wrap"></div>
+
 <button class="primary" id="signupButton" type="submit">Create Account</button>
 </form>
 
-<div class="or">OR CONTINUE WITH</div>
+<div id="mfaChallengeBox" class="mfa-box" hidden>
+<h3>🔐 2-Step Verification</h3>
+<p>Apne Authenticator app se 6-digit TOTP code enter karein.</p>
+<div class="field">
+<label for="mfaLoginCode">Authenticator Code</label>
+<input id="mfaLoginCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+</div>
+<button class="primary" id="mfaVerifyLoginBtn" type="button">Verify &amp; Continue</button>
+<button class="secondary-lite" id="mfaCancelLoginBtn" type="button">Cancel &amp; Sign Out</button>
+</div>
+
+<div class="or" id="authOrDivider">OR CONTINUE WITH</div>
 <button class="google" id="googleLoginBtn" type="button">Continue with Google</button>
+<button class="passkey-btn" id="passkeyLoginBtn" type="button">🔑 Sign in with Passkey</button>
 
 </section>
 
@@ -614,6 +663,57 @@ img{border-radius:12px}
 <div class="drow"><svg><use href="#i-play"/></svg><span class="dlabel">Watched</span><span class="dvalue" id="dWatched">0 Anime</span></div>
 </div>
 
+<!-- ACCOUNT SECURITY -->
+<div class="sec-card" id="securitySection">
+<h3>Account Security</h3>
+
+<div class="sec-item">
+  <div class="sec-info">
+    <div class="sec-title">Email Verification <span class="sec-badge off" id="emailVerifyBadge">Checking...</span></div>
+    <div class="sec-sub" id="emailVerifySub">Account security alerts aur verification status.</div>
+  </div>
+  <button type="button" class="sec-btn ghost" id="resendOwnVerifyBtn" hidden>Verify Email</button>
+</div>
+
+<div class="sec-item" style="flex-wrap:wrap">
+  <div class="sec-info">
+    <div class="sec-title">2-Step Verification (TOTP 2FA) <span class="sec-badge off" id="mfaStatusBadge">Off</span></div>
+    <div class="sec-sub" id="mfaStatusSub">Google Authenticator / Authy app se apna account lock karein.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="sec-btn" id="mfaStartEnrollBtn">Enable 2FA</button>
+    <button type="button" class="sec-btn danger" id="mfaDisableBtn" hidden>Disable 2FA</button>
+  </div>
+  <div id="totpSetupBox" class="totp-setup" style="width:100%" hidden>
+    <div class="sec-sub" style="margin:0;color:#e5e8f2">Step 1: Authenticator app se QR code scan karein ya manual secret key paste karein:</div>
+    <div class="totp-qr-row">
+      <img id="totpQrImg" class="totp-qr" alt="2FA QR Code">
+      <div style="flex:1;min-width:170px;display:grid;gap:8px">
+        <div class="totp-secret" id="totpSecretText">—</div>
+        <button type="button" class="sec-btn ghost" id="totpCopySecretBtn">Copy Secret Key</button>
+      </div>
+    </div>
+    <div class="field" style="margin:0">
+      <label for="totpEnrollCode">Step 2: 6-digit code enter karein</label>
+      <input id="totpEnrollCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="sec-btn" id="totpConfirmEnrollBtn" style="flex:1">Verify &amp; Activate 2FA</button>
+      <button type="button" class="sec-btn ghost" id="totpCancelEnrollBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="sec-item" style="flex-wrap:wrap">
+  <div class="sec-info">
+    <div class="sec-title">Passkeys (Biometric / Device Key) <span class="sec-badge off" id="passkeyStatusBadge">0 Added</span></div>
+    <div class="sec-sub" id="passkeyStatusSub">Fingerprint, Face ID ya PIN se passwordless login ke liye passkey add karein.</div>
+  </div>
+  <button type="button" class="sec-btn" id="registerPasskeyBtn">➕ Add Passkey</button>
+  <div id="passkeyListBox" class="passkey-list" style="width:100%"></div>
+</div>
+</div>
+
 <div class="quick" style="grid-template-columns:1fr">
 <button class="qbtn" id="goHistory" type="button"><svg><use href="#i-play"/></svg>Watch History</button>
 </div>
@@ -678,6 +778,7 @@ Your watching history is private and visible only to your account.
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth-security.js"></script>
 <script src="profile.js"></script>
 <script>
 (function(){
