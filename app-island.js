@@ -1,5 +1,5 @@
 /* AniStream Hindi — Dynamic Island Camera-Area App Download Popup
- * Auto-fetches the latest APK release from m9059248-debug/AniStream-App.
+ * Auto-fetches the latest official APK release from AniStream server.
  * Dismiss state is tracked per version so new releases automatically reappear.
  */
 (function () {
@@ -25,25 +25,22 @@
   // Avoid duplicate mount.
   if (document.getElementById('asi-island-root')) return;
 
-  var GITHUB_REPO = 'm9059248-debug/AniStream-App';
-  var API_URL = 'https://api.github.com/repos/' + GITHUB_REPO + '/releases/latest';
-  var RELEASES_URL = 'https://github.com/' + GITHUB_REPO + '/releases/latest';
+  var RELEASE_API_URL = 'https://gmacsiymybvfcxydvkla.supabase.co/functions/v1/app-release';
   var DOWNLOAD_PAGE_URL = '/download';
   var ICON_URL = '/app-icon.png';
 
-  var CACHE_KEY = 'anistream-app-latest-release-v1';
+  var CACHE_KEY = 'anistream-app-latest-release-v2';
   var CACHE_TTL_MS = 15 * 60 * 1000;
   var DISMISS_KEY = 'anistream-island-dismissed-version';
 
   var FALLBACK = {
-    version: '3.5.0',
-    tagName: 'v3.5.0',
-    title: 'AniStream v3.5.0',
-    apkUrl: 'https://github.com/' + GITHUB_REPO + '/releases/download/v3.5.0/AniStream-v3.5.0.apk',
-    apkName: 'AniStream-v3.5.0.apk',
-    apkSize: 53514022,
-    releaseUrl: RELEASES_URL,
-    publishedAt: '',
+    version: '4.0.0',
+    tagName: 'v4.0.0',
+    title: 'AniStream v4.0.0',
+    apkUrl: RELEASE_API_URL + '?download=1&tag=v4.0.0',
+    apkName: 'AniStream-v4.0.0.apk',
+    apkSize: 55019846,
+    publishedAt: '2027-01-01T09:18:27Z',
     summary: 'Ad-free Hindi anime streaming · Auto updates · Multi-audio player'
   };
 
@@ -86,58 +83,35 @@
     return 0;
   }
 
-  function extractSummary(body) {
-    if (!body) return FALLBACK.summary;
-    var lines = String(body).split(/\r?\n/);
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line) continue;
-      if (/^[-*•]/.test(line)) {
-        line = line.replace(/^[-*•]\s*/, '').trim();
-        if (line.length >= 10) {
-          return line.length > 78 ? line.slice(0, 75).trim() + '…' : line;
-        }
-      }
+  function safeApkUrl(url) {
+    try {
+      var u = new URL(String(url || '').trim());
+      return ['https:', 'http:'].indexOf(u.protocol) !== -1 ? u.href : FALLBACK.apkUrl;
+    } catch (e) {
+      return FALLBACK.apkUrl;
     }
-    return FALLBACK.summary;
   }
 
   function parseRelease(json) {
-    if (!json || typeof json !== 'object') return null;
-    var tagName = String(json.tag_name || '').trim();
+    var rel = (json && typeof json === 'object' && json.latest && typeof json.latest === 'object') ? json.latest : json;
+    if (!rel || typeof rel !== 'object') return null;
+    var tagName = String(rel.tagName || rel.tag_name || '').trim();
     if (!tagName) return null;
 
-    var version = normalizeVersion(tagName);
-    var releaseUrl = String(json.html_url || RELEASES_URL).trim();
-    var apkUrl = '';
-    var apkName = 'AniStream-' + tagName + '.apk';
-    var apkSize = 0;
-
-    if (Array.isArray(json.assets)) {
-      for (var i = 0; i < json.assets.length; i++) {
-        var asset = json.assets[i];
-        if (!asset || typeof asset !== 'object') continue;
-        var name = String(asset.name || '');
-        var url = String(asset.browser_download_url || '').trim();
-        if (name.toLowerCase().endsWith('.apk') && url) {
-          apkUrl = url;
-          apkName = name;
-          apkSize = Number(asset.size) || 0;
-          break;
-        }
-      }
-    }
+    var version = normalizeVersion(rel.version || tagName);
+    var apkName = String(rel.apkName || ('AniStream-' + tagName + '.apk')).trim();
+    var apkUrl = safeApkUrl(rel.apkUrl);
+    var summary = String(rel.summary || FALLBACK.summary).trim();
 
     return {
       version: version,
       tagName: tagName,
-      title: String(json.name || ('AniStream ' + tagName)).trim(),
-      apkUrl: apkUrl || releaseUrl,
+      title: String(rel.title || ('AniStream ' + tagName)).trim(),
+      apkUrl: apkUrl,
       apkName: apkName,
-      apkSize: apkSize,
-      releaseUrl: releaseUrl,
-      publishedAt: String(json.published_at || ''),
-      summary: extractSummary(json.body)
+      apkSize: Number(rel.apkSize) || 0,
+      publishedAt: String(rel.publishedAt || ''),
+      summary: summary || FALLBACK.summary
     };
   }
 
@@ -624,7 +598,7 @@
       '        <span class="asi-live-dot" aria-hidden="true"></span>',
       '      </span>',
       '      <span class="asi-compact-title">AniStream App</span>',
-      '      <span class="asi-version-badge" id="asi-compact-ver">v3.5.0</span>',
+      '      <span class="asi-version-badge" id="asi-compact-ver">v4.0.0</span>',
       '    </button>',
       '    <a id="asi-compact-dl" href="' + FALLBACK.apkUrl + '" target="_blank" rel="noopener noreferrer" download>',
       '      ' + DL_ICON + '<span>APK</span>',
@@ -642,7 +616,7 @@
       '      <div class="asi-exp-info">',
       '        <div class="asi-exp-title-row">',
       '          <span class="asi-exp-title">AniStream App</span>',
-      '          <span class="asi-version-badge" id="asi-exp-ver">v3.5.0 · Latest</span>',
+      '          <span class="asi-version-badge" id="asi-exp-ver">v4.0.0 · Latest</span>',
       '        </div>',
       '        <div class="asi-exp-meta" id="asi-exp-meta">Android APK · Ad-Free</div>',
       '      </div>',
@@ -710,8 +684,8 @@
       callback(null);
       return;
     }
-    fetch(API_URL, {
-      headers: { Accept: 'application/vnd.github+json' }
+    fetch(RELEASE_API_URL, {
+      headers: { Accept: 'application/json' }
     })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);

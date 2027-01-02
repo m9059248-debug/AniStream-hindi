@@ -502,28 +502,24 @@ footer{
         <span class="icon-status" id="iconStatus">APK</span>
       </div>
       <div>
-        <span class="eyebrow"><span class="pulse-dot"></span><span id="versionEyebrow">OFFICIAL APP · v3.5.0</span></span>
+        <span class="eyebrow"><span class="pulse-dot"></span><span id="versionEyebrow">OFFICIAL APP · v4.0.0</span></span>
         <h1>AniStream <span>Android App</span></h1>
         <p class="hero-sub">
           Watch Hindi-dubbed anime series &amp; movies in a fast, native, ad-free app with multi-audio &amp; subtitles, synced profile, and automatic updates.
         </p>
 
         <div class="meta-row">
-          <span class="meta-pill">Version: <strong id="metaVersion">v3.5.0</strong></span>
-          <span class="meta-pill">Size: <strong id="metaSize">51.0 MB</strong></span>
+          <span class="meta-pill">Version: <strong id="metaVersion">v4.0.0</strong></span>
+          <span class="meta-pill">Size: <strong id="metaSize">52.5 MB</strong></span>
           <span class="meta-pill">Platform: <strong>Android APK</strong></span>
           <span class="meta-pill" id="metaDownloadsWrap" style="display:none">Downloads: <strong id="metaDownloads">0</strong></span>
           <span class="meta-pill" id="metaDateWrap" style="display:none">Updated: <strong id="metaDate">—</strong></span>
         </div>
 
         <div class="cta-row">
-          <a id="primaryDownloadBtn" class="cta-primary" href="https://github.com/m9059248-debug/AniStream-App/releases/download/v3.5.0/AniStream-v3.5.0.apk" target="_blank" rel="noopener noreferrer" download>
+          <a id="primaryDownloadBtn" class="cta-primary" href="https://gmacsiymybvfcxydvkla.supabase.co/functions/v1/app-release?download=1&tag=v4.0.0" target="_blank" rel="noopener noreferrer" download="AniStream-v4.0.0.apk">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-            <span id="primaryDownloadLabel">Download Latest APK (v3.5.0)</span>
-          </a>
-          <a id="releasesLinkBtn" class="cta-secondary" href="https://github.com/m9059248-debug/AniStream-App/releases/latest" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-            <span>Release Page</span>
+            <span id="primaryDownloadLabel">Download Latest APK (v4.0.0)</span>
           </a>
           <button type="button" id="copyLinkBtn" class="cta-copy">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -532,7 +528,7 @@ footer{
         </div>
 
         <p class="sync-note" id="syncStatus">
-          ✓ Always auto-updates to the newest official release from GitHub.
+          ✓ Always auto-updates to the newest official AniStream APK release.
         </p>
       </div>
     </div>
@@ -540,11 +536,11 @@ footer{
 
   <section class="section two-col">
     <div class="panel">
-      <h2 class="section-title">What’s New <span class="tag" id="notesTag">v3.5.0</span></h2>
+      <h2 class="section-title">What’s New <span class="tag" id="notesTag">v4.0.0</span></h2>
       <ul class="notes-list" id="notesList">
+        <li>Faster Video Player &amp; Anti-Freeze Fix with smooth ExoPlayer &amp; AbyssPlayer playback.</li>
+        <li>Instant Fullscreen Toggle with Reload, Switch Mirror, and live status overlay.</li>
         <li>Permanent release signing key enabled for direct in-place updates without uninstalling older versions.</li>
-        <li>Ad-free streaming player with multi-audio &amp; subtitle switcher and auto mirror fallback.</li>
-        <li>Automatic in-app update checker with direct APK download.</li>
       </ul>
     </div>
 
@@ -592,7 +588,7 @@ footer{
       <article class="feature-card">
         <div class="feature-icon">🔄</div>
         <h3>Auto Update System</h3>
-        <p>Both this page and the app automatically detect the latest GitHub release APK.</p>
+        <p>Both this page and the app automatically detect the newest official APK release.</p>
       </article>
       <article class="feature-card">
         <div class="feature-icon">🔐</div>
@@ -635,12 +631,10 @@ footer{
 (function () {
   'use strict';
 
-  var GITHUB_REPO = 'm9059248-debug/AniStream-App';
-  var LATEST_API = 'https://api.github.com/repos/' + GITHUB_REPO + '/releases/latest';
-  var LIST_API = 'https://api.github.com/repos/' + GITHUB_REPO + '/releases?per_page=6';
-  var CACHE_KEY = 'anistream-app-latest-release-v1';
+  var RELEASE_API_URL = 'https://gmacsiymybvfcxydvkla.supabase.co/functions/v1/app-release';
+  var CACHE_KEY = 'anistream-app-latest-release-v2';
 
-  var currentApkUrl = 'https://github.com/' + GITHUB_REPO + '/releases/download/v3.5.0/AniStream-v3.5.0.apk';
+  var currentApkUrl = RELEASE_API_URL + '?download=1&tag=v4.0.0';
 
   function $(id) { return document.getElementById(id); }
 
@@ -651,6 +645,15 @@ footer{
     t.classList.add('show');
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function safeApkUrl(url) {
+    try {
+      var u = new URL(String(url || '').trim());
+      return ['https:', 'http:'].indexOf(u.protocol) !== -1 ? u.href : currentApkUrl;
+    } catch (e) {
+      return currentApkUrl;
+    }
   }
 
   function formatBytes(bytes) {
@@ -664,17 +667,6 @@ footer{
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  }
-
-  function findApkAsset(release) {
-    if (!release || !Array.isArray(release.assets)) return null;
-    for (var i = 0; i < release.assets.length; i++) {
-      var a = release.assets[i];
-      if (a && a.name && a.name.toLowerCase().endsWith('.apk') && a.browser_download_url) {
-        return a;
-      }
-    }
-    return null;
   }
 
   function renderNotes(body) {
@@ -699,7 +691,7 @@ footer{
     var sizeText = formatBytes(data.apkSize);
     var dateText = formatDate(data.publishedAt);
 
-    currentApkUrl = data.apkUrl || currentApkUrl;
+    currentApkUrl = safeApkUrl(data.apkUrl);
 
     if ($('versionEyebrow')) $('versionEyebrow').textContent = 'OFFICIAL APP · ' + tag;
     if ($('metaVersion')) $('metaVersion').textContent = tag;
@@ -721,9 +713,6 @@ footer{
     if ($('primaryDownloadLabel')) {
       $('primaryDownloadLabel').textContent = 'Download Latest APK (' + tag + ')';
     }
-    if ($('releasesLinkBtn') && data.releaseUrl) {
-      $('releasesLinkBtn').href = data.releaseUrl;
-    }
     if (data.body) {
       renderNotes(data.body);
     }
@@ -733,14 +722,12 @@ footer{
     var box = $('historyList');
     if (!box) return;
     if (!Array.isArray(releases) || !releases.length) {
-      box.innerHTML = '<div class="notes-empty">Could not load release list right now. View all versions on GitHub.</div>';
+      box.innerHTML = '<div class="notes-empty">Could not load release history right now. Use the Download Latest APK button above.</div>';
       return;
     }
     box.innerHTML = '';
     releases.forEach(function (rel, idx) {
-      if (rel.draft) return;
-      var apk = findApkAsset(rel);
-      var tag = rel.tag_name || rel.name || 'Release';
+      var tag = rel.tagName || rel.title || 'Release';
       var item = document.createElement('div');
       item.className = 'history-item';
 
@@ -749,7 +736,7 @@ footer{
 
       var ver = document.createElement('span');
       ver.className = 'history-ver';
-      ver.textContent = rel.name || ('AniStream ' + tag);
+      ver.textContent = rel.title || ('AniStream ' + tag);
       left.appendChild(ver);
 
       if (idx === 0) {
@@ -762,20 +749,20 @@ footer{
       var meta = document.createElement('span');
       meta.className = 'history-date';
       var parts = [];
-      var dStr = formatDate(rel.published_at);
+      var dStr = formatDate(rel.publishedAt);
       if (dStr) parts.push(dStr);
-      if (apk && apk.size) parts.push(formatBytes(apk.size));
-      if (apk && typeof apk.download_count === 'number') parts.push(apk.download_count + ' downloads');
+      if (rel.apkSize) parts.push(formatBytes(rel.apkSize));
+      if (typeof rel.downloadCount === 'number') parts.push(rel.downloadCount + ' downloads');
       meta.textContent = parts.join(' · ');
       left.appendChild(meta);
 
       var dl = document.createElement('a');
       dl.className = 'history-dl';
-      dl.href = (apk && apk.browser_download_url) ? apk.browser_download_url : (rel.html_url || '#');
+      dl.href = safeApkUrl(rel.apkUrl);
       dl.target = '_blank';
       dl.rel = 'noopener noreferrer';
-      if (apk && apk.name) dl.setAttribute('download', apk.name);
-      dl.textContent = apk ? '↓ Download APK' : 'View Release';
+      if (rel.apkName) dl.setAttribute('download', rel.apkName);
+      dl.textContent = '↓ Download APK';
 
       item.appendChild(left);
       item.appendChild(dl);
@@ -803,64 +790,35 @@ footer{
     });
   }
 
-  // Fetch latest release live from GitHub API.
-  fetch(LATEST_API, { headers: { Accept: 'application/vnd.github+json' } })
+  // Fetch official release metadata from AniStream release service.
+  fetch(RELEASE_API_URL, { headers: { Accept: 'application/json' } })
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     })
     .then(function (json) {
-      var apk = findApkAsset(json);
-      var tag = String(json.tag_name || '').trim();
-      var data = {
-        version: tag.replace(/^[vV]/, ''),
-        tagName: tag,
-        title: json.name || ('AniStream ' + tag),
-        apkUrl: (apk && apk.browser_download_url) ? apk.browser_download_url : (json.html_url || ''),
-        apkName: (apk && apk.name) ? apk.name : ('AniStream-' + tag + '.apk'),
-        apkSize: (apk && apk.size) ? Number(apk.size) : 0,
-        downloadCount: (apk && typeof apk.download_count === 'number') ? apk.download_count : undefined,
-        releaseUrl: json.html_url || '',
-        publishedAt: json.published_at || '',
-        body: json.body || ''
-      };
-      applyLatest(data);
-      if ($('syncStatus')) {
-        $('syncStatus').textContent = '✓ Live synced with latest official release (' + tag + ').';
+      var latest = json && json.latest ? json.latest : null;
+      var releases = json && Array.isArray(json.releases) ? json.releases : [];
+      if (latest) {
+        applyLatest(latest);
+        if ($('syncStatus')) {
+          $('syncStatus').textContent = '✓ Live synced with latest official release (' + latest.tagName + ').';
+        }
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            ts: Date.now(),
+            data: latest
+          }));
+        } catch (e) {}
       }
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({
-          ts: Date.now(),
-          data: {
-            version: data.version,
-            tagName: data.tagName,
-            title: data.title,
-            apkUrl: data.apkUrl,
-            apkName: data.apkName,
-            apkSize: data.apkSize,
-            releaseUrl: data.releaseUrl,
-            publishedAt: data.publishedAt,
-            summary: (String(data.body || '').split(/\r?\n/).find(function (l) { return /^[-*•]/.test(l.trim()); }) || '').replace(/^[-*•]\s*/, '').trim().slice(0, 78)
-          }
-        }));
-      } catch (e) {}
+      renderHistory(releases);
     })
     .catch(function () {
       if ($('syncStatus')) {
-        $('syncStatus').textContent = 'Showing latest cached release link (GitHub API temporarily unavailable).';
+        $('syncStatus').textContent = 'Showing latest official APK download link.';
       }
-    });
-
-  // Fetch recent releases history.
-  fetch(LIST_API, { headers: { Accept: 'application/vnd.github+json' } })
-    .then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then(renderHistory)
-    .catch(function () {
       var box = $('historyList');
-      if (box) box.innerHTML = '<div class="notes-empty">Unable to fetch release history right now. <a href="https://github.com/' + GITHUB_REPO + '/releases" target="_blank" rel="noopener noreferrer" style="color:#ff6b8d;text-decoration:underline">Open all releases on GitHub</a>.</div>';
+      if (box) box.innerHTML = '<div class="notes-empty">Release history temporarily unavailable. Use the Download Latest APK button above.</div>';
     });
 })();
 </script>
