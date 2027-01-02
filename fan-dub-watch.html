@@ -33,12 +33,12 @@ function showVideo(url){
 }
 async function init(){
  if(Number(localStorage.getItem(ACCESS_KEY)||0)<=Date.now()){location.replace("/fan-dub");return;}
- if(!fid){document.getElementById("video").textContent="Fan Dub ID missing.";return;}
+ if(!fid){location.replace("/404?type=fandub&reason=missing_id");return;}
  const [{data:a},{data:e}]=await Promise.all([
   db.from("fan_dub_anime").select("id,title,is_published").eq("id",fid).eq("is_published",true).maybeSingle(),
   db.from("fan_dub_episodes").select("*").eq("anime_id",fid).eq("episode_number",epNo).maybeSingle()
  ]);
- if(!a||!e){document.getElementById("video").textContent="Anime ya episode nahi mila.";return;}
+ if(!a||!e){location.replace("/404?type=fandub&id="+encodeURIComponent(fid)+"&ep="+encodeURIComponent(epNo)+"&reason=not_found");return;}
  document.getElementById("title").textContent=e.episode_title||("Episode "+epNo);
  document.getElementById("meta").textContent=a.title+" • Episode "+epNo+" • Fan Dub";
  document.title=a.title+" - Episode "+epNo+" | AniStream";

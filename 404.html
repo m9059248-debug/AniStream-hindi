@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#071619">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>404 — The Lost Current | AniStream</title>
+<link rel="icon" type="image/png" href="/app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deepest: #071619;
+    --mid-water: #0c262b;
+    --soft-highlight: #a1bdb1;
+    --fish-accent: #b87b55;
+    --text-main: #edf5f2;
+    --text-muted: rgba(212, 232, 224, 0.72);
+    --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--deepest);
+    color: var(--text-main);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    touch-action: none;
+  }
+
+  #pondCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    cursor: pointer;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, transparent 42%, rgba(3, 10, 12, 0.52) 82%, rgba(2, 7, 9, 0.84) 100%),
+      linear-gradient(to bottom, rgba(4, 13, 15, 0.42) 0%, transparent 18%, transparent 82%, rgba(3, 10, 12, 0.56) 100%);
+  }
+
+  .hud {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(210, 232, 224, 0.52);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  }
+
+  .top-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .top-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8cc5b0;
+    box-shadow: 0 0 10px rgba(140, 197, 176, 0.8);
+    animation: pulseDot 2.8s ease-in-out infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  .center-stage {
+    margin: auto;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .code-404 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(92px, 18vw, 172px);
+    line-height: 0.88;
+    letter-spacing: -0.02em;
+    color: rgba(244, 250, 247, 0.94);
+    text-shadow:
+      0 14px 40px rgba(0, 0, 0, 0.52),
+      0 2px 12px rgba(161, 189, 177, 0.16);
+    margin-bottom: 10px;
+  }
+
+  .headline {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(23px, 4.2vw, 34px);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: rgba(239, 248, 245, 0.94);
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+    margin-bottom: 10px;
+  }
+
+  .subcopy {
+    font-size: clamp(12.5px, 2vw, 14px);
+    line-height: 1.6;
+    color: var(--text-muted);
+    max-width: 410px;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.68);
+    margin-bottom: 24px;
+  }
+
+  .actions {
+    pointer-events: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-shore {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(196, 224, 214, 0.34);
+    background: linear-gradient(135deg, rgba(22, 54, 58, 0.72), rgba(10, 29, 34, 0.84));
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    color: #f3faf7;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    box-shadow:
+      0 10px 30px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    cursor: pointer;
+  }
+
+  .btn-shore:hover {
+    transform: translateY(-2px);
+    border-color: rgba(214, 240, 230, 0.62);
+    background: linear-gradient(135deg, rgba(30, 72, 76, 0.84), rgba(13, 37, 42, 0.92));
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.5),
+      0 0 22px rgba(161, 189, 177, 0.2);
+  }
+
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(196, 224, 214, 0.14);
+    background: rgba(8, 22, 26, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: rgba(226, 242, 236, 0.78);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+
+  .btn-back:hover {
+    color: #ffffff;
+    border-color: rgba(196, 224, 214, 0.36);
+    background: rgba(16, 42, 47, 0.62);
+    transform: translateY(-1px);
+  }
+
+  .bottom-hint {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(186, 214, 204, 0.42);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  @media (max-width: 540px) {
+    .hud {
+      padding: 16px;
+    }
+    .actions {
+      gap: 10px;
+    }
+    .btn-shore, .btn-back {
+      width: 100%;
+      max-width: 240px;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="pondCanvas" aria-label="Interactive koi pond background"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<main class="hud">
+  <div class="top-bar">
+    <span class="top-tag"><span class="top-dot"></span>THE LOST CURRENT</span>
+    <span id="statusTag">ANISTREAM · 404</span>
+  </div>
+
+  <section class="center-stage" aria-labelledby="errCode">
+    <h1 id="errCode" class="code-404">404</h1>
+    <h2 id="errHeadline" class="headline">You've drifted off course.</h2>
+    <p id="errCopy" class="subcopy">The anime or page you're looking for isn't in this stream.</p>
+    <div class="actions">
+      <a class="btn-shore" href="/">RETURN TO SHORE <span>→</span></a>
+      <button id="goBackBtn" class="btn-back" type="button">GO BACK</button>
+    </div>
+  </section>
+
+  <div class="bottom-hint">Touch or move across the pond to create ripples</div>
+</main>
+
+<script>
+"use strict";
+(function () {
+  // Contextual copy when anime or episode fails to load
+  const params = new URLSearchParams(window.location.search);
+  const errType = (params.get("type") || "").toLowerCase();
+  const reason = (params.get("reason") || "").toLowerCase();
+  const statusTag = document.getElementById("statusTag");
+  const errHeadline = document.getElementById("errHeadline");
+  const errCopy = document.getElementById("errCopy");
+
+  if (errType === "anime") {
+    statusTag.textContent = "ANIME · 404";
+    errHeadline.textContent = "You've drifted off course.";
+    errCopy.textContent = reason === "load_error"
+      ? "Anime database se load nahi ho paya. Thodi der baad wapas try karein ya home par jayein."
+      : "Yeh anime abhi available nahi hai ya catalog se remove ho chuka hai.";
+  } else if (errType === "episode" || errType === "fandub") {
+    statusTag.textContent = "STREAM · 404";
+    errHeadline.textContent = "You've drifted off course.";
+    errCopy.textContent = "Yeh episode stream abhi available nahi hai. Home par wapas jaakar doosra anime dekhein.";
+  }
+
+  document.getElementById("goBackBtn").addEventListener("click", () => {
+    const ref = document.referrer || "";
+    const sameOrigin = ref.startsWith(window.location.origin);
+    const sameFailedPage = sameOrigin && /\/(anime-details|watch|fan-dub-watch)/i.test(ref);
+    if (window.history.length > 1 && sameOrigin && !sameFailedPage) {
+      window.history.back();
+    } else if (sameOrigin && window.history.length > 2) {
+      window.history.go(-2);
+    } else {
+      window.location.href = "/";
+    }
+  });
+
+  const canvas = document.getElementById("pondCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+
+  // Offscreen wave heightmap for authentic water ripple interference & specular shading
+  const SIM_W = 168;
+  const SIM_H = 104;
+  let waveCurr = new Float32Array(SIM_W * SIM_H);
+  let wavePrev = new Float32Array(SIM_W * SIM_H);
+  const waveCanvas = document.createElement("canvas");
+  waveCanvas.width = SIM_W;
+  waveCanvas.height = SIM_H;
+  const waveCtx = waveCanvas.getContext("2d");
+  const waveImg = waveCtx.createImageData(SIM_W, SIM_H);
+
+  // Offscreen static pond bed (deep gradients + smooth riverbed pebbles + rock silhouettes)
+  const bedCanvas = document.createElement("canvas");
+  const bedCtx = bedCanvas.getContext("2d");
+
+  // Offscreen soft caustics texture
+  const causticCanvas = document.createElement("canvas");
+  causticCanvas.width = 256;
+  causticCanvas.height = 256;
+  const causticCtx = causticCanvas.getContext("2d");
+
+  function buildCausticTexture() {
+    const w = 256;
+    const h = 256;
+    causticCtx.clearRect(0, 0, w, h);
+    const img = causticCtx.createImageData(w, h);
+    const d = img.data;
+    for (let y = 0; y < h; y++) {
+      const ny = (y / h) * Math.PI * 2;
+      for (let x = 0; x < w; x++) {
+        const nx = (x / w) * Math.PI * 2;
+        const v1 = Math.sin(nx * 2 + Math.cos(ny * 2));
+        const v2 = Math.cos(ny * 3 - Math.sin(nx * 2 + ny));
+        const v3 = Math.sin((nx - ny) * 3 + Math.cos(nx * 2));
+        const sum = Math.abs(v1 + v2 * 0.7 + v3 * 0.5);
+        const ridge = Math.pow(Math.max(0, 1 - sum * 0.45), 3.2);
+        const idx = (y * w + x) * 4;
+        d[idx] = 165;
+        d[idx + 1] = 212;
+        d[idx + 2] = 198;
+        d[idx + 3] = Math.round(ridge * 68);
+      }
+    }
+    causticCtx.putImageData(img, 0, 0);
+  }
+
+  function buildPondBed() {
+    bedCanvas.width = width;
+    bedCanvas.height = height;
+
+    // Deep abyssal teal base
+    const grad = bedCtx.createRadialGradient(
+      width * 0.52, height * 0.48, Math.min(width, height) * 0.05,
+      width * 0.5, height * 0.5, Math.max(width, height) * 0.8
+    );
+    grad.addColorStop(0, "#12383e");
+    grad.addColorStop(0.45, "#0b2429");
+    grad.addColorStop(0.85, "#071619");
+    grad.addColorStop(1, "#040d10");
+    bedCtx.fillStyle = grad;
+    bedCtx.fillRect(0, 0, width, height);
+
+    // Subtle organic submerged moss & depth clouds
+    const clouds = [
+      [0.2, 0.28, 0.34, "rgba(25, 72, 68, 0.16)"],
+      [0.82, 0.72, 0.36, "rgba(22, 64, 62, 0.18)"],
+      [0.65, 0.2, 0.28, "rgba(18, 55, 58, 0.14)"],
+      [0.28, 0.78, 0.32, "rgba(15, 48, 50, 0.16)"]
+    ];
+    clouds.forEach(([cx, cy, r, col]) => {
+      const rg = bedCtx.createRadialGradient(width * cx, height * cy, 0, width * cx, height * cy, Math.max(width, height) * r);
+      rg.addColorStop(0, col);
+      rg.addColorStop(1, "rgba(7, 22, 25, 0)");
+      bedCtx.fillStyle = rg;
+      bedCtx.fillRect(0, 0, width, height);
+    });
+
+    // Submerged smooth river stones along the corners (like natural pond borders)
+    const corners = [
+      { x: 0.03, y: 0.05, rx: 110, ry: 68, rot: 0.35 },
+      { x: 0.11, y: 0.02, rx: 64, ry: 44, rot: -0.2 },
+      { x: 0.96, y: 0.08, rx: 118, ry: 74, rot: -0.4 },
+      { x: 0.04, y: 0.93, rx: 126, ry: 78, rot: -0.25 },
+      { x: 0.14, y: 0.98, rx: 72, ry: 46, rot: 0.18 },
+      { x: 0.95, y: 0.92, rx: 132, ry: 82, rot: 0.42 },
+      { x: 0.85, y: 0.98, rx: 74, ry: 46, rot: -0.15 }
+    ];
+    corners.forEach(c => {
+      const scale = Math.max(0.65, Math.min(1.25, Math.min(width, height) / 760));
+      bedCtx.save();
+      bedCtx.translate(c.x * width, c.y * height);
+      bedCtx.rotate(c.rot);
+      bedCtx.beginPath();
+      bedCtx.ellipse(0, 0, c.rx * scale, c.ry * scale, 0, 0, Math.PI * 2);
+      const sg = bedCtx.createLinearGradient(-c.rx * scale, -c.ry * scale, c.rx * scale, c.ry * scale);
+      sg.addColorStop(0, "rgba(26, 44, 42, 0.92)");
+      sg.addColorStop(0.55, "rgba(12, 24, 25, 0.95)");
+      sg.addColorStop(1, "rgba(4, 10, 12, 0.98)");
+      bedCtx.fillStyle = sg;
+      bedCtx.shadowColor = "rgba(0,0,0,0.65)";
+      bedCtx.shadowBlur = 24;
+      bedCtx.fill();
+
+      // Soft rim highlight on wet stone
+      bedCtx.strokeStyle = "rgba(148, 190, 174, 0.14)";
+      bedCtx.lineWidth = 1.5;
+      bedCtx.stroke();
+      bedCtx.restore();
+    });
+  }
+
+  // Real-time Koi species definitions (Kohaku, Sanke, Yamabuki Ogon, Showa, Platinum-Orange)
+  const KOI_TYPES = [
+    {
+      name: "Kohaku",
+      base: "#f4f2ec",
+      belly: "#d7d8d2",
+      patches: [
+        { pos: 0.18, len: 0.2, off: 0.08, col: "#e44c26" },
+        { pos: 0.48, len: 0.24, off: -0.06, col: "#de3e1a" },
+        { pos: 0.74, len: 0.12, off: 0.05, col: "#e44c26" }
+      ],
+      spots: [],
+      finColor: "rgba(248, 244, 238, 0.62)",
+      tailAccent: "rgba(232, 92, 52, 0.45)"
+    },
+    {
+      name: "Sanke",
+      base: "#f3f1eb",
+      belly: "#cfd2cc",
+      patches: [
+        { pos: 0.2, len: 0.18, off: -0.05, col: "#e75428" },
+        { pos: 0.56, len: 0.2, off: 0.08, col: "#d9411c" }
+      ],
+      spots: [
+        { pos: 0.34, r: 0.065, off: 0.15, col: "#171c20" },
+        { pos: 0.68, r: 0.055, off: -0.18, col: "#14181c" },
+        { pos: 0.81, r: 0.04, off: 0.06, col: "#14181c" }
+      ],
+      finColor: "rgba(246, 245, 240, 0.58)",
+      tailAccent: "rgba(25, 28, 32, 0.35)"
+    },
+    {
+      name: "Yamabuki Ogon",
+      base: "#f0b43c",
+      belly: "#c8861e",
+      patches: [
+        { pos: 0.35, len: 0.36, off: 0, col: "#f6c959" },
+        { pos: 0.15, len: 0.14, off: 0, col: "#e69e28" }
+      ],
+      spots: [],
+      finColor: "rgba(250, 214, 120, 0.65)",
+      tailAccent: "rgba(255, 226, 148, 0.55)"
+    },
+    {
+      name: "Showa",
+      base: "#f2efe8",
+      belly: "#cfd3ce",
+      patches: [
+        { pos: 0.14, len: 0.14, off: -0.04, col: "#e34424" },
+        { pos: 0.44, len: 0.24, off: 0.12, col: "#e34424" },
+        { pos: 0.72, len: 0.16, off: -0.08, col: "#1e2429" }
+      ],
+      spots: [
+        { pos: 0.28, r: 0.042, off: -0.45, col: "#171c20" },
+        { pos: 0.58, r: 0.045, off: 0.42, col: "#171c20" }
+      ],
+      finColor: "rgba(232, 236, 235, 0.55)",
+      tailAccent: "rgba(236, 236, 234, 0.45)"
+    },
+    {
+      name: "Asagi / Ochiba",
+      base: "#8ea2a4",
+      belly: "#607579",
+      patches: [
+        { pos: 0.26, len: 0.24, off: 0.06, col: "#c97a49" },
+        { pos: 0.62, len: 0.22, off: -0.06, col: "#b86b3d" }
+      ],
+      spots: [],
+      finColor: "rgba(222, 165, 122, 0.58)",
+      tailAccent: "rgba(218, 152, 108, 0.48)"
+    }
+  ];
+
+  // Anatomical Koi width profile from snout (t=0) to tail peduncle (t=1)
+  function koiWidth(t) {
+    if (t < 0.24) {
+      // Smooth rounded snout widening to muscular shoulders
+      return Math.pow(t / 0.24, 0.58) * 1.0;
+    }
+    // Gentle athletic taper down to narrow tail base
+    const u = (t - 0.24) / 0.76;
+    return Math.max(0.14, 1.0 - Math.pow(u, 1.18) * 0.86);
+  }
+
+  class KoiFish {
+    constructor(idx, initialSpread) {
+      const style = KOI_TYPES[idx % KOI_TYPES.length];
+      this.style = style;
+      this.depth = 0.35 + (idx % 4) * 0.2; // 0.35 (deeper) .. 0.95 (near surface)
+      this.length = (68 + (idx % 4) * 18) * (0.78 + this.depth * 0.3);
+      this.maxRadius = this.length * 0.145;
+      this.spineCount = 15;
+      this.segLen = this.length / (this.spineCount - 1);
+
+      const angle = (idx / 9) * Math.PI * 2 + Math.random() * 0.7;
+      const dist = initialSpread ? (0.18 + Math.random() * 0.3) * Math.min(width || 1000, height || 700) : 0;
+      this.x = (width || 1000) * 0.5 + Math.cos(angle) * dist;
+      this.y = (height || 700) * 0.5 + Math.sin(angle) * dist;
+      this.heading = angle + Math.PI * 0.5;
+      this.targetTurn = 0;
+      this.baseSpeed = (34 + (idx % 3) * 11) * (0.85 + this.depth * 0.28);
+      this.speed = this.baseSpeed;
+      this.boost = 0;
+      this.swimPhase = Math.random() * Math.PI * 2;
+      this.turnTimer = 1 + Math.random() * 3;
+      this.wakeTimer = 0;
+
+      this.spine = [];
+      for (let i = 0; i < this.spineCount; i++) {
+        this.spine.push({
+          x: this.x - Math.cos(this.heading) * i * this.segLen,
+          y: this.y - Math.sin(this.heading) * i * this.segLen,
+          angle: this.heading
+        });
+      }
+    }
+
+    startleFrom(px, py) {
+      const dx = this.x - px;
+      const dy = this.y - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 230 && dist > 1) {
+        const fleeAngle = Math.atan2(dy, dx);
+        let diff = fleeAngle - this.heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.heading += diff * 0.55;
+        this.boost = Math.max(this.boost, (1 - dist / 230) * 85);
+      }
+    }
+
+    update(dt, others) {
+      const motionScale = prefersReduced ? 0.25 : 1;
+      const dts = dt * motionScale;
+
+      this.turnTimer -= dts;
+      if (this.turnTimer <= 0) {
+        this.turnTimer = 1.6 + Math.random() * 3.4;
+        this.targetTurn = (Math.random() - 0.5) * 0.9;
+      }
+
+      // Soft edge steering back into pond
+      const margin = Math.max(95, this.length * 1.15);
+      let steerX = 0;
+      let steerY = 0;
+      if (this.x < margin) steerX += (margin - this.x) / margin;
+      if (this.x > width - margin) steerX -= (this.x - (width - margin)) / margin;
+      if (this.y < margin) steerY += (margin - this.y) / margin;
+      if (this.y > height - margin) steerY -= (this.y - (height - margin)) / margin;
+
+      // Subtle separation from other fish at similar depth
+      for (let i = 0; i < others.length; i++) {
+        const o = others[i];
+        if (o === this) continue;
+        const dx = this.x - o.x;
+        const dy = this.y - o.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0 && d < 95) {
+          const w = (95 - d) / 95;
+          steerX += (dx / d) * w * 0.65;
+          steerY += (dy / d) * w * 0.65;
+        }
+      }
+
+      if (steerX !== 0 || steerY !== 0) {
+        const desired = Math.atan2(steerY, steerX);
+        let diff = desired - this.heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.heading += diff * Math.min(1, dts * 2.2);
+      } else {
+        this.heading += this.targetTurn * dts * 0.72;
+      }
+
+      this.boost = Math.max(0, this.boost - dt * 52);
+      this.speed = this.baseSpeed + this.boost;
+      this.swimPhase += dts * (4.2 + this.speed * 0.065);
+
+      // Move head with subtle nose yaw
+      const headSway = Math.sin(this.swimPhase) * 0.06;
+      const moveAngle = this.heading + headSway;
+      this.x += Math.cos(moveAngle) * this.speed * dts;
+      this.y += Math.sin(moveAngle) * this.speed * dts;
+
+      // Update spine chain with real traveling S-wave kinematics
+      this.spine[0].x = this.x;
+      this.spine[0].y = this.y;
+      this.spine[0].angle = moveAngle;
+
+      for (let i = 1; i < this.spineCount; i++) {
+        const prev = this.spine[i - 1];
+        const curr = this.spine[i];
+        const dx = prev.x - curr.x;
+        const dy = prev.y - curr.y;
+        let segAngle = Math.atan2(dy, dx);
+
+        // Add organic traveling muscle wave increasing smoothly toward tail
+        const t = i / (this.spineCount - 1);
+        const wave = Math.sin(this.swimPhase - t * 3.8) * (0.045 + Math.pow(t, 1.55) * 0.24);
+        segAngle += wave * dts * 9;
+
+        curr.x = prev.x - Math.cos(segAngle) * this.segLen;
+        curr.y = prev.y - Math.sin(segAngle) * this.segLen;
+        curr.angle = segAngle;
+      }
+
+      // Near-surface koi occasionally leave gentle ripples
+      if (!prefersReduced && this.depth > 0.65) {
+        this.wakeTimer += dt * (this.boost > 8 ? 3.5 : 1);
+        if (this.wakeTimer > 0.38) {
+          this.wakeTimer = 0;
+          const tail = this.spine[this.spineCount - 1];
+          disturbWater(tail.x, tail.y, 0.38 + (this.boost > 8 ? 0.5 : 0), 1.3);
+        }
+      }
+    }
+
+    draw(targetCtx) {
+      const spine = this.spine;
+      const n = spine.length;
+      const leftPts = new Array(n);
+      const rightPts = new Array(n);
+
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const r = koiWidth(t) * this.maxRadius;
+        const perp = spine[i].angle + Math.PI * 0.5;
+        const px = Math.cos(perp) * r;
+        const py = Math.sin(perp) * r;
+        leftPts[i] = { x: spine[i].x + px, y: spine[i].y + py };
+        rightPts[i] = { x: spine[i].x - px, y: spine[i].y - py };
+      }
+
+      const depthAlpha = 0.58 + this.depth * 0.38;
+      const shadowOffset = 10 + (1 - this.depth) * 14;
+
+      // 1. Soft pond-bed shadow underneath the koi
+      targetCtx.save();
+      targetCtx.translate(shadowOffset * 0.55, shadowOffset);
+      targetCtx.globalAlpha = 0.28 * this.depth;
+      targetCtx.fillStyle = "#02090b";
+      this._traceBodyPath(targetCtx, spine, leftPts, rightPts);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      targetCtx.save();
+      targetCtx.globalAlpha = depthAlpha;
+
+      // 2. Pectoral & Pelvic fins (translucent fluttering fins)
+      const pec = spine[3];
+      const pel = spine[7];
+      const finFlutter = Math.sin(this.swimPhase - 0.8) * 0.22;
+      this._drawFin(targetCtx, pec.x, pec.y, pec.angle + 1.05 + finFlutter, this.length * 0.22, this.maxRadius * 1.15, true);
+      this._drawFin(targetCtx, pec.x, pec.y, pec.angle - 1.05 - finFlutter, this.length * 0.22, this.maxRadius * 1.15, false);
+      this._drawFin(targetCtx, pel.x, pel.y, pel.angle + 0.95 - finFlutter * 0.6, this.length * 0.12, this.maxRadius * 0.65, true);
+      this._drawFin(targetCtx, pel.x, pel.y, pel.angle - 0.95 + finFlutter * 0.6, this.length * 0.12, this.maxRadius * 0.65, false);
+
+      // 3. Flowing Split Caudal (Tail) Fin
+      const tailBase = spine[n - 1];
+      const tailPrev = spine[n - 2];
+      const tailAng = Math.atan2(tailPrev.y - tailBase.y, tailPrev.x - tailBase.x);
+      const tailFlick = Math.sin(this.swimPhase - 3.9) * 0.28;
+      this._drawTailFin(targetCtx, tailBase.x, tailBase.y, tailAng + Math.PI + tailFlick);
+
+      // 4. Main Body Shape + Multi-color Koi Markings Clipped Inside
+      targetCtx.save();
+      this._traceBodyPath(targetCtx, spine, leftPts, rightPts);
+      targetCtx.clip();
+
+      // Base body coat
+      targetCtx.fillStyle = this.style.base;
+      targetCtx.fillRect(this.x - this.length * 1.4, this.y - this.length * 1.4, this.length * 2.8, this.length * 2.8);
+
+      // Organic color patches that bend dynamically along the live spine!
+      for (let p = 0; p < this.style.patches.length; p++) {
+        const patch = this.style.patches[p];
+        const idxCenter = Math.min(n - 2, Math.max(1, Math.round(patch.pos * (n - 1))));
+        const pt = spine[idxCenter];
+        const perp = pt.angle + Math.PI * 0.5;
+        const px = pt.x + Math.cos(perp) * patch.off * this.maxRadius;
+        const py = pt.y + Math.sin(perp) * patch.off * this.maxRadius;
+        targetCtx.save();
+        targetCtx.translate(px, py);
+        targetCtx.rotate(pt.angle);
+        targetCtx.fillStyle = patch.col;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, this.length * patch.len * 0.55, this.maxRadius * 0.92, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      // Ink black Sumi flank markings for Sanke / Showa
+      for (let s = 0; s < this.style.spots.length; s++) {
+        const spot = this.style.spots[s];
+        const idxCenter = Math.min(n - 2, Math.max(1, Math.round(spot.pos * (n - 1))));
+        const pt = spine[idxCenter];
+        const perp = pt.angle + Math.PI * 0.5;
+        const sx = pt.x + Math.cos(perp) * spot.off * this.maxRadius;
+        const sy = pt.y + Math.sin(perp) * spot.off * this.maxRadius;
+        targetCtx.save();
+        targetCtx.translate(sx, sy);
+        targetCtx.rotate(pt.angle + 0.35 * (spot.off >= 0 ? 1 : -1));
+        targetCtx.fillStyle = spot.col;
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 0, this.length * spot.r * 1.45, this.length * spot.r * 0.72, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      // Subtle 3D cylindrical volume shading + wet dorsal highlight
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+      targetCtx.strokeStyle = "rgba(8, 28, 30, 0.24)";
+      targetCtx.lineWidth = this.maxRadius * 2.15;
+      targetCtx.beginPath();
+      for (let i = 0; i < n; i++) {
+        if (i === 0) targetCtx.moveTo(spine[i].x, spine[i].y);
+        else targetCtx.lineTo(spine[i].x, spine[i].y);
+      }
+      targetCtx.stroke();
+
+      // Re-brighten center spine with wet specular sheen
+      targetCtx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      targetCtx.lineWidth = this.maxRadius * 0.62;
+      targetCtx.beginPath();
+      for (let i = 1; i < n - 3; i++) {
+        if (i === 1) targetCtx.moveTo(spine[i].x, spine[i].y);
+        else targetCtx.lineTo(spine[i].x, spine[i].y);
+      }
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      // 5. Dorsal fin ridge waving along center spine
+      targetCtx.save();
+      targetCtx.strokeStyle = this.style.finColor;
+      targetCtx.lineWidth = Math.max(1.8, this.maxRadius * 0.28);
+      targetCtx.lineCap = "round";
+      targetCtx.beginPath();
+      for (let i = 4; i <= 10; i++) {
+        const t = i / (n - 1);
+        const ridgeShift = Math.sin(this.swimPhase - t * 4.2 + 0.5) * this.maxRadius * 0.24;
+        const perp = spine[i].angle + Math.PI * 0.5;
+        const rx = spine[i].x + Math.cos(perp) * ridgeShift;
+        const ry = spine[i].y + Math.sin(perp) * ridgeShift;
+        if (i === 4) targetCtx.moveTo(rx, ry);
+        else targetCtx.lineTo(rx, ry);
+      }
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      // 6. Tiny glassy eyes near the head
+      const head = spine[1];
+      const eyePerp = head.angle + Math.PI * 0.5;
+      const eyeSpread = this.maxRadius * 0.56;
+      const eyeR = Math.max(1.4, this.maxRadius * 0.14);
+      [-1, 1].forEach(side => {
+        const ex = head.x + Math.cos(eyePerp) * eyeSpread * side;
+        const ey = head.y + Math.sin(eyePerp) * eyeSpread * side;
+        targetCtx.fillStyle = "#0a0e11";
+        targetCtx.beginPath();
+        targetCtx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = "rgba(255,255,255,0.7)";
+        targetCtx.beginPath();
+        targetCtx.arc(ex - eyeR * 0.25, ey - eyeR * 0.25, eyeR * 0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+
+      // Subtle underwater water-tint veil on deeper koi
+      if (this.depth < 0.8) {
+        targetCtx.save();
+        this._traceBodyPath(targetCtx, spine, leftPts, rightPts);
+        targetCtx.fillStyle = `rgba(9, 34, 38, ${(0.8 - this.depth) * 0.62})`;
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      targetCtx.restore();
+    }
+
+    _traceBodyPath(targetCtx, spine, leftPts, rightPts) {
+      const n = spine.length;
+      const snoutAngle = spine[0].angle;
+      const snoutTipX = spine[0].x + Math.cos(snoutAngle) * this.maxRadius * 0.58;
+      const snoutTipY = spine[0].y + Math.sin(snoutAngle) * this.maxRadius * 0.58;
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(snoutTipX, snoutTipY);
+      targetCtx.quadraticCurveTo(
+        leftPts[0].x + Math.cos(snoutAngle) * this.maxRadius * 0.3,
+        leftPts[0].y + Math.sin(snoutAngle) * this.maxRadius * 0.3,
+        leftPts[1].x,
+        leftPts[1].y
+      );
+      for (let i = 1; i < n - 1; i++) {
+        const xc = (leftPts[i].x + leftPts[i + 1].x) * 0.5;
+        const yc = (leftPts[i].y + leftPts[i + 1].y) * 0.5;
+        targetCtx.quadraticCurveTo(leftPts[i].x, leftPts[i].y, xc, yc);
+      }
+      targetCtx.lineTo(rightPts[n - 1].x, rightPts[n - 1].y);
+      for (let i = n - 1; i > 1; i--) {
+        const xc = (rightPts[i].x + rightPts[i - 1].x) * 0.5;
+        const yc = (rightPts[i].y + rightPts[i - 1].y) * 0.5;
+        targetCtx.quadraticCurveTo(rightPts[i].x, rightPts[i].y, xc, yc);
+      }
+      targetCtx.quadraticCurveTo(
+        rightPts[0].x + Math.cos(snoutAngle) * this.maxRadius * 0.3,
+        rightPts[0].y + Math.sin(snoutAngle) * this.maxRadius * 0.3,
+        snoutTipX,
+        snoutTipY
+      );
+      targetCtx.closePath();
+    }
+
+    _drawFin(targetCtx, x, y, angle, len, spread, mirror) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.rotate(angle);
+      const s = mirror ? 1 : -1;
+      const g = targetCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, this.style.finColor);
+      g.addColorStop(1, "rgba(255, 255, 255, 0.08)");
+      targetCtx.fillStyle = g;
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, 0);
+      targetCtx.quadraticCurveTo(len * 0.55, -spread * 0.45 * s, len, spread * 0.12 * s);
+      targetCtx.quadraticCurveTo(len * 0.48, spread * 0.55 * s, 0, 0);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    _drawTailFin(targetCtx, x, y, angle) {
+      const len = this.length * 0.28;
+      const fan = this.maxRadius * 1.15;
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.rotate(angle);
+
+      const g = targetCtx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, this.style.finColor);
+      g.addColorStop(0.6, this.style.tailAccent);
+      g.addColorStop(1, "rgba(255, 255, 255, 0.05)");
+      targetCtx.fillStyle = g;
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, 0);
+      targetCtx.bezierCurveTo(len * 0.45, -fan * 0.9, len * 0.92, -fan * 0.95, len, -fan * 0.52);
+      targetCtx.quadraticCurveTo(len * 0.62, 0, len, fan * 0.52);
+      targetCtx.bezierCurveTo(len * 0.92, fan * 0.95, len * 0.45, fan * 0.9, 0, 0);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+  }
+
+  // Floating lotus lily pads around pond margins
+  const LILY_PAD_SPECS = [
+    { x: 0.11, y: 0.38, r: 44, rot: 0.6, phase: 0.2, flower: false },
+    { x: 0.14, y: 0.80, r: 52, rot: -1.1, phase: 1.4, flower: true },
+    { x: 0.23, y: 0.87, r: 30, rot: 2.3, phase: 2.1, flower: false },
+    { x: 0.86, y: 0.24, r: 48, rot: -2.4, phase: 0.9, flower: false },
+    { x: 0.78, y: 0.15, r: 34, rot: 0.9, phase: 2.9, flower: false },
+    { x: 0.90, y: 0.33, r: 28, rot: 1.7, phase: 3.6, flower: false },
+    { x: 0.86, y: 0.82, r: 50, rot: 2.8, phase: 1.8, flower: false },
+    { x: 0.76, y: 0.91, r: 31, rot: -0.5, phase: 4.2, flower: false }
+  ];
+
+  // Floating surface motes / petals
+  const motes = Array.from({ length: 24 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1 + Math.random() * 2.1,
+    vx: (Math.random() - 0.5) * 0.008,
+    vy: (Math.random() - 0.5) * 0.008,
+    a: 0.2 + Math.random() * 0.55
+  }));
+
+  const fishList = Array.from({ length: 9 }, (_, i) => new KoiFish(i, true));
+
+  function disturbWater(px, py, strength, radiusPx) {
+    const gx = (px / Math.max(1, width)) * SIM_W;
+    const gy = (py / Math.max(1, height)) * SIM_H;
+    const rad = Math.max(1, Math.round((radiusPx || 2.2)));
+    const ix = Math.round(gx);
+    const iy = Math.round(gy);
+    for (let dy = -rad; dy <= rad; dy++) {
+      const y = iy + dy;
+      if (y <= 1 || y >= SIM_H - 1) continue;
+      for (let dx = -rad; dx <= rad; dx++) {
+        const x = ix + dx;
+        if (x <= 1 || x >= SIM_W - 1) continue;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= rad) {
+          const falloff = 1 - dist / (rad + 0.01);
+          wavePrev[y * SIM_W + x] += strength * 190 * falloff;
+        }
+      }
+    }
+  }
+
+  function stepWaterSimulation() {
+    const damping = 0.976;
+    for (let y = 1; y < SIM_H - 1; y++) {
+      const row = y * SIM_W;
+      for (let x = 1; x < SIM_W - 1; x++) {
+        const idx = row + x;
+        const val =
+          (wavePrev[idx - 1] +
+            wavePrev[idx + 1] +
+            wavePrev[idx - SIM_W] +
+            wavePrev[idx + SIM_W]) *
+            0.5 -
+          waveCurr[idx];
+        waveCurr[idx] = val * damping;
+      }
+    }
+
+    // Swap buffers
+    const tmp = wavePrev;
+    wavePrev = waveCurr;
+    waveCurr = tmp;
+
+    // Render water surface specular + shadow shading into waveImg
+    const data = waveImg.data;
+    for (let y = 1; y < SIM_H - 1; y++) {
+      const row = y * SIM_W;
+      for (let x = 1; x < SIM_W - 1; x++) {
+        const idx = row + x;
+        const nx = wavePrev[idx + 1] - wavePrev[idx - 1];
+        const ny = wavePrev[idx + SIM_W] - wavePrev[idx - SIM_W];
+        const slope = nx * -0.55 + ny * -0.82;
+        const p = idx * 4;
+        if (slope > 0.6) {
+          const spec = Math.min(185, slope * 3.1);
+          data[p] = 188;
+          data[p + 1] = 224;
+          data[p + 2] = 212;
+          data[p + 3] = spec;
+        } else if (slope < -0.6) {
+          const shade = Math.min(125, -slope * 2.1);
+          data[p] = 3;
+          data[p + 1] = 13;
+          data[p + 2] = 16;
+          data[p + 3] = shade;
+        } else {
+          data[p + 3] = 0;
+        }
+      }
+    }
+    waveCtx.putImageData(waveImg, 0, 0);
+  }
+
+  function drawLilyPads(time) {
+    const scale = Math.max(0.58, Math.min(1.18, Math.min(width, height) / 760));
+    LILY_PAD_SPECS.forEach(spec => {
+      const bobX = Math.sin(time * 0.55 + spec.phase) * 3.2;
+      const bobY = Math.cos(time * 0.45 + spec.phase) * 2.6;
+      const px = spec.x * width + bobX;
+      const py = spec.y * height + bobY;
+      const r = spec.r * scale;
+
+      // Soft shadow beneath lily pad
+      ctx.save();
+      ctx.translate(px + 6 * scale, py + 10 * scale);
+      ctx.rotate(spec.rot + Math.sin(time * 0.35 + spec.phase) * 0.04);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r * 1.02, 0.22, Math.PI * 2 - 0.22);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(2, 10, 12, 0.42)";
+      ctx.fill();
+      ctx.restore();
+
+      // Leaf body with classic V-notch
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(spec.rot + Math.sin(time * 0.35 + spec.phase) * 0.04);
+
+      const lg = ctx.createRadialGradient(-r * 0.22, -r * 0.22, r * 0.06, 0, 0, r);
+      lg.addColorStop(0, "#5e8f48");
+      lg.addColorStop(0.55, "#426f34");
+      lg.addColorStop(0.92, "#2f5326");
+      lg.addColorStop(1, "#243f1d");
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, 0.2, Math.PI * 2 - 0.2);
+      ctx.closePath();
+      ctx.fillStyle = lg;
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(162, 208, 126, 0.25)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Radial leaf veins
+      ctx.strokeStyle = "rgba(146, 194, 114, 0.22)";
+      ctx.lineWidth = 1;
+      for (let v = 0; v < 9; v++) {
+        const va = 0.45 + (v / 8) * (Math.PI * 2 - 0.9);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(
+          Math.cos(va + 0.08) * r * 0.55,
+          Math.sin(va + 0.08) * r * 0.55,
+          Math.cos(va) * r * 0.88,
+          Math.sin(va) * r * 0.88
+        );
+        ctx.stroke();
+      }
+
+      // Delicate lotus blossom on one corner pad
+      if (spec.flower) {
+        const fr = r * 0.34;
+        for (let p = 0; p < 8; p++) {
+          const pa = (p / 8) * Math.PI * 2;
+          ctx.save();
+          ctx.translate(-r * 0.18, -r * 0.1);
+          ctx.rotate(pa);
+          ctx.fillStyle = p % 2 === 0 ? "rgba(248, 224, 228, 0.92)" : "rgba(236, 174, 188, 0.88)";
+          ctx.beginPath();
+          ctx.ellipse(fr * 0.55, 0, fr * 0.58, fr * 0.24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = "#f2c652";
+        ctx.beginPath();
+        ctx.arc(-r * 0.18, -r * 0.1, fr * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildPondBed();
+  }
+
+  // Pointer & ambient pond interactions
+  let lastPointerWave = 0;
+  function handlePointer(clientX, clientY, strong) {
+    const now = performance.now();
+    if (!strong && now - lastPointerWave < 36) return;
+    lastPointerWave = now;
+    disturbWater(clientX, clientY, strong ? 1.55 : 0.72, strong ? 3 : 2);
+    if (strong) {
+      fishList.forEach(f => f.startleFrom(clientX, clientY));
+    }
+  }
+
+  canvas.addEventListener("pointerdown", e => handlePointer(e.clientX, e.clientY, true));
+  canvas.addEventListener("pointermove", e => handlePointer(e.clientX, e.clientY, false));
+
+  let ambientTimer = 0;
+  let lastTime = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    const t = now * 0.001;
+
+    // Gentle ambient raindrops/ripples so the pond always feels alive
+    if (!prefersReduced) {
+      ambientTimer += dt;
+      if (ambientTimer > 1.35) {
+        ambientTimer = 0;
+        disturbWater(
+          width * (0.12 + Math.random() * 0.76),
+          height * (0.12 + Math.random() * 0.76),
+          0.62,
+          2.2
+        );
+      }
+    }
+
+    // 1. Static deep pond bed
+    ctx.drawImage(bedCanvas, 0, 0, width, height);
+
+    // 2. Drifting underwater caustic light web
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.28;
+    const cw = Math.max(width, 512) * 0.9;
+    const ch = Math.max(height, 512) * 0.9;
+    const ox = ((t * 18) % cw);
+    const oy = ((t * 12) % ch);
+    for (let gx = -cw; gx < width + cw; gx += cw) {
+      for (let gy = -ch; gy < height + ch; gy += ch) {
+        ctx.drawImage(causticCanvas, gx + ox * 0.35, gy + oy * 0.35, cw, ch);
+      }
+    }
+    ctx.restore();
+
+    // 3. Update & render Koi fish sorted by depth (deepest first)
+    fishList.forEach(f => f.update(dt, fishList));
+    fishList.sort((a, b) => a.depth - b.depth);
+    for (let i = 0; i < fishList.length; i++) {
+      fishList[i].draw(ctx);
+    }
+
+    // 4. Water surface ripple highlights & refraction shading
+    stepWaterSimulation();
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(waveCanvas, 0, 0, width, height);
+    ctx.restore();
+
+    // 5. Floating lily pads on the surface
+    drawLilyPads(t);
+
+    // 6. Soft surface dust/petal motes
+    ctx.save();
+    motes.forEach(m => {
+      if (!prefersReduced) {
+        m.x = (m.x + m.vx * dt + 1) % 1;
+        m.y = (m.y + m.vy * dt + 1) % 1;
+      }
+      ctx.fillStyle = `rgba(225, 244, 238, ${m.a})`;
+      ctx.beginPath();
+      ctx.arc(m.x * width, m.y * height, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    window.requestAnimationFrame(frame);
+  }
+
+  buildCausticTexture();
+  resize();
+  // Seed initial center ripple just like the Lost Current hero
+  disturbWater(width * 0.5, height * 0.52, 1.45, 3);
+  window.addEventListener("resize", resize);
+  window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

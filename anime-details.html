@@ -1307,41 +1307,37 @@ function findDbMatch(targetTitle,list) {
 async function loadAnime() {
 
   if (!animeId) {
-
-    animeContainer.innerHTML =
-      '<div class="error">❌ Anime ID nahi mila.</div>';
-
-    if (watchEpisodeBtn) {
-      watchEpisodeBtn.disabled = true;
-    }
-
-    commentsContainer.innerHTML =
-      '<div class="empty">Comments unavailable.</div>';
-
+    window.location.replace("/404?type=anime&reason=missing_id");
     return;
   }
 
-  const [currentRes,allRes] = await Promise.all([
+  let currentRes, allRes;
+  try {
+    [currentRes,allRes] = await Promise.all([
+      supabaseClient
+        .from("anime")
+        .select("*")
+        .eq("anime_id",animeId)
+        .maybeSingle(),
 
-    supabaseClient
-      .from("anime")
-      .select("*")
-      .eq("anime_id",animeId)
-      .maybeSingle(),
-
-    supabaseClient
-      .from("anime")
-      .select("anime_id,id,title,thumbnail_url,genre,season,status")
-
-  ]);
+      supabaseClient
+        .from("anime")
+        .select("anime_id,id,title,thumbnail_url,genre,season,status")
+    ]);
+  } catch (err) {
+    console.error("Anime loading error:",err);
+    window.location.replace("/404?type=anime&id=" + encodeURIComponent(animeId) + "&reason=load_error");
+    return;
+  }
 
   if (currentRes.error || !currentRes.data) {
-
     console.error("Anime loading error:",currentRes.error);
-
-    animeContainer.innerHTML =
-      '<div class="error">❌ Anime nahi mila ya database load failed.</div>';
-
+    window.location.replace(
+      "/404?type=anime&id=" +
+      encodeURIComponent(animeId) +
+      "&reason=" +
+      (currentRes.error ? "load_error" : "not_found")
+    );
     return;
   }
 

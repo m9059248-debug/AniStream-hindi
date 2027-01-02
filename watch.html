@@ -1700,8 +1700,7 @@ async function loadEpisode() {
     !Number.isInteger(Number(episodeNumber)) ||
     Number(episodeNumber) < 1
   ) {
-    showError("Anime ID ya Episode number missing hai.");
-    episodeTitle.textContent = "Episode unavailable";
+    window.location.replace("/404?type=episode&reason=missing");
     return;
   }
 
@@ -1721,15 +1720,15 @@ async function loadEpisode() {
     .eq("episode_number", Number(episodeNumber))
     .maybeSingle();
 
-  if (error) {
-    showError("Episode load failed: " + error.message);
-    showHistoryStatus("History: Episode could not load.", "#ff759f");
-    return;
-  }
-
-  if (!data) {
-    showError("Ye episode nahi mila.");
-    showHistoryStatus("History: Episode not found.", "#ff759f");
+  if (error || !data) {
+    window.location.replace(
+      "/404?type=episode&id=" +
+      encodeURIComponent(animeId) +
+      "&ep=" +
+      encodeURIComponent(episodeNumber) +
+      "&reason=" +
+      (error ? "load_error" : "not_found")
+    );
     return;
   }
 
@@ -2184,6 +2183,8 @@ checkMovie().then(async ()=>{
   if (!episodeNav.querySelector(".episode-card")) {
     loadEpisodeList();
   }
+}).catch(()=>{
+  window.location.replace("/404?type=episode&reason=load_error");
 });
 loadRecommendations();
 loadZipPackages();
