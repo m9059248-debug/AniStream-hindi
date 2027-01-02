@@ -56,6 +56,18 @@
     try { window.localStorage.removeItem(key); } catch (e) {}
   }
 
+  function safeGetSession(key) {
+    try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function safeSetSession(key, val) {
+    try { window.sessionStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function safeRemoveSession(key) {
+    try { window.sessionStorage.removeItem(key); } catch (e) {}
+  }
+
   function formatBytes(bytes) {
     var n = Number(bytes) || 0;
     if (n <= 0) return '';
@@ -135,10 +147,19 @@
   }
 
   function isDismissed(version) {
-    var dismissed = safeGetStorage(DISMISS_KEY);
-    if (!dismissed) return false;
-    // Show again automatically if a newer version is released.
-    return compareVersions(version, dismissed) <= 0;
+    var raw = safeGetSession(DISMISS_KEY);
+    if (!raw) return false;
+    try {
+      var obj = JSON.parse(raw);
+      if (obj && obj.at && (Date.now() - Number(obj.at)) >= 10 * 60 * 1000) {
+        safeRemoveSession(DISMISS_KEY);
+        return false;
+      }
+      var dismissedVer = (obj && obj.ver) ? obj.ver : raw;
+      return compareVersions(version, dismissedVer) <= 0;
+    } catch (e) {
+      return compareVersions(version, raw) <= 0;
+    }
   }
 
   function injectStyles() {
@@ -563,7 +584,10 @@
     if (!rootEl) return;
     state.hidden = true;
     setExpanded(false);
-    safeSetStorage(DISMISS_KEY, normalizeVersion(state.release.version || state.release.tagName));
+    safeSetSession(DISMISS_KEY, JSON.stringify({
+      ver: normalizeVersion(state.release.version || state.release.tagName),
+      at: Date.now()
+    }));
     rootEl.classList.remove('asi-visible');
     rootEl.classList.add('asi-hiding');
     setTopOffset(0);
@@ -706,6 +730,7 @@
   }
 
   function init() {
+    safeRemoveStorage(DISMISS_KEY);
     var cached = readCachedRelease();
     var initial = (cached && cached.data) ? cached.data : FALLBACK;
 
@@ -735,6 +760,7 @@
   window.AniStreamIsland = {
     reset: function () {
       safeRemoveStorage(DISMISS_KEY);
+      safeRemoveSession(DISMISS_KEY);
       var cached = readCachedRelease();
       var rel = (cached && cached.data) ? cached.data : FALLBACK;
       if (state.mounted && rootEl) {
