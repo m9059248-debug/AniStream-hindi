@@ -7,15 +7,16 @@
 <script>if(/\/index\.html$/i.test(location.pathname)&&window.history&&history.replaceState){history.replaceState(null,"",location.pathname.replace(/\/index\.html$/i,"/")+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
-<title>AniStream — Anime Series & Movies in Hindi</title>
-<meta name="title" content="AniStream — Anime Series & Movies in Hindi">
-<meta name="description" content="Stream high-quality Anime Series and Anime Movies with Hindi audio on demand.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>AniStream — Anime Series & Movies in Hindi, English & Japanese</title>
+<meta name="title" content="AniStream — Anime Series & Movies in Hindi, English & Japanese">
+<meta name="description" content="Stream high-quality Anime Series, Movies, Multi-Audio (Hindi, English, Japanese, Tamil, Telugu) and Fan Dub on AniStream.">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AniStream">
 <meta property="og:url" content="https://anistreamhindi.in/">
-<meta property="og:title" content="AniStream — Watch Anime in Hindi">
-<meta property="og:description" content="Stream high-quality Anime Series and Anime Movies in Hindi Dub on AniStream.">
+<meta property="og:title" content="AniStream — Watch Anime in Hindi, English & Japanese">
+<meta property="og:description" content="Stream high-quality Anime Series, Movies, Multi-Audio and Fan Dub on AniStream.">
 <meta property="og:image" content="https://anistreamhindi.in/og-image.jpg">
 <meta property="og:image:secure_url" content="https://anistreamhindi.in/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -986,7 +987,7 @@ header{
   </section>
 </main>
 
-<footer>© 2026 AniStream · High Quality Anime Discovery</footer>
+<footer>© 2027 AniStream · High Quality Anime Discovery</footer>
 
 <nav class="bottom-nav">
   <a href="#home" class="active" aria-label="Home"><em>Home</em><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span></a>
@@ -1476,7 +1477,7 @@ function closeFanDubModal(){
 
 $("fanDubOpenSmartlinkBtn")?.addEventListener("click",()=>{
   const targetUrl=safeImageUrl(fanDubSmartlink)||"https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
-  const opened=window.open(targetUrl,"_blank");
+  const opened=window.open(targetUrl,"_blank","noopener,noreferrer");
   const txt=$("fanDubUnlockText");
   if(!opened){
     if(txt)txt.textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";
@@ -1573,24 +1574,41 @@ async function loadRecentEpisodes(){
 }
 
 async function loadAnimeLikes(){
-  const counts={},mine=new Set(),pageSize=1000;
-  let offset=0;
+  const counts={},mine=new Set();
   const voter=getVoterId();
 
   try{
-    while(true){
-      const {data,error}=await supabaseClient.from("anime_likes")
-        .select("anime_id,voter_id")
-        .range(offset,offset+pageSize-1);
-      if(error)throw error;
-      const rows=data||[];
-      rows.forEach(row=>{
+    const [countsRes,mineRes]=await Promise.all([
+      supabaseClient.rpc("get_anime_like_counts"),
+      voter
+        ? supabaseClient.from("anime_likes").select("anime_id").eq("voter_id",voter)
+        : Promise.resolve({data:[],error:null})
+    ]);
+    if(!countsRes.error && Array.isArray(countsRes.data)){
+      countsRes.data.forEach(row=>{
         const id=String(row.anime_id);
-        counts[id]=(counts[id]||0)+1;
-        if(row.voter_id===voter)mine.add(id);
+        counts[id]=Number(row.like_count)||0;
       });
-      if(rows.length<pageSize)break;
-      offset+=pageSize;
+      if(!mineRes.error && Array.isArray(mineRes.data)){
+        mineRes.data.forEach(row=>mine.add(String(row.anime_id)));
+      }
+    }else{
+      const pageSize=1000;
+      let offset=0;
+      while(true){
+        const {data,error}=await supabaseClient.from("anime_likes")
+          .select("anime_id,voter_id")
+          .range(offset,offset+pageSize-1);
+        if(error)throw error;
+        const rows=data||[];
+        rows.forEach(row=>{
+          const id=String(row.anime_id);
+          counts[id]=(counts[id]||0)+1;
+          if(row.voter_id===voter)mine.add(id);
+        });
+        if(rows.length<pageSize)break;
+        offset+=pageSize;
+      }
     }
     animeLikeCounts=counts;
     likedAnimeIds=mine;
@@ -2107,6 +2125,8 @@ setInterval(()=>{
 
 async function trackSiteVisit(){
   try{
+    const sessionFlag="anistream_visit_logged";
+    if(sessionStorage.getItem(sessionFlag)==="1")return;
     const key="anistream_visitor_id";
     let visitorId=localStorage.getItem(key);
 
@@ -2122,7 +2142,7 @@ async function trackSiteVisit(){
     if(error){
       console.warn("Visitor insert warning:",error.message);
     }else{
-      console.log("Visitor logged:",visitorId);
+      sessionStorage.setItem(sessionFlag,"1");
     }
   }catch(err){
     console.warn("Visitor track failed:",err);

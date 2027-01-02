@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#040508">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Fan Dub Anime | AniStream Hindi</title>
 <meta name="description" content="Explore fan-dub anime episodes on AniStream Hindi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -110,7 +111,8 @@ async function loadAnime(){
  });
 }
 document.getElementById("openSmartlink").addEventListener("click",()=>{
- const opened=window.open(smartlink,"_blank");
+ const targetUrl=safeUrl(smartlink)||"https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
+ const opened=window.open(targetUrl,"_blank","noopener,noreferrer");
  if(!opened){document.getElementById("unlockText").textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";return;}
  try{opened.opener=null;}catch(e){}
  const until=Date.now()+unlockHours*60*60*1000;

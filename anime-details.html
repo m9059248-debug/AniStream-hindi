@@ -5,8 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Anime Details — AniStream Hindi</title>
-<meta name="description" content="Explore anime details, episodes and Hindi dub information on AniStream Hindi.">
+<meta name="description" content="Explore anime details, episodes, Hindi, English, Japanese & Fan Dub streaming info on AniStream Hindi.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link id="canonicalUrl" rel="canonical" href="https://anistreamhindi.in/">
 <meta property="og:type" content="website">
@@ -1059,33 +1060,31 @@ function getAvatarFallback(name) {
   `);
 }
 
+function safeWebUrl(value) {
+  try {
+    const u = new URL(String(value || "").trim());
+    return ["https:", "http:"].includes(u.protocol) ? u.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 /* GET USER PROFILE PHOTO */
 
 async function getCommentAvatar(path,externalUrl) {
 
   if (path) {
-    const {data,error} = await supabaseClient
-      .storage
-      .from("avatars")
-      .createSignedUrl(path,3600);
-
-    if (!error && data?.signedUrl) {
-      return data.signedUrl;
-    }
-
-    // Public bucket fallback
-
     const {data:publicData} = supabaseClient
       .storage
       .from("avatars")
       .getPublicUrl(path);
 
     if (publicData?.publicUrl) {
-      return publicData.publicUrl;
+      return safeWebUrl(publicData.publicUrl);
     }
   }
 
-  return externalUrl || "";
+  return safeWebUrl(externalUrl);
 }
 
 /* LOAD CURRENT USER PROFILE */
@@ -1132,7 +1131,6 @@ async function refreshCommentProfile(user) {
       <img
         class="comment-profile-avatar"
         src="${escapeHtml(avatar || fallback)}"
-        onerror="this.onerror=null;this.src='${fallback}'"
         alt="Profile Photo">
 
       <div>
@@ -1143,10 +1141,18 @@ async function refreshCommentProfile(user) {
         <div class="comment-profile-status">
           ✓ Logged in
         </div>
+
       </div>
 
     </div>
   `;
+
+  const profileAvatarEl = commentProfileInfo.querySelector(".comment-profile-avatar");
+  if (profileAvatarEl) {
+    profileAvatarEl.addEventListener("error", () => {
+      profileAvatarEl.src = fallback;
+    }, { once: true });
+  }
 
   postCommentButton.disabled = false;
 }
@@ -1471,8 +1477,32 @@ async function loadZipPackagesDetails(targetAnimeId){
       const title=document.createElement("div");title.style.cssText="font-size:12px;font-weight:800;margin-bottom:4px";title.textContent=pkg.package_name||"ZIP Episode Package";
       const range=document.createElement("div");range.style.cssText="font-size:10px;color:#8e94a9;margin-bottom:9px";range.textContent=`Episodes ${pkg.start_episode}–${pkg.end_episode}`;
       const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
-      if(pkg.stream_url){const a=document.createElement("a");a.className="share-btn share-main";a.href=pkg.stream_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="▶ Stream ZIP";actions.appendChild(a);}
-      if(pkg.download_url){const a=document.createElement("a");a.className="share-btn copy-btn";a.href=ADSTERRA_SMARTLINK;a.target="_blank";a.rel="noopener noreferrer";a.textContent="⬇ Download ZIP";actions.appendChild(a);}
+      const safeStream=safeWebUrl(pkg.stream_url);
+      const safeDownload=safeWebUrl(pkg.download_url);
+      if(safeStream){const a=document.createElement("a");a.className="share-btn share-main";a.href=safeStream;a.target="_blank";a.rel="noopener noreferrer";a.textContent="▶ Stream ZIP";actions.appendChild(a);}
+      if(safeDownload){
+        const btn=document.createElement("button");
+        btn.type="button";
+        btn.className="share-btn copy-btn";
+        btn.style.cursor="pointer";
+        btn.dataset.adOpened="0";
+        btn.textContent="⬇ Download ZIP";
+        btn.addEventListener("click",()=>{
+          if(btn.dataset.adOpened!=="1"){
+            const adTab=window.open(ADSTERRA_SMARTLINK,"_blank","noopener,noreferrer");
+            if(!adTab){showWatchAdMessage("Ad page popup block ho gaya. Popup allow karke dobara click karein.","#ff759f");return;}
+            try{adTab.opener=null;}catch(_){}
+            btn.dataset.adOpened="1";
+            btn.textContent="↩ Ad ke baad — Download ZIP Now";
+            showWatchAdMessage("Ad open ho gaya hai! Wapas aakar 'Download ZIP Now' par click karein.","#00e676");
+            return;
+          }
+          window.open(safeDownload,"_blank","noopener,noreferrer");
+          btn.dataset.adOpened="0";
+          btn.textContent="⬇ Download ZIP";
+        });
+        actions.appendChild(btn);
+      }
       card.append(title,range,actions);wrap.appendChild(card);
     });
   }catch(error){
@@ -1509,7 +1539,7 @@ function handleWatchEpisodeClick() {
   }
 
   if (watchEpisodeBtn.dataset.adOpened !== "1") {
-    const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
+    const adTab = window.open(ADSTERRA_SMARTLINK, "_blank", "noopener,noreferrer");
 
     if (!adTab) {
       showWatchAdMessage("Ad page popup block ho gaya. Popup allow karke dobara click karein.", "#ff759f");
@@ -2326,8 +2356,7 @@ async function loadComments(targetAnimeId) {
           <img
             class="comment-avatar"
             src="${escapeHtml(avatarUrl || fallback)}"
-            alt="User Profile"
-            onerror="this.onerror=null;this.src='${fallback}'">
+            alt="User Profile">
 
           <div class="comment-author-info">
 
@@ -2356,6 +2385,13 @@ async function loadComments(targetAnimeId) {
       ${adminReplyHTML}
 
     `;
+
+    const commentAvatarEl = card.querySelector(".comment-avatar");
+    if (commentAvatarEl) {
+      commentAvatarEl.addEventListener("error", () => {
+        commentAvatarEl.src = fallback;
+      }, { once: true });
+    }
 
     commentsContainer.appendChild(card);
 

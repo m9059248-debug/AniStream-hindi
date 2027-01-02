@@ -3,6 +3,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AniStream Admin Panel</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth-security.js"></script>
@@ -1270,13 +1272,17 @@ async function autoFetchWideForForm(mode){
   }
 }
 
-/*
-  IMPORTANT: Yahan apna wahi email likho jo Supabase Authentication > Users
-  mein admin account ke liye use karoge. Placeholder ko replace karna zaroori hai.
-*/
-const ADMIN_EMAIL = "m9059248@gmail.com".toLowerCase();
 const adminRateLimiter = window.AniSecurity?.createRateLimiter("admin_login", 5, 60);
 const adminTurnstile = window.AniSecurity?.createTurnstileController("adminTurnstile", { theme: "dark" });
+
+async function verifyAdminRole(){
+  try{
+    const {data,error}=await supabaseClient.rpc("is_anistream_admin");
+    return !error && data===true;
+  }catch(e){
+    return false;
+  }
+}
 
 function setLoginMessage(type, message){
   const el=document.getElementById("adminLoginMessage");
@@ -1316,9 +1322,16 @@ function showAdminPanel(){
 }
 
 async function enforceAdminSession(session){
-  if(!session?.user || session.user.email?.toLowerCase()!==ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
-    if(session) await supabaseClient.auth.signOut();
+  if(!session?.user){
     hideAdminPanel();
+    return false;
+  }
+
+  const isAdmin=await verifyAdminRole();
+  if(!isAdmin){
+    await supabaseClient.auth.signOut();
+    hideAdminPanel();
+    setLoginMessage("error","❌ Is account ko Admin Panel access ki permission nahi hai.");
     return false;
   }
 
@@ -1352,14 +1365,8 @@ async function handleAdminLogin(event){
   const password=document.getElementById("adminLoginPassword").value;
   const button=document.getElementById("adminLoginButton");
 
-  if(!ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
-    setLoginMessage("error","❌ Pehle code mein ADMIN_EMAIL ko apne Supabase admin email se replace karo.");
-    return;
-  }
-
-  if(email!==ADMIN_EMAIL){
-    adminRateLimiter?.recordFailure();
-    setLoginMessage("error","❌ Is email ko Admin Panel access ki permission nahi hai.");
+  if(!email || !password){
+    setLoginMessage("error","❌ Email aur password dono enter karein.");
     return;
   }
 
@@ -1388,7 +1395,9 @@ async function handleAdminLogin(event){
       return;
     }
 
-    if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+    const isAdmin=await verifyAdminRole();
+    if(!isAdmin){
+      adminRateLimiter?.recordFailure();
       await supabaseClient.auth.signOut();
       setLoginMessage("error","❌ Unauthorized account.");
       return;
@@ -1422,7 +1431,9 @@ async function handleAdminPasskeyLogin(){
       }
       return;
     }
-    if(data?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+    const isAdmin=await verifyAdminRole();
+    if(!isAdmin){
+      adminRateLimiter?.recordFailure();
       await supabaseClient.auth.signOut();
       setLoginMessage("error","❌ Yeh passkey authorized admin account ki nahi hai.");
       return;
@@ -1452,8 +1463,9 @@ async function verifyAdminMfa(){
     if(chErr)throw chErr;
     const {error:verErr}=await supabaseClient.auth.mfa.verify({factorId:totp.id,challengeId:ch.id,code});
     if(verErr)throw verErr;
-    setLoginMessage("success","✅ 2FA verified!");
-    showAdminPanel();
+    const {data:sessionData}=await supabaseClient.auth.getSession();
+    const ok=await enforceAdminSession(sessionData?.session);
+    if(ok) setLoginMessage("success","✅ 2FA verified!");
   }catch(e){
     setLoginMessage("error","❌ 2FA failed: "+(e.message||"Invalid code"));
   }finally{
@@ -1461,12 +1473,13 @@ async function verifyAdminMfa(){
   }
 }
 
-/* Supabase Auth se current user verify hota hai. */
+/* Supabase Auth se current admin user verify hota hai. */
 async function getCurrentUserId(){
   try{
     const {data,error}=await supabaseClient.auth.getUser();
-    if(error || data?.user?.email?.toLowerCase()!==ADMIN_EMAIL)return null;
-    return data?.user?.id||null;
+    if(error || !data?.user?.id)return null;
+    const isAdmin=await verifyAdminRole();
+    return isAdmin ? data.user.id : null;
   }catch(e){
     return null;
   }
@@ -1482,10 +1495,6 @@ async function adminLogout(){
 async function initializeAdminAuth(){
   hideAdminPanel();
   adminTurnstile?.mount();
-
-  if(!ADMIN_EMAIL || ADMIN_EMAIL==="your_admin_email_here"){
-    setLoginMessage("error","⚠️ Setup pending: HTML code mein ADMIN_EMAIL ko apne Supabase admin email se replace karein.");
-  }
 
   const {data,error}=await supabaseClient.auth.getSession();
   const session=data?.session;
@@ -3144,8 +3153,9 @@ async function editAllEpisodes(){
     save.disabled=true;let done=0;
     try{
       for(const r of changed){
+        const rowId=r.l.Id??r.l.id;
         const stream_url=r.stream.value.trim(),download_url=r.download.value.trim();
-        const res=await supabaseClient.from("episode_links").update({stream_url,download_url}).eq("id",r.l.id).select("id");
+        const res=await supabaseClient.from("episode_links").update({stream_url,download_url}).eq("Id",rowId).select("Id");
         if(res.error)throw res.error;
         if(!res.data.length)throw new Error("Update permission nahi mili.");
         /* 720p watch link badle to main episode link bhi badlo */
@@ -3475,21 +3485,25 @@ heading.innerHTML=isActive
 ?'Popup Status: <span style="color:#00e676">🟢 ON (Live)</span>'
 :'Popup Status: <span style="color:#ff4d73">🔴 OFF (Hidden)</span>';
 
+const safeImage=fdSafeUrl(image);
+const safeBtnLink=fdSafeUrl(btnLink);
 const card=document.getElementById("popupPreviewCard");
 card.style.opacity=isActive?"1":"0.45";
 
 card.innerHTML=`
 <div class="popup-preview-close">✕</div>
-${image?`<img class="popup-preview-img" src="${escapeHtml(image)}" alt="Popup Banner" onerror="this.style.display='none'">`:""}
+${safeImage?`<img class="popup-preview-img" src="${escapeHtml(safeImage)}" alt="Popup Banner">`:""}
 <div class="popup-preview-body">
 ${badge?`<div class="popup-preview-badge">${escapeHtml(badge)}</div>`:""}
 <div class="popup-preview-title">${escapeHtml(title)}</div>
 <div class="popup-preview-msg">${escapeHtml(msg)}</div>
 <div class="popup-preview-actions">
-${btnText?`<a href="${escapeHtml(btnLink||"#")}" target="_blank" rel="noopener" class="primary" style="flex:1;text-decoration:none;padding:10px 14px">${escapeHtml(btnText)}</a>`:""}
+${btnText?`<a href="${escapeHtml(safeBtnLink||"#")}" target="_blank" rel="noopener noreferrer" class="primary" style="flex:1;text-decoration:none;padding:10px 14px">${escapeHtml(btnText)}</a>`:""}
 <button type="button" class="secondary" style="${btnText?"":"flex:1"}">Close</button>
 </div>
 </div>`;
+const previewImg=card.querySelector(".popup-preview-img");
+if(previewImg){previewImg.addEventListener("error",()=>{previewImg.style.display="none";},{once:true});}
 }
 
 async function loadPopupSettings(){

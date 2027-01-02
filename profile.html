@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#040508">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AniStream — User Profile</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -766,15 +768,15 @@ Your watching history is private and visible only to your account.
 <h3>Support</h3>
 <p>Get help, contact us or follow for updates</p>
 <div class="slinks">
-<a class="slink" href="https://t.me/Anistream_hindi" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg>Telegram</a>
-<a class="slink" href="https://instagram.com/anistream_hindi" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg>Instagram</a>
-<a class="slink" href="https://wa.me/918502926105" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>WhatsApp</a>
-<a class="slink" href="mailto:k99171561@gmail.com"><svg><use href="#i-mail"/></svg>Email Us</a>
+<a class="slink" href="https://t.me/Anistream_hindi" target="_blank" rel="noopener noreferrer"><svg><use href="#i-tg"/></svg>Telegram</a>
+<a class="slink" href="https://instagram.com/anistream_hindi" target="_blank" rel="noopener noreferrer"><svg><use href="#i-ig"/></svg>Instagram</a>
+<a class="slink" href="https://wa.me/918502926105" target="_blank" rel="noopener noreferrer"><svg><use href="#i-wa"/></svg>WhatsApp</a>
+<a class="slink" href="mailto:anistrem0975@gmail.com"><svg><use href="#i-mail"/></svg>Email Us</a>
 </div>
 </section>
 
 <div class="footer">
-© 2026 AniStream Hindi · Your anime space
+© 2027 AniStream Hindi · Your anime space
 </div>
 
 </main>
@@ -826,8 +828,11 @@ function loadLikedCount(uid){
   if(!uid||uid==='—'||likedLoadedFor===uid||!window.supabase)return;
   likedLoadedFor=uid;
   try{
+    var anonVoter='';
+    try{anonVoter=localStorage.getItem('anistream_voter_id')||'';}catch(_){}
+    var voterIds=Array.from(new Set([uid,anonVoter].filter(Boolean)));
     var client=window.supabase.createClient('https://gmacsiymybvfcxydvkla.supabase.co','sb_publishable_Li6BRvLN87cvF8zghHQCxw_STmBDeGF');
-    client.from('anime_likes').select('anime_id',{count:'exact',head:true}).eq('user_id',uid).then(function(res){
+    client.from('anime_likes').select('anime_id',{count:'exact',head:true}).in('voter_id',voterIds).then(function(res){
       if(!res.error&&typeof res.count==='number')put('cardLikedCount',String(res.count));
     });
   }catch(e){}
