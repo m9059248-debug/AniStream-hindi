@@ -1477,7 +1477,7 @@ function closeFanDubModal(){
 
 $("fanDubOpenSmartlinkBtn")?.addEventListener("click",()=>{
   const targetUrl=safeImageUrl(fanDubSmartlink)||"https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
-  const opened=window.open(targetUrl,"_blank","noopener,noreferrer");
+  const opened=window.open(targetUrl,"_blank");
   const txt=$("fanDubUnlockText");
   if(!opened){
     if(txt)txt.textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";

@@ -1873,7 +1873,7 @@ function createAdGatedDownloadButton(
 
   button.addEventListener("click", () => {
     if (button.dataset.adOpened !== "1") {
-      const adTab = window.open(ADSTERRA_SMARTLINK, "_blank", "noopener,noreferrer");
+      const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
 
       if (!adTab) {
         alert("Ad page popup block ho gaya. Popup allow karke dobara try karein.");

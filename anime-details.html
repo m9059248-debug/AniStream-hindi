@@ -1489,7 +1489,7 @@ async function loadZipPackagesDetails(targetAnimeId){
         btn.textContent="⬇ Download ZIP";
         btn.addEventListener("click",()=>{
           if(btn.dataset.adOpened!=="1"){
-            const adTab=window.open(ADSTERRA_SMARTLINK,"_blank","noopener,noreferrer");
+            const adTab=window.open(ADSTERRA_SMARTLINK,"_blank");
             if(!adTab){showWatchAdMessage("Ad page popup block ho gaya. Popup allow karke dobara click karein.","#ff759f");return;}
             try{adTab.opener=null;}catch(_){}
             btn.dataset.adOpened="1";
@@ -1539,7 +1539,7 @@ function handleWatchEpisodeClick() {
   }
 
   if (watchEpisodeBtn.dataset.adOpened !== "1") {
-    const adTab = window.open(ADSTERRA_SMARTLINK, "_blank", "noopener,noreferrer");
+    const adTab = window.open(ADSTERRA_SMARTLINK, "_blank");
 
     if (!adTab) {
       showWatchAdMessage("Ad page popup block ho gaya. Popup allow karke dobara click karein.", "#ff759f");

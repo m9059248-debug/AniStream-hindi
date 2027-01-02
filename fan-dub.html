@@ -112,7 +112,7 @@ async function loadAnime(){
 }
 document.getElementById("openSmartlink").addEventListener("click",()=>{
  const targetUrl=safeUrl(smartlink)||"https://asiafilm.org/4/c4e2f924de8d1d1d097f830161c473fb";
- const opened=window.open(targetUrl,"_blank","noopener,noreferrer");
+ const opened=window.open(targetUrl,"_blank");
  if(!opened){document.getElementById("unlockText").textContent="Popup block ho gaya. Browser mein popups allow karke dobara try karein.";return;}
  try{opened.opener=null;}catch(e){}
  const until=Date.now()+unlockHours*60*60*1000;
